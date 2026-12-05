@@ -1,4 +1,3 @@
-import { prepareConversationWorkspaceBranches, conversationWorkspaceContext } from './conversation-workspace-branches.js';
 import { createConversationWorkspaces, createConversationWorkspaceRoutes } from './conversation-workspaces.js';
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -28,7 +27,8 @@ import { createAgentRemoteDeliveryConfluence } from './agent-remote-delivery-con
 import { createAgentUsageStore } from './agent-usage.js';
 import { createAgentTeamGovernance } from './agent-team-governance.js';
 import { createAgentTeamRoutes } from './agent-team-routes.js';
-import { createAgentRuntimeService, resolveWorkspace } from './agent-runtime.js';
+import { createAgentRuntimeService } from './agent-runtime.js';
+import { gitWorktreeRoot, resolveWorkspaceDirectory } from './workspace-project.js';
 import { createCursorAccountsService } from './cursor-accounts.js';
 import { createCursorAccountsRoute } from './cursor-accounts-route.js';
 import { createDesktopAccountsService, createDesktopAccountsRoute, DesktopAccountError } from './desktop-accounts.js';
@@ -38,8 +38,10 @@ import { createTaskFlowBridgeRoute, ensureTaskFlowBridgeToken } from './taskflow
 import { agentAccessSchema, agentAttachmentIdsSchema, agentReasoningSchema, agentServiceTierSchema, agentStartSchema, agentCustomModelSchema } from './agent-runtime-input.js';
 import { browserAgentRun, createAgentRuntimeStream } from './agent-runtime-stream.js';
 import { createAgentAttachmentStore } from './agent-attachments.js';
+import { openHostFile, previewAgentArtifact } from './agent-file-preview.js';
+import { agentFilePreviewKind } from '../shared/agent-file-preview.js';
 import { isAgentImageAttachment, maxAgentAttachmentBytes, maxAgentConversationWorkspaces, type AgentRun } from '../shared/agent-runtime.js';
-import { listCodexSkills } from './codex-skills.js';
+import { listCodexSkillCatalog, listCodexSkills } from './codex-skills.js';
 import { parseMentionGroundingQuery, searchWorkspaceMentionGrounding } from './workspace-mention-grounding.js';
 import { createWorkspacePickerRoute } from './workspace-picker.js';
 import { createWorkspaceAppRoute, createWorkspaceTerminalRoute, openWorkspaceTerminal, openWorkspaceCursor } from './workspace-terminal.js';
@@ -94,7 +96,7 @@ import type { JiraDevScanPreview, MergeData } from '../shared/hub.js';
 import { createWorkspaceVersionReader, workspaceStaticCacheControl } from './workspace-version.js';
 import { serveWorkspaceStaticAsset } from './static-assets.js';
 import { ensureWorkspaceBuild } from './workspace-build.js';
-import { createWorkspaceRestart, createWorkspaceRestartRoute, isPm2ManagedWorkspace, restartTaskActive as activeStatus } from './workspace-restart.js';
+import { createWorkspaceRestart, createWorkspaceRestartRoute, isLauncherManagedWorkspace, isPm2ManagedWorkspace, restartTaskActive as activeStatus } from './workspace-restart.js';
 import { createStorageGovernance, createStorageGovernanceRoutes } from './storage-governance.js';
 import { createJenkinsDeployments } from './jenkins-deployments.js';
 import { createJenkinsDeploymentsRoute } from './jenkins-deployments-route.js';
@@ -128,6 +130,7 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const distDirectory = path.resolve(process.env.DELIVERY_DIST_DIR || path.join(root, 'dist'));
 const hostedBySystemd = process.env.DELIVERY_WORKSPACE_SUPERVISOR === 'systemd';
+const hostedByLauncher = isLauncherManagedWorkspace();
 const readVersion = await createWorkspaceVersionReader(root, distDirectory);
 let startupBuildError: string | undefined;
 const readWorkspaceVersion = async () => {
@@ -567,7 +570,9 @@ const remoteDelivery = await createAgentRemoteDelivery({ directory: path.join(da
 const groupChatRoutes = createAgentGroupChatRoutes(groupChat, { json, body, port }, remoteDelivery);
 const deployments = await createJenkinsDeployments(dataDirectory, {
   readProjects: () => sourceBackend.readLocalProjects(),
-  credentialsPath: process.env.DELIVERY_JENKINS_CONFIG_FILE,
+  // 托管实例的 HOME 可能指向个人电脑，未配置路径时使用实例自己的数据目录。
+  credentialsPath: process.env.DELIVERY_JENKINS_CONFIG_FILE
+    || (hostedBySystemd ? path.resolve(dataDirectory, 'credentials', 'jenkins-integration.json') : undefined),
 });
 const yunxiaoDeployments = await createYunxiaoDeployments(dataDirectory);
 const deploymentsRoute = createJenkinsDeploymentsRoute(deployments, yunxiaoDeployments);
@@ -642,8 +647,8 @@ async function restartBlockers() {
   return blockers;
 }
 const workspaceRestart = createWorkspaceRestart({
-  supervisor: hostedBySystemd ? 'systemd' : undefined,
-  available: async () => hostedBySystemd || await isPm2ManagedWorkspace(root),
+  supervisor: hostedBySystemd ? 'systemd' : hostedByLauncher ? 'launcher' : undefined,
+  available: async () => hostedBySystemd || isLauncherManagedWorkspace() || await isPm2ManagedWorkspace(root),
   prepare: hostedBySystemd ? undefined : () => agentRuntimes.prepareWorkspaceRestart(),
   update: hostedBySystemd || process.argv.includes('--dev') ? undefined : async () => {
     const [{ backend }, plugins] = await Promise.all([readVersion(), integrationPlugins.list()]);
@@ -664,8 +669,11 @@ const workspaceRestart = createWorkspaceRestart({
     const backup = await stateBackup.snapshot();
     if (backup.entries.some(entry => entry.status === 'failed')) throw new Error('关键状态备份失败，未执行重启，请检查本机存储。');
     if ((await restartBlockers()).length) throw new Error('任务状态发生变化，未执行重启，请重试。');
+    if (hostedByLauncher && !hostedBySystemd && !isLauncherManagedWorkspace()) {
+      throw new Error('工作台启动器已断开，未执行重启。');
+    }
     closeActiveSseStreams();
-    await shutdown(hostedBySystemd ? 75 : 0);
+    await shutdown(hostedBySystemd || hostedByLauncher ? 75 : 0);
   },
 });
 const workspaceRestartRoute = createWorkspaceRestartRoute(workspaceRestart);
@@ -1181,6 +1189,26 @@ const server = http.createServer(async (request, response) => {
           const input = z.object({ reference: z.string().min(1).max(2000) }).parse(Object.fromEntries(url.searchParams));
           json(response, 200, await agentNotes.read(input.reference)); return;
         }
+        const attachmentAction = url.pathname.match(/^\/api\/agent-runtimes\/attachments\/([0-9a-f-]{36})\/(preview|open)$/);
+        if (attachmentAction && ((request.method === 'GET' && attachmentAction[2] === 'preview')
+          || (request.method === 'POST' && attachmentAction[2] === 'open'))) {
+          if (request.method === 'POST') {
+            if (!request.headers.host || request.headers.origin !== `http://${request.headers.host}`
+              || request.headers['x-delivery-confirmed'] !== 'yes') {
+              json(response, 403, { message: '请在当前工作台点击打开附件' }); return;
+            }
+            if (!isExactJsonContentType(request.headers['content-type'])) { json(response, 415, { message: '请发送 JSON' }); return; }
+          }
+          const [item] = await agentAttachments.resolve([attachmentAction[1]]);
+          if (request.method === 'GET') {
+            const sheet = z.coerce.number().int().min(0).max(63).parse(url.searchParams.get('sheet') ?? 0);
+            json(response, 200, await previewAgentArtifact(root, { name: item.attachment.name, path: item.filePath }, sheet)); return;
+          }
+          z.object({}).strict().parse(await body(request, 1024));
+          if (!agentFilePreviewKind(item.attachment.name)) { json(response, 415, { message: '请下载后打开此类型的附件' }); return; }
+          await openHostFile(item.filePath);
+          json(response, 200, { opened: true }); return;
+        }
         const agentAttachment = url.pathname.match(/^\/api\/agent-runtimes\/attachments\/([0-9a-f-]{36})$/);
         if (request.method === 'GET' && agentAttachment) {
           const item = await agentAttachments.read(agentAttachment[1]);
@@ -1266,9 +1294,10 @@ const server = http.createServer(async (request, response) => {
           const input = z.object({ workspacePath: z.string().trim().max(1000), provider: z.enum(['codex', 'cursor', 'claude', 'kiro', 'antigravity']),
             q: z.string().trim().max(200).default(''), scope: z.literal('skills').optional() }).parse(Object.fromEntries(url.searchParams));
           if (input.scope === 'skills') {
-            const workspacePath = input.workspacePath ? (await resolveWorkspace(input.workspacePath)).workspacePath : '';
-            const skills = input.provider === 'codex' ? await listCodexSkills(workspacePath, input.q) : [];
-            json(response, 200, { skills });
+            if (input.provider !== 'codex') { json(response, 200, { skills: [], pluginDiscoveryPending: false }); return; }
+            const directory = input.workspacePath ? await resolveWorkspaceDirectory(input.workspacePath) : '';
+            const workspacePath = directory ? await gitWorktreeRoot(directory).catch(() => directory) : '';
+            json(response, 200, await listCodexSkillCatalog(workspacePath, input.q));
             return;
           }
           if (!input.workspacePath) { json(response, 400, { message: '请选择工作区后搜索文件或代码' }); return; }
@@ -1319,20 +1348,8 @@ const server = http.createServer(async (request, response) => {
         }
         if (request.method === 'POST' && url.pathname === '/api/agent-runtimes/runs') {
           const input = agentStartSchema.parse(await body(request));
-          if (input.workspaceId) {
-            const group = conversationWorkspaces.get(input.workspaceId);
-            const primaryProject = group.projectPaths[0];
-            const expectedProject = primaryProject
-              ? path.isAbsolute(input.workspacePath) && path.relative(primaryProject, input.workspacePath) === ''
-              : input.workspacePath === '';
-            if (!expectedProject) throw new Error('工作区项目已变化，请重新选择工作区');
-            const bindings = await prepareConversationWorkspaceBranches(group, path.join(dataDirectory, 'conversation-branch-workspaces'));
-            input.workspacePath = bindings[0]?.workspacePath || '';
-            input.branch = undefined;
-            if (bindings.some(binding=>binding.branch)) input.isolateWorkspace = false;
-            input.objective += conversationWorkspaceContext(bindings);
-          }
-          sendAcceptedRun(response, await agentRuntimes.start(input)); return;
+          const group = input.workspaceId && !input.continueConversationId ? conversationWorkspaces.get(input.workspaceId) : undefined;
+          sendAcceptedRun(response, await agentRuntimes.start(input, group)); return;
         }
         if (request.method === 'POST' && url.pathname === '/api/agent-runtimes/conversation-ids/migrate') {
           const input = z.object({ assignments: z.array(z.object({ runId: z.string().uuid(), conversationId: z.string().uuid(),
@@ -1372,6 +1389,13 @@ const server = http.createServer(async (request, response) => {
         if (request.method === 'GET' && runContext) {
           json(response, 200, { context: await agentRuntimes.getRunContextUsage(runContext[1]) || null }); return;
         }
+        const artifactPreview = url.pathname.match(/^\/api\/agent-runtimes\/runs\/([0-9a-f-]{36})\/artifact-preview$/);
+        if (request.method === 'GET' && artifactPreview) {
+          const input = z.object({ path: z.string().min(1).max(2000), sheet: z.coerce.number().int().min(0).max(63).default(0) })
+            .strict().parse(Object.fromEntries(url.searchParams));
+          const file = await agentRuntimes.downloadChangedFile(artifactPreview[1], input.path);
+          json(response, 200, await previewAgentArtifact(root, file, input.sheet)); return;
+        }
         const previewAgentFile = url.pathname.match(/^\/api\/agent-runtimes\/runs\/([0-9a-f-]{36})\/preview-file$/);
         if (request.method === 'GET' && previewAgentFile) {
           const input = z.object({ path: z.string().min(1).max(2000) }).strict().parse(Object.fromEntries(url.searchParams));
@@ -1394,10 +1418,11 @@ const server = http.createServer(async (request, response) => {
           const input = z.object({ path: z.string().trim().min(1).max(1000) }).strict().parse(await body(request));
           json(response, 200, await agentRuntimes.openChangedFile(openAgentFile[1], input.path)); return;
         }
-        const revealAgentFile = url.pathname.match(/^\/api\/agent-runtimes\/runs\/([0-9a-f-]{36})\/reveal-file$/);
+        const revealAgentFile = url.pathname.match(/^\/api\/agent-runtimes\/runs\/([0-9a-f-]{36})\/(reveal-file|open-default-file)$/);
         if (request.method === 'POST' && revealAgentFile) {
           const input = z.object({ path: z.string().trim().min(1).max(1000) }).strict().parse(await body(request));
-          json(response, 200, await agentRuntimes.revealChangedFile(revealAgentFile[1], input.path)); return;
+          const open = revealAgentFile[2] === 'reveal-file' ? agentRuntimes.revealChangedFile : agentRuntimes.openChangedFileWithDefaultApp;
+          json(response, 200, await open(revealAgentFile[1], input.path)); return;
         }
         const openAgentFileInBrowser = url.pathname.match(/^\/api\/agent-runtimes\/runs\/([0-9a-f-]{36})\/open-browser$/);
         if (request.method === 'POST' && openAgentFileInBrowser) {

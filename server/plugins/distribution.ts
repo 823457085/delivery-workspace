@@ -4,6 +4,7 @@ import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { pluginManifestSchema, capabilitySchema } from '../../shared/custom-plugins.js';
+import { SDK_VERSION } from '../../packages/plugin-sdk/protocol.js';
 import { fingerprint, privateJson, readJson, type CustomPluginRuntime } from './custom-runtime.js';
 import { readApplicationPackage } from './application-package.js';
 
@@ -28,7 +29,17 @@ export async function unpackRelease(bytes: Buffer, directory: string) {
     if (content.toString('base64') !== encoded || content.length > (name === 'plugin.json' ? 64_000 : 15_000_000) || (total += content.length) > 30_000_000) throw new Error('发布包编码或大小无效');
     files[name] = content;
   }
-  const manifest = pluginManifestSchema.parse(JSON.parse(files['plugin.json'].toString('utf8')));
+  const rawManifest = JSON.parse(files['plugin.json'].toString('utf8'));
+  const result = pluginManifestSchema.safeParse(rawManifest);
+  if (!result.success) {
+    const requiredSdk = rawManifest?.compatibility?.sdk;
+    if (typeof requiredSdk === 'string' && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(requiredSdk)
+      && result.error.issues.some(issue => issue.path.join('.') === 'compatibility.sdk')) {
+      throw new Error(`此发布包要求插件 SDK ${requiredSdk}，当前工作台为 ${SDK_VERSION}。请选择兼容包或升级工作台。`);
+    }
+    throw new Error('发布包的 plugin.json 不符合插件契约，请核对声明字段。');
+  }
+  const manifest = result.data;
   const expected = manifest.application ? ['plugin.json', ...Object.values(manifest.application)] : ['plugin.json'];
   if (expected.length !== names.length || expected.some(n => !files[n])) throw new Error('发布包入口不完整');
   await fs.mkdir(directory, { recursive: true, mode: 0o700 });
@@ -45,10 +56,13 @@ async function localBytes(file: string, limit: number) {
 }
 
 export function createPluginDistribution(runtime: CustomPluginRuntime, directory: string, sources: Source[] | (() => Promise<Source[]>), stop: (id: string) => void, remoteReader: typeof readCatalogRemote = readCatalogRemote) {
+  const installDirectory = path.resolve(directory);
   const getSources = () => typeof sources === 'function' ? sources() : Promise.resolve(sources);
   const remote = (source: Source) => !!source.transport || /^https?:/.test(source.location);
+  const sourceLocation = (source: Source) => source.transport === 'github' && source.githubPolicy === 'branch'
+    ? source.location + '（分支 ' + source.githubRef + '）' : source.location;
   const busy = new Set<string>();
-  const taskPath = (id: string) => path.join(directory, z.uuid().parse(id) + '.json');
+  const taskPath = (id: string) => path.join(installDirectory, z.uuid().parse(id) + '.json');
   const load = async (id: string): Promise<Task> => { const value = await readJson(taskPath(id), null); if (!value) throw new Error('安装任务不存在或已过期'); return value; };
   const save = (task: Task) => privateJson(taskPath(task.id), task);
   async function catalog(source: Source) {
@@ -70,7 +84,7 @@ export function createPluginDistribution(runtime: CustomPluginRuntime, directory
     return task;
   }
   async function cleanup() {
-    const entries = await fs.readdir(directory).catch(() => []);
+    const entries = await fs.readdir(installDirectory).catch(() => []);
     let awaiting = 0;
     for (const name of entries) {
       if (!/^[a-f0-9-]{36}\.json$/.test(name)) continue;
@@ -83,7 +97,7 @@ export function createPluginDistribution(runtime: CustomPluginRuntime, directory
   return {
     close() { clearInterval(janitor); },
     async catalogs() {
-      const results = await Promise.all((await getSources()).map(async source => { try { return { id: source.id, name: source.name, location: source.location, ...(await catalog(source)) }; } catch (error) { return { id: source.id, name: source.name, releases: [], error: error instanceof Error ? error.message : '目录不可达' }; } }));
+      const results = await Promise.all((await getSources()).map(async source => { try { return { id: source.id, name: source.name, location: sourceLocation(source), ...(await catalog(source)) }; } catch (error) { return { id: source.id, name: source.name, releases: [], error: error instanceof Error ? error.message : '目录不可达' }; } }));
       return { protocol: 1, sources: results };
     },
     getTask,
@@ -94,9 +108,9 @@ export function createPluginDistribution(runtime: CustomPluginRuntime, directory
         z.object({ localPath: z.string().max(4000) }).strict(),
         z.object({ catalogId: z.string(), id: z.string(), version: z.string(), sha256: hashSchema }).strict(),
       ]).parse(raw);
-      const id = randomUUID(), staging = path.join(directory, id + '.package');
+      const id = randomUUID(), staging = path.join(installDirectory, id + '.package');
       let source: string, expected: z.infer<typeof releaseSchema> | undefined;
-      await fs.mkdir(directory, { recursive: true, mode: 0o700 });
+      await fs.mkdir(installDirectory, { recursive: true, mode: 0o700 });
       try {
         if ('localPath' in input) {
           if (!path.isAbsolute(input.localPath)) throw new Error('请选择绝对路径');
@@ -112,10 +126,11 @@ export function createPluginDistribution(runtime: CustomPluginRuntime, directory
             if ((await runtime.inspect(staging)).digest !== checked.digest) throw new Error('包在读取过程中变化');
           } else await unpackRelease(await localBytes(source, maxBytes), staging);
         } else {
-          const origin = (await getSources()).find(s => s.id === input.catalogId); if (!origin) throw new Error('未配置该目录来源');
+          const origin = (await getSources()).find(s => s.id === input.catalogId);
+          if (!origin) throw new Error('未配置该目录来源，请刷新市场目录');
           expected = (await catalog(origin)).releases.find(r => r.id === input.id && r.version === input.version);
           if (!expected || expected.sha256 !== input.sha256) throw new Error('选定版本或目录摘要已经变化，请刷新目录');
-          source = remote(origin) ? `${origin.transport || 'http'}: ${origin.location} / ${expected.package}` : path.join(path.dirname(origin.location), expected.package);
+          source = remote(origin) ? `${origin.transport || 'http'}: ${sourceLocation(origin)} / ${expected.package}` : path.join(path.dirname(origin.location), expected.package);
           const bytes = remote(origin) ? await remoteReader(origin, maxBytes, expected.package) : await localBytes(source, maxBytes);
           if (sha(bytes) !== expected.sha256) throw new Error('发布包摘要校验失败');
           await unpackRelease(bytes, staging);

@@ -19,6 +19,7 @@ import {
 import { presentGitDiff, splitGitDiff } from '../project-inventory/git-diff';
 import AgentMarkdown from './AgentMarkdown.vue';
 import { canPreviewMarkdown, changedFileCopyText, resolveChangedFileViewMode, type ChangedFileViewMode } from './changed-file-preview';
+import { requestRunFileAction, type RunFileAction } from './file-citation';
 
 interface ChangedFilePreview {
   path: string;
@@ -146,19 +147,10 @@ async function copyPreviewText() {
   }
 }
 
-async function requestFileAction(file: AgentChangedFile, action: 'open-file' | 'reveal-file' | 'open-browser') {
+async function requestFileAction(file: AgentChangedFile, action: RunFileAction) {
   if (file.status === 'deleted') return;
   try {
-    const response = await fetch(`/api/agent-runtimes/runs/${props.runId}/${action}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Delivery-Confirmed': 'yes' },
-      body: JSON.stringify({ path: file.path }),
-    });
-    const result = await response.json() as { message?: string };
-    if (action === 'open-browser' && response.status === 404 && result.message === 'Agent 执行接口不存在') {
-      throw new Error('浏览器预览接口尚未生效，请在 Agent 任务结束后重启 Delivery Workspace');
-    }
-    if (!response.ok) throw new Error(result.message || '打开文件失败');
+    await requestRunFileAction({ runId: props.runId, path: file.path }, action);
   } catch (error) { ElMessage.error(error instanceof Error ? error.message : '打开文件失败'); }
 }
 

@@ -14,7 +14,7 @@ async function fixture(t:any, extra:any={}) {
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'plugin-distribution-'));
  const runtime=await createCustomPluginRuntime(path.join(root,'state'),await createWorkspaceTodos(path.join(root,'todos')));
  const apps=createPluginApplications(runtime,async()=>{});
- const distribution=createPluginDistribution(runtime,path.join(root,'tasks'),[{id:'local',name:'维护目录',location:path.join(root,'catalog.json')},{id:'offline',name:'离线目录',location:path.join(root,'missing.json')}],apps.stop);
+ const distribution=createPluginDistribution(runtime,path.relative(process.cwd(),path.join(root,'tasks')),[{id:'local',name:'维护目录',location:path.join(root,'catalog.json')},{id:'offline',name:'离线目录',location:path.join(root,'missing.json')}],apps.stop);
  const manifest={apiVersion:1,hostApi:2,id:'test-package',name:'测试',version:'1.0.0',description:'',category:'application',theme:'full',compatibility:{protocol:1,sdk:'2.1.0'},permissions:['storage.read','application.local','conversation.compose'],capabilities:[{id:'storage.read',required:true,purpose:'读取',scope:'自身记录'},{id:'application.local',required:true,purpose:'运行',scope:'当前用户文件网络'},{id:'conversation.compose',required:false,purpose:'草稿',scope:'仅草稿'}],page:{title:'测试',kind:'application'},application:{frontend:'ui.js',styles:'ui.css',backend:'server.mjs'},records:{storage:'private',resourceType:'entry',fields:[{key:'title',label:'标题',type:'text',required:true}]},commands:[],...extra};
  const files={'plugin.json':JSON.stringify(manifest),'ui.js':'window.loaded=true;','ui.css':'body{}','server.mjs':'export function createPlugin(host){return {request(method,input){return {ok:true,method,input};}}}'};
  const envelope=()=>Buffer.from(JSON.stringify({format:'delivery-plugin/1',files:Object.fromEntries(Object.entries(files).map(([n,v])=>[n,Buffer.from(v).toString('base64')]))}));
@@ -76,6 +76,12 @@ test('malformed envelopes, traversal, symlinks, unsupported versions and oversiz
  for(const files of [{'../escape':'YQ=='},{'plugin.json':Buffer.from(JSON.stringify({...f.manifest,hostApi:99})).toString('base64')},{'plugin.json':'@@@'}])await assert.rejects(unpackRelease(Buffer.from(JSON.stringify({format:'delivery-plugin/1',files})),path.join(f.root,'invalid')));
  await assert.rejects(unpackRelease(Buffer.alloc(41_000_001),path.join(f.root,'oversize')),/上限/);
  await fs.symlink(f.release,path.join(f.root,'link'));await assert.rejects(f.distribution.preview({localPath:path.join(f.root,'link')}),/符号/);
+});
+test('an unsupported SDK edition identifies the required and current SDK before staging', async t => {
+ const f = await fixture(t, { compatibility: { protocol: 1, sdk: '2.4.0' } });
+ await assert.rejects(f.inspect(), /SDK 2\.4\.0，当前工作台为 2\.2\.1.*兼容包/);
+ assert.deepEqual(await fs.readdir(path.join(f.root, 'tasks')), []);
+ assert.equal(f.runtime.list().plugins.length, 0);
 });
 test('theme snapshot replay covers get-subscribe race, stale versions and cleanup',async()=>{
  const initial={id:'one',mode:'light' as const,instance:'frame-1',version:1,tokens:{background:'#fff',surface:'#fff',text:'#000',muted:'#888',border:'#ccc',accent:'#00f'}};

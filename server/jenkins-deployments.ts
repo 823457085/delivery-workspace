@@ -215,8 +215,10 @@ export async function createJenkinsDeployments(directory: string, options: Optio
     })),
     checkConnection: () => task(() => client().check()),
     jobs: () => task(() => client().jobs()),
+    importInventory: () => task(async () => ({ projects: await projects(), bindings: structuredClone(state.bindings) })),
+    discoverJobs: () => task(() => client().jobs(true)),
     saveBinding: (input: unknown) => task(() => exclusive(() => saveBinding(input))),
-    saveManualBinding: (input: unknown) => task(() => exclusive(async () => {
+    saveManualBinding: (input: unknown, importOnly = false) => task(() => exclusive(async () => {
       const data = manualBindingSchema.parse(input);
       if (!credentials.baseUrl) throw new Error('请先配置 Jenkins 连接');
       if (/[\u0000-\u0020\u007f\\]/.test(data.url) || /(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(data.url)) throw new Error('Jenkins 流水线地址不正确');
@@ -230,6 +232,10 @@ export async function createJenkinsDeployments(directory: string, options: Optio
       catch { throw new Error('Jenkins 流水线地址编码不正确'); }
       if (names.some(name => name.includes('/'))) throw new Error('Jenkins 流水线地址不正确');
       const jobFullName = names.join('/');
+      if (importOnly && state.bindings.some(binding => binding.projectId === data.projectId
+        && (binding.environment === data.environment || binding.jobFullName === jobFullName))) {
+        throw new Error('已有相同任务或环境关联，请重新扫描');
+      }
       const existing = state.bindings.find(binding => binding.projectId === data.projectId && binding.environment === data.environment && binding.jobFullName === jobFullName);
       if (existing) {
         if (!(await projects()).some(item => item.id === data.projectId)) throw new Error('项目不在当前工作台项目列表内');

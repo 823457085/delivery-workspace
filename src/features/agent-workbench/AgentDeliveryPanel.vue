@@ -75,10 +75,10 @@ function byUpdated<T>(items: T[], getUpdatedAt: (item: T) => string) {
           <AgentChangedFiles v-if="!item.run.syncedHistory && item.run.changedFiles?.length" :files="item.run.changedFiles" :run-id="item.run.id" />
           <template v-if="compact && item.run.result">
             <AgentDeliveryReport v-if="item.report" compact :source="item.report" />
-            <AgentMarkdown v-else-if="item.summary" class="delivery-result-preview" :source="item.summary" />
-            <details class="delivery-full-result"><summary>查看完整回复</summary><AgentMarkdown :source="item.run.result" /></details>
+            <AgentMarkdown v-else-if="item.summary" class="delivery-result-preview" :source="item.summary" :file-run="item.run" />
+            <details class="delivery-full-result"><summary>查看完整回复</summary><AgentMarkdown :source="item.run.result" :file-run="item.run" /></details>
           </template>
-          <AgentMarkdown v-else-if="item.run.result" :source="item.run.result" />
+          <AgentMarkdown v-else-if="item.run.result" :source="item.run.result" :file-run="item.run" />
         </div>
       </details>
       <el-empty v-if="!deliveries.length" :image-size="48" :description="conversation ? '当前会话暂无成果' : '选择会话查看成果'" />

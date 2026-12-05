@@ -4,7 +4,17 @@ export interface JenkinsConnection { baseUrl: string; username: string; hasToken
 export interface DeploymentProject { id: string; name: string; repository: string; paths: string[]; branches: string[] }
 export interface DeploymentBinding { id: string; projectId: string; environment: string; jobFullName: string }
 export interface JenkinsParameter { name: string; description: string; type: 'string' | 'boolean' | 'choice' | 'password' | 'unsupported'; defaultValue?: string | boolean; choices?: string[] }
-export interface JenkinsJob { fullName: string; name: string; url: string; buildable: boolean; parameters: JenkinsParameter[] }
+export interface JenkinsJob { fullName: string; name: string; url: string; buildable: boolean; parameters: JenkinsParameter[]; repositories?: string[] }
+export interface DeploymentImportCandidate {
+  id: string; provider: 'jenkins' | 'yunxiao'; projectId: string; projectName: string;
+  environment: string; name: string; url: string; match: 'repository' | 'name';
+}
+export interface DeploymentImportPreview {
+  token: string; candidates: DeploymentImportCandidate[]; unmatched: number; existing: number; conflicts: number; warnings: string[];
+}
+export interface DeploymentImportResult {
+  added: number; failures: { id: string; message: string }[];
+}
 export interface DeploymentRun {
   id: string; requestId: string; bindingId: string; projectId: string; projectName: string; environment: string;
   jobFullName: string; status: DeploymentStatus; createdAt: string; updatedAt: string;

@@ -87,7 +87,7 @@ function modeLabel(mode: AgentRunMode) { return mode === 'agent' ? 'Agent 执行
         </div>
       </div>
     </section>
-    <component :is="compact ? 'details' : 'section'" v-if="run.result" :key="`result:${run.id}`" class="detail-section" @toggle="compact && (resultOpen = ($event.target as HTMLDetailsElement).open)"><summary v-if="compact">本轮完整回复</summary><h3 v-else>本轮结果</h3><AgentMarkdown v-if="!compact || resultOpen" :source="agentReplyText(run.result)" /></component>
+    <component :is="compact ? 'details' : 'section'" v-if="run.result" :key="`result:${run.id}`" class="detail-section" @toggle="compact && (resultOpen = ($event.target as HTMLDetailsElement).open)"><summary v-if="compact">本轮完整回复</summary><h3 v-else>本轮结果</h3><AgentMarkdown v-if="!compact || resultOpen" :source="agentReplyText(run.result)" :file-run="run" /></component>
     <section v-if="keyEvents.length" class="detail-section" aria-label="最近执行记录">
       <h3>最近执行记录</h3><ol class="readable-events"><li v-for="event in keyEvents" :key="event.id"><time>{{ dateTime(event.createdAt) }}</time><details><summary><small>{{ executionEventText(event).label }}</small><span>{{ executionEventText(event).preview }}</span></summary><pre>{{ event.message }}</pre></details></li></ol>
     </section>

@@ -2,16 +2,20 @@
  * 设计说明：Agent 输出和草稿都是不可信文本，因此只解析工作台需要的 Markdown 子集。
  * 边界是标题、段落、列表、引用、代码块、表格和安全链接；不生成 HTML，避免 v-html 与脚本注入。
  */
+import { parseCodexFileCitation, type CodexFileCitation } from '../../../shared/codex-file-citation';
+
 export type MarkdownInline = { type: 'text' | 'emphasis' | 'code'; text: string }
   | { type: 'strong'; text: string; content?: MarkdownInline[] }
   | { type: 'link'; text: string; href: string };
 
 export type MarkdownBlock =
   | { type: 'heading'; level: number; content: MarkdownInline[] }
-  | { type: 'paragraph' | 'quote'; content: MarkdownInline[] }
+  | { type: 'paragraph'; content: MarkdownInline[] }
+  | { type: 'quote'; source: string; content: MarkdownInline[] }
   | { type: 'code'; language: string; text: string }
   | { type: 'list'; ordered: boolean; start?: number; items: MarkdownInline[][] }
   | { type: 'table'; headers: MarkdownInline[][]; rows: MarkdownInline[][][] }
+  | { type: 'file-citation'; citation: CodexFileCitation }
   | { type: 'rule' };
 
 /** 用更长围栏保留命令、路径等字面文本，避免内容中的反引号提前结束代码块。 */
@@ -102,17 +106,19 @@ export function parseAgentMarkdown(source: string): MarkdownBlock[] {
   for (let index = 0; index < lines.length;) {
     const line = lines[index];
     if (!line.trim()) { flushParagraph(); index++; continue; }
-    const fence = line.match(/^(`{3,})\s*([\w.+-]*)\s*$/);
+    const fence = line.match(/^(`{3,}|~{3,})\s*([\w.+-]*)\s*$/);
     if (fence) {
       flushParagraph();
       const body: string[] = [];
-      const closingFence = new RegExp('^`{' + fence[1].length + ',}\\s*$');
+      const closingFence = new RegExp('^' + fence[1][0] + '{' + fence[1].length + ',}\\s*$');
       index++;
       while (index < lines.length && !closingFence.test(lines[index])) body.push(lines[index++]);
       if (index < lines.length) index++;
       blocks.push({ type: 'code', language: fence[2], text: body.join('\n') });
       continue;
     }
+    const citation = parseCodexFileCitation(line);
+    if (citation) { flushParagraph(); blocks.push({ type: 'file-citation', citation }); index++; continue; }
     if (line.includes('|') && index + 1 < lines.length && tableSeparator(lines[index + 1])) {
       flushParagraph();
       const headers = cells(line).map(parseMarkdownInline);
@@ -149,7 +155,8 @@ export function parseAgentMarkdown(source: string): MarkdownBlock[] {
         quoted.push(item[1]);
         index++;
       }
-      blocks.push({ type: 'quote', content: parseMarkdownInline(quoted.join('\n')) });
+      const quoteSource = quoted.join('\n');
+      blocks.push({ type: 'quote', source: quoteSource, content: parseMarkdownInline(quoteSource) });
       continue;
     }
     paragraph.push(line.trim());

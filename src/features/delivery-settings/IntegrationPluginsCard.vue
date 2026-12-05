@@ -13,7 +13,7 @@ import { filterIntegrationPlugins, summarizePluginRegistry, type PluginFilterTab
 interface Plugin {
   connection?: { type: string; label: string; openLabel: string; openPath?: string };
   transport?: 'http' | 'mcp' | 'github';
-  githubKind?: 'market' | 'plugin'; githubPath?: string; githubPolicy?: 'stable' | 'all' | 'pinned'; githubRef?: string; githubToken?: string; githubTokenConfigured?: boolean; clearGithubToken?: boolean;
+  githubKind?: 'market' | 'plugin'; githubPath?: string; githubPolicy?: 'stable' | 'all' | 'pinned' | 'branch'; githubRef?: string; githubToken?: string; githubTokenConfigured?: boolean; clearGithubToken?: boolean;
   local?: boolean; localPort?: number; id: string; name: string; description: string; enabled: boolean; baseUrl: string; username: string;
   installed: boolean; runningEnabled: boolean; runningConfigured: boolean; views: {id: string; label: string}[]; groupName: string; configured: boolean; restartRequired: boolean; source: string; token?: string; webhook?: string;
 }
@@ -59,6 +59,12 @@ function status(plugin: Plugin) {
   return plugin.runningConfigured ? { value: 'completed', label: '已启用' } : { value: 'pending', label: '待配置' };
 }
 function edit(plugin: Plugin) { draft.value = { ...plugin, transport: plugin.transport || 'http', githubKind: plugin.githubKind || 'market', githubPolicy: plugin.githubPolicy || 'stable', githubToken: '', clearGithubToken: false, token: '', webhook: '' }; }
+function changeGitHubKind(kind: Plugin['githubKind']) {
+  if (kind === 'plugin' && draft.value?.githubPolicy === 'branch') {
+    draft.value.githubPolicy = 'stable';
+    draft.value.githubRef = '';
+  }
+}
 function closeEditor() { if (!busy.value) draft.value = undefined; }
 async function load() {
   busy.value = true;
@@ -228,7 +234,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPluginKeydown));
             <div v-if="(capabilitiesById[plugin.id] || []).length" class="plugin-cap-chips">
               <span v-for="cap in (capabilitiesById[plugin.id] || []).slice(0, 3)" :key="cap" class="plugin-cap-chip">{{ cap }}</span>
             </div>
-            <p class="plugin-meta">{{ ['link', 'catalog'].includes(plugin.connection?.type || '') ? (plugin.configured ? '已配置连接' : '尚未配置连接') : (plugin.configured ? '已填写账号连接' : '尚未配置连接') }}</p>
+            <p v-if="plugin.transport === 'github' && plugin.githubPolicy === 'branch'" class="plugin-meta">GitHub 分支 · {{ plugin.githubRef }}</p>
+            <p v-else class="plugin-meta">{{ ['link', 'catalog'].includes(plugin.connection?.type || '') ? (plugin.configured ? '已配置连接' : '尚未配置连接') : (plugin.configured ? '已填写账号连接' : '尚未配置连接') }}</p>
             <p v-if="!plugin.installed" class="plugin-meta">配置和历史数据已保留，可随时恢复。</p>
             <div v-else-if="plugin.restartRequired" class="plugin-restart-inline">
               <p v-if="restarting || autoApplying" class="plugin-meta">配置已保存，正在后台自动切换生效，正在运行的任务不受影响…</p>
@@ -267,13 +274,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onPluginKeydown));
         <el-form-item label="连接方式"><el-select v-model="draft.transport" aria-label="市场连接方式"><el-option label="HTTP（默认）" value="http" /><el-option label="MCP（Streamable HTTP）" value="mcp" /><el-option label="GitHub 仓库" value="github" /></el-select></el-form-item>
         <el-form-item :label="draft.transport === 'github' ? 'GitHub 仓库地址' : draft.connection.label"><el-input v-model="draft.baseUrl" :placeholder="draft.transport === 'github' ? 'https://github.com/owner/repository' : draft.transport === 'mcp' ? 'http://127.0.0.1:5499/mcp' : 'http://127.0.0.1:5499'" /></el-form-item>
         <template v-if="draft.transport === 'github'">
-          <el-form-item label="仓库类型"><el-select v-model="draft.githubKind" aria-label="GitHub 仓库类型"><el-option label="市场仓库（catalog.json）" value="market" /><el-option label="单插件仓库（plugin.json）" value="plugin" /></el-select></el-form-item>
+          <el-form-item label="仓库类型"><el-select v-model="draft.githubKind" aria-label="GitHub 仓库类型" @change="changeGitHubKind"><el-option label="市场仓库（catalog.json）" value="market" /><el-option label="单插件仓库（plugin.json）" value="plugin" /></el-select></el-form-item>
           <el-form-item label="目录路径（选填）"><el-input v-model="draft.githubPath" placeholder="留空为仓库根目录，例如 releases" /></el-form-item>
-          <el-form-item label="版本策略"><el-select v-model="draft.githubPolicy" aria-label="GitHub 版本策略"><el-option label="稳定发布" value="stable" /><el-option label="包含预发布" value="all" /><el-option label="固定 Release 标签" value="pinned" /></el-select></el-form-item>
+          <el-form-item label="版本策略">
+            <el-select v-model="draft.githubPolicy" aria-label="GitHub 版本策略" @change="draft.githubRef = ''">
+              <el-option label="稳定发布" value="stable" />
+              <el-option label="包含预发布" value="all" />
+              <el-option label="固定 Release 标签" value="pinned" />
+              <el-option v-if="draft.githubKind === 'market'" label="指定分支" value="branch" />
+            </el-select>
+          </el-form-item>
           <el-form-item v-if="draft.githubPolicy === 'pinned'" label="Release 标签"><el-input v-model="draft.githubRef" placeholder="v1.0.0" /></el-form-item>
+          <el-form-item v-if="draft.githubPolicy === 'branch'" label="GitHub 分支">
+            <el-input v-model.trim="draft.githubRef" aria-label="GitHub 分支" placeholder="例如 main 或 feature/plugin-market" autocomplete="off" maxlength="200" />
+          </el-form-item>
           <el-form-item label="GitHub Token（私有仓库选填）"><el-input v-model="draft.githubToken" type="password" show-password autocomplete="new-password" :placeholder="draft.githubTokenConfigured ? '同一仓库留空保留现有凭据' : '公有仓库可留空，仅需 Contents 读取权限'" /></el-form-item>
           <el-checkbox v-if="draft.githubTokenConfigured" v-model="draft.clearGithubToken">清除已保存的 GitHub 凭据</el-checkbox>
-          <p class="editor-description">读取发布标签下的声明，仅安装 Releases 中的 .dwp 包；不运行仓库源码。更换仓库会清除旧凭据。仅支持 github.com。</p>
+          <p v-if="draft.githubPolicy === 'branch'" class="editor-description">从此分支的同一提交读取 catalog.json 和同目录预构建 .dwp。切换分支后，市场会读取新分支的目录。</p>
+          <p v-else class="editor-description">读取发布标签下的声明，仅安装 Releases 中的 .dwp 包；不运行仓库源码。更换仓库会清除旧凭据。仅支持 github.com。</p>
         </template>
         <p class="editor-description">市场只提供目录与发布包，安装仍由本机检查并请求授权。HTTP 仅允许本机回环地址，远端须使用 HTTPS。</p>
       </template>

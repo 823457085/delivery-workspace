@@ -7,8 +7,11 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef } from 'vue';
 import { Check, ChevronsUpDown, Code2, Copy, Download, Eye, Quote, Table2, WrapText } from '@lucide/vue';
 import { ElMessage } from 'element-plus';
+import type { AgentRun } from '../../../shared/agent-runtime';
+import AgentFileCitation from './AgentFileCitation.vue';
 import AgentMarkdownInline from './AgentMarkdownInline.vue';
 import { parseAgentMarkdown, type MarkdownInline } from './markdown';
+import { copyMarkdownContents } from './markdown-clipboard';
 import { detectPreviewableCodeArtifact, markdownTableToCsv, markdownTableToTsv } from './markdown-artifact-preview';
 import { canRenderMermaidLite } from './mermaid-lite-svg';
 import { inferCodeBlockFilename, inspectJsonCodeBlock } from './code-block-tools';
@@ -18,11 +21,12 @@ const AgentPluginRecordCard = defineAsyncComponent(() => import('../custom-plugi
 const AgentCodeArtifactPreview = defineAsyncComponent(() => import('./AgentCodeArtifactPreview.vue'));
 const AgentMermaidPreview = defineAsyncComponent(() => import('./AgentMermaidPreview.vue'));
 
-const props = withDefaults(defineProps<{ source: string; canAskCode?: boolean; renderBusinessCards?: boolean }>(), { renderBusinessCards: true });
+const props = withDefaults(defineProps<{ source: string; canAskCode?: boolean; renderBusinessCards?: boolean; fileRun?: Pick<AgentRun, 'id' | 'workspacePath' | 'changedFiles'> }>(), { renderBusinessCards: true });
 const emit = defineEmits<{ askCode: [payload: { language: string | undefined; code: string }] }>();
 const blocks = computed(() => parseAgentMarkdown(props.source));
 const copiedIndex = shallowRef<number | null>(null);
 const copiedTableIndex = shallowRef<number | null>(null);
+const copiedQuoteIndex = shallowRef<number | null>(null);
 const wrappedBlocks = ref<Record<number, boolean>>({});
 const expandedBlocks = ref<Record<number, boolean>>({});
 const previewBlocks = ref<Record<number, boolean>>({});
@@ -30,6 +34,7 @@ const mermaidSourceBlocks = ref<Record<number, boolean>>({});
 const jsonModes = ref<Record<number, 'pretty' | 'minified' | undefined>>({});
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
 let tableCopyTimer: ReturnType<typeof setTimeout> | undefined;
+let quoteCopyTimer: ReturnType<typeof setTimeout> | undefined;
 
 const COLLAPSE_THRESHOLD = 28;
 
@@ -140,6 +145,18 @@ async function copyCodeBlock(index: number, text: string) {
   }
 }
 
+async function copyQuote(index: number, source: string) {
+  try {
+    const format = await copyMarkdownContents(source);
+    copiedQuoteIndex.value = index;
+    clearTimeout(quoteCopyTimer);
+    quoteCopyTimer = setTimeout(() => { copiedQuoteIndex.value = null; }, 1500);
+    if (format === 'markdown') ElMessage.success('已复制为 Markdown');
+  } catch {
+    ElMessage.error('复制引用失败');
+  }
+}
+
 async function copyTableTsv(
   index: number,
   headers: readonly (readonly MarkdownInline[])[],
@@ -172,6 +189,7 @@ function downloadTableCsv(
 onBeforeUnmount(() => {
   if (copyTimer) clearTimeout(copyTimer);
   if (tableCopyTimer) clearTimeout(tableCopyTimer);
+  clearTimeout(quoteCopyTimer);
 });
 </script>
 
@@ -180,7 +198,21 @@ onBeforeUnmount(() => {
     <template v-for="(block, index) in blocks" :key="index">
       <component :is="`h${block.level}`" v-if="block.type === 'heading'" class="markdown-heading"><AgentMarkdownInline :nodes="block.content" /></component>
       <p v-else-if="block.type === 'paragraph'" class="markdown-paragraph"><AgentMarkdownInline :nodes="block.content" /></p>
-      <blockquote v-else-if="block.type === 'quote'" class="markdown-quote"><AgentMarkdownInline :nodes="block.content" /></blockquote>
+      <blockquote v-else-if="block.type === 'quote'" class="markdown-quote">
+        <AgentMarkdownInline :nodes="block.content" />
+        <button
+          type="button"
+          class="code-copy-btn quote-copy-btn"
+          :class="{ 'is-copied': copiedQuoteIndex === index }"
+          :aria-label="copiedQuoteIndex === index ? '引用已复制' : '复制引用内容（保留格式）'"
+          :title="copiedQuoteIndex === index ? '已复制' : '复制引用内容（保留格式）'"
+          @click.stop="copyQuote(index, block.source)"
+        >
+          <Check v-if="copiedQuoteIndex === index" :size="13" aria-hidden="true" />
+          <Copy v-else :size="13" aria-hidden="true" />
+        </button>
+      </blockquote>
+      <AgentFileCitation v-else-if="block.type === 'file-citation'" :citation="block.citation" :run="fileRun" />
       <AgentDeliveryReport v-else-if="renderBusinessCards && block.type === 'code' && block.language === 'delivery-report'" :source="block.text" />
       <AgentPluginRecordCard v-else-if="renderBusinessCards && block.type === 'code' && (block.language === 'plugin-record' || block.language === 'custom-plugin-record')" :source="block.text" />
       <div v-else-if="block.type === 'code'" class="markdown-code-wrap">
@@ -368,7 +400,11 @@ onBeforeUnmount(() => {
 .agent-markdown h4,.agent-markdown h5,.agent-markdown h6{font-size:13px}
 .markdown-paragraph{margin:0 0 8px;white-space:pre-wrap}
 .markdown-paragraph:last-child{margin-bottom:0}
-.markdown-quote{white-space:pre-wrap;margin:6px 0;padding:6px 10px;border-left:2px solid var(--ui-accent);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--ui-raised) 72%,transparent);color:var(--ui-secondary);font-size:12.5px;line-height:1.55}
+.markdown-quote{position:relative;white-space:pre-wrap;margin:6px 0;padding:6px 10px;padding-inline-end:36px;border-left:2px solid var(--ui-accent);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--ui-raised) 72%,transparent);color:var(--ui-secondary);font-size:12.5px;line-height:1.55}
+.quote-copy-btn.code-copy-btn{position:absolute;inset-block-start:4px;inset-inline-end:5px;width:24px;height:24px;justify-content:center;padding:0;border-color:var(--ui-border);background:var(--ui-surface);opacity:0;pointer-events:none;transition:opacity 140ms ease,color 140ms ease}
+.markdown-quote:hover .quote-copy-btn,.quote-copy-btn:focus-visible,.quote-copy-btn.is-copied{opacity:1;pointer-events:auto}
+@media (hover:none){.markdown-quote .quote-copy-btn{opacity:1;pointer-events:auto}}
+@media (prefers-reduced-motion:reduce){.quote-copy-btn.code-copy-btn{transition:none}}
 .markdown-code-wrap{margin:7px 0;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-raised);overflow:hidden}
 .markdown-code-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border-bottom:1px solid color-mix(in srgb,var(--ui-border) 72%,transparent);background:color-mix(in srgb,var(--ui-surface) 56%,var(--ui-raised))}
 .code-bar-meta{display:inline-flex;align-items:center;gap:7px;min-width:0}

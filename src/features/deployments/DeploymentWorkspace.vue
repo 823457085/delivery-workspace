@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowR
 import type { InputInstance } from 'element-plus';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { ArrowDownToLine, Check, Copy, Download, Folder, Plus, RefreshCw, Search, Terminal } from '@lucide/vue';
-import type { DeploymentBinding, DeploymentDashboard, DeploymentLog, DeploymentProject, DeploymentRun, DeploymentStart, DeploymentStatus, JenkinsJob, YunxiaoPipeline } from '../../../shared/deployments';
+import type { DeploymentBinding, DeploymentDashboard, DeploymentImportPreview, DeploymentImportResult, DeploymentLog, DeploymentProject, DeploymentRun, DeploymentStart, DeploymentStatus, JenkinsJob, YunxiaoPipeline } from '../../../shared/deployments';
 import { dateTime, safeUrl, searchMatches } from '../../shared/format';
 import { useWorkspacePanelState } from '../../shared/useWorkspacePanelState';
 import PageHeading from '../../shared/ui/PageHeading.vue';
@@ -29,6 +29,37 @@ const { search, projectFilter, providerFilter } = useWorkspacePanelState('deploy
 const searchInputRef = ref<InputInstance>();
 const copiedToken = shallowRef('');
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+const importOpen = ref(false), scanningImport = ref(false), savingImport = ref(false);
+const importPreview = shallowRef<DeploymentImportPreview>();
+const importResult = shallowRef<DeploymentImportResult>();
+const importSelection = ref<string[]>([]), importError = ref('');
+
+async function scanDeploymentImport() {
+  if (scanningImport.value || savingImport.value) return;
+  importOpen.value = true; scanningImport.value = true;
+  importPreview.value = undefined; importResult.value = undefined; importError.value = ''; importSelection.value = [];
+  try {
+    const preview = await deploymentApi<DeploymentImportPreview>('/import/preview', { body: {}, signal: readController.signal });
+    if (disposed || !importOpen.value) return;
+    importPreview.value = preview;
+    importSelection.value = preview.candidates.filter(row => row.match === 'repository').map(row => row.id);
+  } catch (cause) { if (!disposed) importError.value = message(cause); }
+  finally { scanningImport.value = false; }
+}
+
+async function saveDeploymentImport() {
+  const preview = importPreview.value;
+  if (!preview || !importSelection.value.length || savingImport.value || importResult.value) return;
+  savingImport.value = true; importError.value = '';
+  try {
+    const result = await deploymentApi<DeploymentImportResult>('/import', { body: { token: preview.token, ids: importSelection.value } });
+    if (disposed) return;
+    importResult.value = result;
+    await refresh(true);
+    if (!result.failures.length) { importOpen.value = false; ElMessage.success(`已导入 ${result.added} 条部署关联`); }
+  } catch (cause) { if (!disposed) importError.value = message(cause); }
+  finally { savingImport.value = false; }
+}
 
 const labels: Record<DeploymentStatus, string> = { dispatching: '提交中', queued: '排队中', running: '发布中', success: '已成功', failed: '失败', cancelled: '已取消', unknown: '待确认' };
 const active = (run?: DeploymentRun) => !!run && ['dispatching', 'queued', 'running'].includes(run.status);
@@ -454,6 +485,7 @@ async function confirm(title: string, detail: string) {
 <template>
   <section class="deployment-workspace">
     <PageHeading title="部署发布" description="在工作台统一发起云效与 Jenkins 多环境发布，支持结构化日志检索与异常定位。" :loading="manualRefreshing" @refresh="refreshManually">
+      <el-button type="primary" :loading="scanningImport" :disabled="!dashboard" @click="scanDeploymentImport"><ArrowDownToLine :size="15" /> 从现有任务导入</el-button>
       <el-button @click="cloudTarget = undefined; cloudSettingsOpen = true">云效设置</el-button>
       <el-button :loading="checking" :disabled="!configured" @click="checkConnection">检查 Jenkins</el-button>
       <el-button @click="openSettings">Jenkins 设置</el-button>
@@ -648,6 +680,34 @@ async function confirm(title: string, detail: string) {
     <el-dialog v-if="settingsOpen" v-model="settingsOpen" title="Jenkins 连接" width="min(560px, 94vw)" :close-on-click-modal="false" destroy-on-close>
       <el-form label-position="top" :disabled="savingSettings" @submit.prevent="saveSettings"><el-form-item label="Jenkins 地址"><el-input v-model="connection.baseUrl" placeholder="https://jenkins.example.com" autocomplete="url" /></el-form-item><el-form-item label="用户名"><el-input v-model="connection.username" autocomplete="username" /></el-form-item><el-form-item label="API Token"><el-input v-model="connection.token" type="password" autocomplete="new-password" :placeholder="configured ? '已保存 Token，留空保留' : '输入 Jenkins API Token'" /><span class="row-secondary">{{ configured ? 'Token 已保存，页面不会读取原值。' : '请使用拥有对应任务读取、构建权限的账号。' }}</span></el-form-item></el-form>
       <template #footer><el-button :disabled="savingSettings" @click="settingsOpen = false">取消</el-button><el-button type="primary" :loading="savingSettings" :disabled="!connection.baseUrl.trim() || !connection.username.trim() || !configured && !connection.token" @click="saveSettings">保存连接</el-button></template>
+    </el-dialog>
+    <el-dialog v-model="importOpen" title="从现有任务导入部署" width="min(840px, 94vw)" :close-on-click-modal="false" :show-close="!savingImport" :close-on-press-escape="!savingImport">
+      <el-skeleton v-if="scanningImport" :rows="4" animated />
+      <el-alert v-if="importError" :title="importError" type="error" :closable="false" />
+      <template v-if="importPreview">
+        <p>可导入 {{ importPreview.candidates.length }} 条，已关联 {{ importPreview.existing }} 条，未匹配 {{ importPreview.unmatched }} 条，环境冲突 {{ importPreview.conflicts }} 条。</p>
+        <el-alert v-for="(warning, index) in importPreview.warnings" :key="index" :title="warning" type="warning" :closable="false" />
+        <el-empty v-if="!importPreview.candidates.length" description="没有可新增的部署关联" :image-size="64" />
+        <el-checkbox-group v-else v-model="importSelection" :disabled="savingImport || !!importResult">
+          <el-table :data="importPreview.candidates" max-height="360" size="small">
+            <el-table-column width="50" label="选择"><template #default="{ row }"><el-checkbox :value="row.id" :aria-label="'导入 ' + row.name" /></template></el-table-column>
+            <el-table-column prop="projectName" label="项目" min-width="125" />
+            <el-table-column label="平台" width="82"><template #default="{ row }">{{ row.provider === 'jenkins' ? 'Jenkins' : '云效' }}</template></el-table-column>
+            <el-table-column prop="environment" label="环境" min-width="95" />
+            <el-table-column prop="name" label="任务 / 流水线" min-width="150" />
+            <el-table-column label="匹配依据" width="112"><template #default="{ row }">{{ row.match === 'repository' ? '仓库地址' : '名称，请核对' }}</template></el-table-column>
+          </el-table>
+        </el-checkbox-group>
+      </template>
+      <template v-if="importResult">
+        <p>已导入 {{ importResult.added }} 条，{{ importResult.failures.length }} 条保存失败。</p>
+        <ul><li v-for="failure in importResult.failures" :key="failure.id">{{ importPreview?.candidates.find(row => row.id === failure.id)?.name }} · {{ failure.message }}</li></ul>
+      </template>
+      <template #footer>
+        <el-button :disabled="savingImport" @click="importOpen = false">关闭</el-button>
+        <el-button :disabled="savingImport || scanningImport" @click="scanDeploymentImport">重新扫描</el-button>
+        <el-button type="primary" :loading="savingImport" :disabled="!importSelection.length || !!importResult" @click="saveDeploymentImport">导入所选</el-button>
+      </template>
     </el-dialog>
     <el-dialog v-if="bindingOpen" v-model="bindingOpen" :title="bindingForm.id ? '设置流水线关联' : '关联流水线'" width="min(660px, 94vw)" :close-on-click-modal="false" destroy-on-close>
       <el-form label-position="top" :disabled="savingBinding"><el-form-item label="项目"><el-select v-model="bindingForm.projectId" filterable class="full-width"><el-option v-for="project in dashboard?.projects" :key="project.id" :label="project.name" :value="project.id" /></el-select></el-form-item><el-form-item label="环境名称"><el-input v-model="bindingForm.environment" placeholder="例如：测试、预发布、生产" maxlength="80" /></el-form-item><el-form-item label="Jenkins 任务"><div class="job-picker"><el-select v-model="bindingForm.jobFullName" :loading="jobsLoading" filterable placeholder="搜索并选择 Jenkins 任务" class="full-width"><el-option v-for="job in jobs" :key="job.fullName" :label="job.fullName" :value="job.fullName" /></el-select><el-button :loading="jobsLoading" @click="readJobs">刷新任务</el-button></div></el-form-item><p class="row-secondary">关联后点击部署将执行这个任务，请核对任务对应的环境与分支。</p></el-form>

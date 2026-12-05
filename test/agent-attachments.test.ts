@@ -4,8 +4,25 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { createAgentAttachmentStore, maxAgentAttachmentBytes } from '../server/agent-attachments.js';
+import { previewAgentArtifact } from '../server/agent-file-preview.js';
 
 const onePixelPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZpQAAAABJRU5ErkJggg==';
+
+test('Markdown 附件可以按原始 UTF-8 预览，拒绝被替换成链接的文件', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-attachment-preview-'));
+  const store = await createAgentAttachmentStore(directory);
+  try {
+    const content = '# 复测报告\n\n**接口通过**';
+    const attachment = await store.upload({ name: '复测报告.md', mimeType: 'text/markdown', data: Buffer.from(content).toString('base64') });
+    const [{ filePath }] = await store.resolve([attachment.id]);
+    assert.deepEqual(await previewAgentArtifact('', { path: filePath, name: attachment.name }, 0),
+      { kind: 'markdown', content, truncated: false });
+    const moved = path.join(directory, 'other.md');
+    await fs.rename(filePath, moved);
+    await fs.symlink(moved, filePath);
+    await assert.rejects(store.resolve([attachment.id]), /附件文件已损坏/);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
 
 test('Agent 图片附件验证真实类型、隐藏本地路径并支持完整清理', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-attachments-test-'));

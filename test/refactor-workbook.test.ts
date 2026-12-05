@@ -96,6 +96,20 @@ async function fixture(mode = 'normal') {
   return { directory, input, inspect, cleanup: () => fs.rm(directory, { recursive: true, force: true }) };
 }
 
+test('表格预览保留原始行号、单元格列位及中文文本', async () => {
+  const f = await fixture();
+  try {
+    const { stdout } = await exec(python, [script, 'preview', f.input, '0']);
+    const result = JSON.parse(stdout);
+    assert.equal(result.sheets.length, 1);
+    assert.equal(result.columns[0], 'A');
+    assert.equal(result.rows[0].cells[0], '问题编号');
+    assert.equal(result.rows[1].number, 2);
+    assert.equal(result.rows[1].cells[2], '已修复待复测');
+    await assert.rejects(exec(python, [script, 'preview', f.input, '1']));
+  } finally { await f.cleanup(); }
+});
+
 test('读取实际单元格而非错误dimension，保留非标准编号和原文，多接口不提升写入权限', async () => {
   const f = await fixture();
   try {

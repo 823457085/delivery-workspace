@@ -106,7 +106,7 @@ export async function createAgentAttachmentStore(directory: string) {
     return Promise.all(uniqueIds.map(async (id): Promise<ResolvedAgentAttachment> => {
       const item = await readMetadata(id);
       const filePath = path.join(directory, `${item.id}.${item.extension}`);
-      const state = await fs.stat(filePath);
+      const state = await fs.lstat(filePath);
       if (!state.isFile() || state.size !== item.size) throw new Error('附件文件已损坏');
       return { attachment: publicAttachment(item), filePath };
     }));

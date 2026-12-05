@@ -1781,8 +1781,9 @@ test('一支预分叉后另一支发送仍从自身历史轮次分叉，不续�
     assert.equal(executions[0].forkSessionId, oldSessionId);
     assert.equal(executions[0].forkLastTurnId, turnIds[1]);
     assert.equal(executions[0].resumeSessionId, '');
-    assert.notEqual(executions[0].workspacePath, actualRepository);
-    assert.match(resumed.branch, /^feature\//);
+    assert.equal(executions[0].workspacePath, actualRepository);
+    assert.equal(resumed.conversationProjectBindings?.[0].readOnly, true);
+    assert.equal(resumed.branch, 'main');
   } finally { await service.close(); await fs.rm(directory, { recursive: true, force: true }); }
 });
 
@@ -2256,7 +2257,7 @@ test('服务重启把未完成运行标为 interrupted，绝不自动重复派�
   } finally { await service.close(); await fs.rm(directory, { recursive: true, force: true }); }
 });
 
-test('下载仅允许所属运行已记录的文件，拒绝越界链接、删除和任意路径', async () => {
+test('下载和桌面打开仅允许所属运行已登记的文件', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'agent-download-file-test-'));
   const directory = path.join(root, 'data'), workspacePath = path.join(root, 'workspace');
   await fs.mkdir(workspacePath); await fs.mkdir(directory);
@@ -2273,7 +2274,9 @@ test('下载仅允许所属运行已记录的文件，拒绝越界链接、删�
       { path: 'linked.txt', status: 'generated' }, { path: external, status: 'generated' }],
     createdAt: '2026-10-30T00:00:00.000Z', updatedAt: '2026-10-30T00:00:00.000Z' } as AgentRun;
   await fs.writeFile(path.join(directory, 'agent-runs.json'), JSON.stringify([run]));
-  const service = await createAgentRuntimeService(directory, { adapters: [] });
+  const desktopActions: Array<{ path: string; reveal: boolean }> = [];
+  const service = await createAgentRuntimeService(directory, { adapters: [],
+    openLocalFile: async (path, reveal) => { desktopActions.push({ path, reveal }); } });
   try {
     const file = await service.downloadChangedFile(run.id, filename);
     assert.equal(file.name, filename); assert.equal(file.size, content.length);
@@ -2286,6 +2289,12 @@ test('下载仅允许所属运行已记录的文件，拒绝越界链接、删�
     await assert.rejects(service.downloadChangedFile(run.id, 'linked.txt'), /超出/);
     await assert.rejects(service.downloadChangedFile(run.id, 'removed.xlsx'), /已删除/);
     await assert.rejects(service.downloadChangedFile(run.id, 'missing.xlsx'), /不存在/);
+    assert.deepEqual(await service.openChangedFileWithDefaultApp(run.id, filename), { opened: true, path: filename });
+    assert.deepEqual(await service.revealChangedFile(run.id, filename), { revealed: true, path: filename });
+    await assert.rejects(service.openChangedFileWithDefaultApp(run.id, 'missing.xlsx'), /不存在/);
+    await assert.rejects(service.revealChangedFile(run.id, 'linked.txt'), /超出/);
+    await assert.rejects(service.openChangedFileWithDefaultApp(run.id, path.join(root, 'outside.txt')), /不属于/);
+    assert.deepEqual(desktopActions, [{ path: file.path, reveal: false }, { path: file.path, reveal: true }]);
   } finally { await service.close(); await fs.rm(root, { recursive: true, force: true }); }
 });
 
@@ -2403,6 +2412,10 @@ test('本轮 Diff 使用运行前的脏文件，连续修改后和服务重新�
   const repository = path.join(root, 'repo');
   const workspacePath = path.join(repository, 'src');
   await fs.mkdir(workspacePath, { recursive: true });
+  const outputs = path.join(root, 'codex-outputs');
+  const report = path.join(outputs, 'report.xlsx');
+  await fs.mkdir(outputs);
+  await fs.writeFile(report, 'report');
   const file = path.join(workspacePath, 'tracked.ts');
   const reset = path.join(workspacePath, 'reset.ts');
   await exec('git', ['init', '-b', 'main', repository]);
@@ -2418,13 +2431,23 @@ test('本轮 Diff 使用运行前的脏文件，连续修改后和服务重新�
     execute: async ({ run }) => {
       await fs.writeFile(file, `manual baseline\n${run.objective}\n`);
       if (run.objective === 'turn one') await fs.writeFile(reset, 'clean again\n');
-      return '完成';
+      return `:codex-file-citation{path="${report}" artifact_kind="workbook" purpose="output"}`;
     } };
-  let service = await createAgentRuntimeService(directory, { adapters: [adapter] });
+  async function openService() {
+    const previous = process.env.DELIVERY_CODEX_OUTPUT_ROOTS;
+    process.env.DELIVERY_CODEX_OUTPUT_ROOTS = outputs;
+    try { return await createAgentRuntimeService(directory, { adapters: [adapter] }); }
+    finally {
+      if (previous === undefined) delete process.env.DELIVERY_CODEX_OUTPUT_ROOTS;
+      else process.env.DELIVERY_CODEX_OUTPUT_ROOTS = previous;
+    }
+  }
+  let service = await openService();
   async function complete(objective: string) {
     const run = await service.start({ provider: 'codex', mode: 'agent', model: 'test-model', objective, workspacePath });
     for (let count = 0; count < 100 && !run.resultReady; count++) await new Promise(resolve => setTimeout(resolve, 20));
     assert.equal(run.resultReady, true);
+    assert.deepEqual(run.changedFiles?.find(file => file.path === report), { path: report, status: 'generated', source: 'codex-output' });
     return run.id;
   }
   try {
@@ -2442,11 +2465,98 @@ test('本轮 Diff 使用运行前的脏文件，连续修改后和服务重新�
 
     await fs.unlink(file);
     await service.close();
-    service = await createAgentRuntimeService(directory, { adapters: [adapter] });
+    service = await openService();
     assert.deepEqual(await service.previewChangedFile(first, 'src/tracked.ts'), original);
     assert.deepEqual(await service.previewChangedFile(second, 'src/tracked.ts'), recent);
   } finally {
     await service.close();
     await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('Codex 产物引用只登记工作区或配置目录中的实际文件', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'codex-citation-'));
+  const workspace = path.join(dir, 'workspace');
+  const outputs = path.join(dir, 'outputs');
+  const report = path.join(outputs, '双端 统计.xlsx');
+  const privateFile = path.join(dir, 'private.xlsx');
+  const escape = path.join(outputs, 'escape.xlsx');
+  const cite = (file: string, purpose = 'output') =>
+    `:codex-file-citation{path="${file}" artifact_kind="workbook" purpose="${purpose}"}`;
+  try {
+    await fs.mkdir(workspace); await fs.mkdir(outputs);
+    await fs.writeFile(report, 'workbook'); await fs.writeFile(privateFile, 'private');
+    await fs.writeFile(path.join(workspace, 'local.xlsx'), 'local');
+    await fs.symlink(privateFile, escape);
+    assert.deepEqual(await resultArtifactFiles(workspace, cite('local.xlsx')), [{ path: 'local.xlsx', status: 'generated' }]);
+    assert.deepEqual(await resultArtifactFiles(workspace, cite(report)), []);
+    assert.deepEqual(await resultArtifactFiles(workspace, [cite(report), cite(escape), cite(privateFile),
+      cite('local.xlsx', 'input'), '~~~text\n' + cite('local.xlsx') + '\n~~~'].join('\n'), { directories: [outputs] }),
+    [{ path: report, status: 'generated', source: 'codex-output' }]);
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});
+
+test('Codex 任务根目录自动登记不同日期的 outputs，并拒绝目录外文件和跨任务链接', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'codex-task-output-'));
+  const workspace = path.join(dir, 'workspace');
+  const tasksRoot = path.join(dir, 'Codex');
+  const firstTask = path.join(tasksRoot, '2026-11-23', 'first');
+  const secondTask = path.join(tasksRoot, '2026-11-24', 'second');
+  const firstOutput = path.join(firstTask, 'outputs');
+  const secondOutput = path.join(secondTask, 'outputs');
+  const firstReport = path.join(firstOutput, 'report.xlsx');
+  const secondReport = path.join(secondOutput, 'nested', '复测报告.xlsx');
+  const privateFile = path.join(secondTask, 'private.xlsx');
+  const crossTaskLink = path.join(firstOutput, 'cross-task.xlsx');
+  const linkedTask = path.join(tasksRoot, '2026-11-24', 'linked');
+  const cite = (file: string) => `:codex-file-citation{path="${file}" purpose="output"}`;
+
+  try {
+    await fs.mkdir(workspace);
+    await fs.mkdir(firstOutput, { recursive: true });
+    await fs.mkdir(path.dirname(secondReport), { recursive: true });
+    await Promise.all([firstReport, secondReport, privateFile].map(file => fs.writeFile(file, 'sample')));
+    await fs.symlink(secondReport, crossTaskLink);
+    await fs.symlink(secondTask, linkedTask);
+    const result = [firstReport, secondReport, privateFile, crossTaskLink,
+      path.join(linkedTask, 'outputs', 'nested', '复测报告.xlsx')].map(cite).join('\n');
+    assert.deepEqual(await resultArtifactFiles(workspace, result, { tasksRoot }),
+      [firstReport, secondReport].map(file => ({ path: file, status: 'generated', source: 'codex-output' })));
+  } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});
+
+test('Codex 会话产物可以回读历史引用，且只登记该会话的文件', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'codex-conversation-output-'));
+  const previousRoot = process.env.DELIVERY_CODEX_CONVERSATION_OUTPUT_ROOT;
+  const conversationId = 'fd369085-2dc7-4b3b-9cc0-be9c127836de';
+  const otherId = 'fd369085-2dc7-4b3b-9cc0-be9c127836df';
+  const outputs = path.join(dir, 'outputs');
+  const report = path.join(outputs, conversationId, '报表.xlsx');
+  const other = path.join(outputs, otherId, '报表.xlsx');
+  const link = path.join(path.dirname(report), '跨会话.xlsx');
+  const workspacePath = path.join(dir, 'workspace');
+  const directory = path.join(dir, 'state');
+  const id = '7e11b76e-6457-4582-9a34-761859305e23';
+  const createdAt = new Date().toISOString();
+  let service: Awaited<ReturnType<typeof createAgentRuntimeService>> | undefined;
+  try {
+    for (const location of [path.dirname(report), path.dirname(other), workspacePath, directory]) await fs.mkdir(location, { recursive: true });
+    await Promise.all([report, other].map(file => fs.writeFile(file, 'sample')));
+    await fs.symlink(other, link);
+    const result = [report, other, link].map(file => `:codex-file-citation{path="${file}" purpose="output"}`).join('\n');
+    await fs.writeFile(path.join(directory, 'agent-runs.json'), JSON.stringify([{
+      id, conversationId, workspacePath, provider: 'codex', mode: 'agent', status: 'completed', objective: 'test',
+      result, changedFiles: [], events: [], createdAt, updatedAt: createdAt,
+    }]));
+    process.env.DELIVERY_CODEX_CONVERSATION_OUTPUT_ROOT = outputs;
+    service = await createAgentRuntimeService(directory, { adapters: [] });
+    assert.deepEqual(service.getRun(id)?.changedFiles, [{ path: report, status: 'generated', source: 'codex-output' }]);
+    assert.equal((await service.downloadChangedFile(id, report)).name, '报表.xlsx');
+    await assert.rejects(service.downloadChangedFile(id, other), /不属于本轮/);
+  } finally {
+    if (previousRoot === undefined) delete process.env.DELIVERY_CODEX_CONVERSATION_OUTPUT_ROOT;
+    else process.env.DELIVERY_CODEX_CONVERSATION_OUTPUT_ROOT = previousRoot;
+    await service?.close();
+    await fs.rm(dir, { recursive: true, force: true });
   }
 });

@@ -167,8 +167,13 @@ try { savedNewServiceTier = window.localStorage.getItem('agent-service-tier:v2:n
 catch { /* 存储不可用时使用工作台普通速度 */ }
 const workspacePaths = shallowRef<string[]>([]);
 let lastHandoffDraft = '';
+function defaultNewMode(modes: readonly AgentRunMode[] = []): AgentRunMode {
+  if (modes.includes('ask')) return 'ask';
+  if (modes.includes('plan')) return 'plan';
+  return modes[0] || 'ask';
+}
 const form = reactive<StartAgentRunInput & { accessMode: AgentAccessMode; reasoningEffort: AgentReasoningEffort | ''; branch: string; isolateWorkspace: boolean }>({
-  provider: agentModelDefaults.value.provider || 'codex', mode: 'agent', accessMode: 'full', model: '', reasoningEffort: '', objective: '', workspacePath: '', branch: '', isolateWorkspace: false,
+  provider: agentModelDefaults.value.provider || 'codex', mode: defaultNewMode(), accessMode: 'workspace', model: '', reasoningEffort: '', objective: '', workspacePath: '', branch: '', isolateWorkspace: false,
   serviceTier: savedNewServiceTier === 'default' || savedNewServiceTier === 'priority' ? savedNewServiceTier : codexWorkbenchDefaults.serviceTier,
 });
 watch(() => form.workspacePath, () => { form.isolateWorkspace = false; });
@@ -508,7 +513,7 @@ watch(selectedRuntime, (runtime, previous) => {
     form.reasoningEffort = '';
     form.model = runtime.defaultModel;
   }
-  if (!runtime.modes.includes(form.mode)) form.mode = runtime.modes.includes('ask') ? 'ask' : runtime.modes[0] || 'ask';
+  if (!runtime.modes.includes(form.mode)) form.mode = defaultNewMode(runtime.modes);
   if (form.mode !== 'agent' || (runtime.accessModes && !runtime.accessModes.includes(form.accessMode))) form.accessMode = 'workspace';
   if (!runtime.models.some((item) => item.id === form.model)) form.model = runtime.defaultModel;
 }, { immediate: true });
@@ -533,8 +538,8 @@ function resetForm() {
   newAttachmentDraft.value = new AgentAttachmentDraft(newAttachments);
   form.provider = agentModelDefaults.value.provider || 'codex';
   const runtime = runtimes.value.find(item => item.provider === form.provider);
-  form.mode = runtime?.modes.includes('agent') ? 'agent' : runtime?.modes.includes('ask') ? 'ask' : runtime?.modes[0] || 'ask';
-  form.accessMode = form.mode === 'agent' && (!runtime?.accessModes || runtime.accessModes.includes('full')) ? 'full' : 'workspace';
+  form.mode = defaultNewMode(runtime?.modes);
+  form.accessMode = 'workspace';
   form.model = runtime?.defaultModel || '';
   form.reasoningEffort = runtime?.models.find(model => model.id === form.model)?.defaultEffort || '';
   lastHandoffDraft = '';
@@ -629,7 +634,7 @@ async function submit() {
         workspaceId: selectedWorkspaceId.value || undefined,
         parentRunId: '',
         provider: form.provider,
-        mode: form.mode || 'agent',
+        mode: form.mode,
         accessMode: form.accessMode,
         model: form.model || '',
         reasoningEffort: form.reasoningEffort || '',

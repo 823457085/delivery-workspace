@@ -57,12 +57,21 @@ export function shouldPrioritizeSkillMentions(query: string | undefined) {
   return !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-\d+$/i.test(term);
 }
 
+type SearchableSkill = AgentSkillOption & { searchDescription?: string };
+
+function skillItems(value: unknown): SearchableSkill[] {
+  return Array.isArray(value) ? value.filter((item): item is SearchableSkill => !!item
+    && typeof item.invocation === 'string' && typeof item.name === 'string') : [];
+}
+
 export function useAgentMentions(draft: Ref<string>, context: () => AgentMentionContext, disabled: () => boolean,
   onSelectMode: (mode: AgentRunMode) => void, providers = useIntegrationPlugins().mentions) {
   const files = shallowRef<string[]>([]);
   const folders = shallowRef<AgentFolderMentionItem[]>([]);
   const symbols = shallowRef<AgentSymbolMentionItem[]>([]);
-  const skills = shallowRef<AgentSkillOption[]>([]);
+  const skills = shallowRef<SearchableSkill[]>([]);
+  const catalog = shallowRef<{ workspace: string; skills: SearchableSkill[]; fetchedAt: number; pending: boolean }>();
+  const skillLoading = shallowRef(false);
   const notes = shallowRef<AgentNote[]>([]);
   const documents = shallowRef<AgentMentionOption[]>([]);
   const documentProvider = (term: string) => providers.value.find(provider => provider.prefixes.some(prefix => term.toLowerCase().startsWith(prefix.toLowerCase() + ':') || term.toLowerCase().startsWith(prefix.toLowerCase() + '：')));
@@ -78,7 +87,10 @@ export function useAgentMentions(draft: Ref<string>, context: () => AgentMention
     const state = context();
     const rawTerm = mentionQuery.value || '';
     const term = rawTerm.toLowerCase();
-    const skillOptions = skills.value.map((skill) => ({ id: `skill:${skill.invocation}`, kind: 'skill' as const, label: `$${skill.invocation}`,
+    const currentCatalog = catalog.value?.workspace === state.workspacePath ? catalog.value.skills : [];
+    const skillRows = skillOnly.value ? currentCatalog.filter(skill => !term
+      || [skill.invocation, skill.name, skill.description, skill.searchDescription, skill.sourceLabel].join(' ').toLowerCase().includes(term)) : skills.value;
+    const skillOptions = skillRows.map((skill) => ({ id: `skill:${skill.invocation}`, kind: 'skill' as const, label: `$${skill.invocation}`,
       detail: skill.description || skill.sourceLabel, value: skill.invocation }));
     if (skillOnly.value) return skillOptions;
     if (documentProvider(term)) return documents.value;
@@ -127,12 +139,13 @@ export function useAgentMentions(draft: Ref<string>, context: () => AgentMention
     open.value = true;
     activeIndex.value = 0;
     files.value = []; folders.value = []; symbols.value = []; skills.value = []; notes.value = [];
+    if (skillsOnly) { loading.value = false; return; }
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       loading.value = true;
       try {
-        const source = skillsOnly ? undefined : documentProvider(query);
-        if (!skillsOnly && !source && integrationCatalog.some(plugin => plugin.mention?.prefixes.some(prefix => query.startsWith(prefix + ':') || query.startsWith(prefix + '：')))) { documentError.value = '文档提供者未接入或尚未配置，请在插件管理中检查'; return; }
+        const source = documentProvider(query);
+        if (!source && integrationCatalog.some(plugin => plugin.mention?.prefixes.some(prefix => query.startsWith(prefix + ':') || query.startsWith(prefix + '：')))) { documentError.value = '文档提供者未接入或尚未配置，请在插件管理中检查'; return; }
         if (source) {
           try {
             const data = await source.search(workspace, query.replace(/^[^:：]*[:：]/, ''), controller.signal);
@@ -141,14 +154,13 @@ export function useAgentMentions(draft: Ref<string>, context: () => AgentMention
           return;
         }
         const params = new URLSearchParams({ workspacePath: workspace, provider, q: query });
-        if (skillsOnly) params.set('scope', 'skills');
         const [workspaceResult, noteResult] = await Promise.allSettled([
-          (workspace || skillsOnly) ? fetch(`/api/agent-runtimes/mentions?${params}`, { signal: controller.signal }).then(async response => {
+          workspace ? fetch(`/api/agent-runtimes/mentions?${params}`, { signal: controller.signal }).then(async response => {
             const data = await response.json() as { message?: string; files?: unknown; skills?: unknown; folders?: unknown; symbols?: unknown };
             if (!response.ok) throw new Error(data.message || '候选项读取失败');
             return data;
           }) : Promise.resolve({ files: [], skills: [], folders: [], symbols: [] }),
-          skillsOnly ? Promise.resolve({ notes: [] }) : noteRequest<{ notes: AgentNote[] }>(`notes?q=${encodeURIComponent(query)}`, undefined, controller.signal),
+          noteRequest<{ notes: AgentNote[] }>(`notes?q=${encodeURIComponent(query)}`, undefined, controller.signal),
         ]);
         if (controller.signal.aborted) return;
         const data = workspaceResult.status === 'fulfilled' ? workspaceResult.value : { files: [], skills: [], folders: [], symbols: [] };
@@ -159,8 +171,7 @@ export function useAgentMentions(draft: Ref<string>, context: () => AgentMention
         symbols.value = Array.isArray(data.symbols) ? data.symbols.filter((item: unknown): item is AgentSymbolMentionItem => !!item && typeof item === 'object'
           && typeof (item as AgentSymbolMentionItem).name === 'string' && typeof (item as AgentSymbolMentionItem).path === 'string'
           && typeof (item as AgentSymbolMentionItem).line === 'number') : [];
-        skills.value = Array.isArray(data.skills) ? data.skills.filter((item: unknown): item is AgentSkillOption => !!item && typeof item === 'object'
-          && typeof (item as AgentSkillOption).invocation === 'string' && typeof (item as AgentSkillOption).name === 'string') : [];
+        skills.value = skillItems(data.skills);
         activeIndex.value = 0;
       } catch {
         if (!controller.signal.aborted) { files.value = []; folders.value = []; symbols.value = []; skills.value = []; notes.value = []; }
@@ -168,6 +179,49 @@ export function useAgentMentions(draft: Ref<string>, context: () => AgentMention
     }, 120);
     onCleanup(() => { clearTimeout(timer); controller.abort(); });
   }, { immediate: true });
+
+  // A Skill popup loads one catalog per workspace. Typing only filters the in-memory list.
+  watch(() => open.value && skillOnly.value && !disabled() && context().provider === 'codex'
+    ? context().workspacePath : undefined, (workspace, _previous, onCleanup) => {
+    const cached = catalog.value;
+    if (workspace === undefined || cached?.workspace === workspace && !cached.pending && Date.now() - cached.fetchedAt < 10_000) {
+      skillLoading.value = false;
+      return;
+    }
+
+    const controller = new AbortController();
+    const catalogWorkspace = workspace;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let refreshDelay = 250;
+    const params = new URLSearchParams({ scope: 'skills', workspacePath: workspace, provider: 'codex' });
+    const deadline = Date.now() + 12_000;
+    skillLoading.value = true;
+    async function refresh() {
+      try {
+        const response = await fetch(`/api/agent-runtimes/mentions?${params}`, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6500)]),
+        });
+        if (!response.ok) throw new Error('Skill 候选读取失败');
+        const data = await response.json() as { skills?: unknown; pluginDiscoveryPending?: boolean };
+        if (controller.signal.aborted) return;
+        const selected = activeOption.value?.id;
+        const pending = data.pluginDiscoveryPending === true;
+        catalog.value = { workspace: catalogWorkspace, skills: skillItems(data.skills), fetchedAt: Date.now(), pending };
+        const index = options.value.findIndex(option => option.id === selected);
+        activeIndex.value = index < 0 ? 0 : index;
+        if (pending && Date.now() < deadline) {
+          timer = setTimeout(() => void refresh(), refreshDelay);
+          refreshDelay = Math.min(refreshDelay * 2, 1250);
+          return;
+        }
+      } catch {
+        // Keep the last usable catalog when a refresh fails.
+      }
+      if (!controller.signal.aborted) skillLoading.value = false;
+    }
+    onCleanup(() => { clearTimeout(timer); controller.abort(); });
+    void refresh();
+  });
 
   function replaceTrigger(replacement = '') {
     draft.value = draft.value.replace(mentionTrigger, (_match, prefix: string) => `${prefix}${replacement}`);
@@ -209,5 +263,5 @@ export function useAgentMentions(draft: Ref<string>, context: () => AgentMention
     return true;
   }
 
-  return { labels: computed(() => Object.fromEntries(providers.value.map(item => [item.kind, item.label]))), loading, open, options, activeOption, prioritizeSkills, skillOnly, documentError, select, insertTrigger, handleKeydown };
+  return { labels: computed(() => Object.fromEntries(providers.value.map(item => [item.kind, item.label]))), loading: computed(() => skillOnly.value ? skillLoading.value && !options.value.length : loading.value), open, options, activeOption, prioritizeSkills, skillOnly, documentError, select, insertTrigger, handleKeydown };
 }

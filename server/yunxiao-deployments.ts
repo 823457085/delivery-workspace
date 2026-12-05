@@ -61,10 +61,11 @@ export async function createYunxiaoDeployments(directory: string, options: { fet
     mutations = result.then(() => {}, () => {}); return result;
   }
   const redact = (value: string) => redactJenkins(value, { baseUrl: 'https://openapi-rdc.aliyuncs.com', username: '', token });
-  async function api(organizationId: string, pipelineId: string, suffix = '', body?: unknown): Promise<unknown> {
+  async function request(organizationId: string, pipelineId: string, suffix = '', body?: unknown) {
     if (!token) throw new Error('请先在云效设置中保存具有流水线读写权限的个人访问令牌');
     const timeout = AbortSignal.timeout(20_000);
-    const response = await (options.fetcher || fetch)(`https://openapi-rdc.aliyuncs.com/oapi/v1/flow/organizations/${organizationId}/pipelines/${pipelineId}${suffix}`, {
+    const root = `https://openapi-rdc.aliyuncs.com/oapi/v1/flow/organizations/${organizationId}/pipelines`;
+    const response = await (options.fetcher || fetch)(root + (pipelineId ? '/' + pipelineId : '') + suffix, {
       method: body === undefined ? 'GET' : 'POST', redirect: 'error',
       signal: body === undefined ? AbortSignal.any([timeout, readController.signal]) : timeout,
       headers: { 'x-yunxiao-token': token, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -80,7 +81,10 @@ export async function createYunxiaoDeployments(directory: string, options: { fet
         { httpStatus: response.status },
       );
     }
-    return value;
+    return { value, headers: response.headers };
+  }
+  async function api(organizationId: string, pipelineId: string, suffix = '', body?: unknown) {
+    return (await request(organizationId, pipelineId, suffix, body)).value;
   }
   async function target(input: unknown) {
     const data = targetSchema.parse(input);
@@ -89,6 +93,44 @@ export async function createYunxiaoDeployments(directory: string, options: { fet
     const binding = project?.environments.find(item => item.environment === data.environment);
     if (!project || !binding) throw new Error('云效项目环境尚未关联流水线');
     return { project, binding, organizationId: project.repository.split('/')[0]!, pipelineId: new URL(binding.url).pathname.split('/')[2]!, bindingId: binding.url };
+  }
+  const catalogRow = z.object({ pipelineId: z.number().int().positive(), pipelineName: z.string().min(1) });
+  const pipelineDetail = z.object({
+    id: z.number().int().positive().optional(), envName: z.string().optional(),
+    pipelineConfig: z.object({ sources: z.array(z.object({ data: z.object({ repo: z.string().optional() }).optional() })) }).optional(),
+  });
+  async function discoverPipelines(organizationId: string) {
+    if (!/^[a-f0-9]{24}$/.test(organizationId)) throw new Error('云效组织编号无效');
+    const rows = new Map<number, z.infer<typeof catalogRow>>();
+    const pageSize = 30;
+    let truncated = false;
+    for (let page = 1; page <= 10; page++) {
+      const response = await request(organizationId, '', '?perPage=' + pageSize + '&page=' + page);
+      const values = z.array(catalogRow).max(pageSize).parse(response.value);
+      for (const row of values) rows.set(row.pipelineId, row);
+      const next = response.headers.get('x-next-page');
+      if (next === null ? values.length < pageSize : Number(next) !== page + 1) break;
+      truncated = page === 10;
+    }
+    const pipelines = [];
+    let unreadable = 0;
+    const items = [...rows.values()];
+    for (let index = 0; index < items.length; index += 6) {
+      const batch = await Promise.allSettled(items.slice(index, index + 6).map(async row => {
+        const detail = pipelineDetail.parse(await api(organizationId, String(row.pipelineId)));
+        if (detail.id !== undefined && detail.id !== row.pipelineId) throw new Error('云效返回流水线不匹配');
+        return {
+          name: row.pipelineName, environment: detail.envName,
+          url: 'https://flow.aliyun.com/pipelines/' + row.pipelineId + '/current',
+          repositories: detail.pipelineConfig?.sources.flatMap(source => source.data?.repo ? [source.data.repo] : []) || [],
+        };
+      }));
+      for (const item of batch) {
+        if (item.status === 'fulfilled') pipelines.push(item.value);
+        else unreadable++;
+      }
+    }
+    return { pipelines, unreadable, truncated };
   }
   async function prepare(input: unknown): Promise<YunxiaoPipeline> {
     const info = await target(input);
@@ -140,7 +182,8 @@ export async function createYunxiaoDeployments(directory: string, options: { fet
   return {
     snapshot: () => task(async () => ({ config: { hasToken: !!token }, runs: structuredClone(runs.slice(-200)) })),
     links: () => task(() => links()),
-    saveManualBinding: (input: unknown, localProject?: DeploymentProject) => task(() => exclusive(async () => {
+    discoverPipelines: (organizationId: string) => task(() => discoverPipelines(organizationId)),
+    saveManualBinding: (input: unknown, localProject?: DeploymentProject, importOnly = false) => task(() => exclusive(async () => {
       const data = targetSchema.extend({ url: z.string().trim().min(1).max(2000) }).strict().parse(input);
       let url: URL;
       try { url = new URL(data.url); } catch { throw new Error('请输入完整的云效流水线地址'); }
@@ -158,6 +201,9 @@ export async function createYunxiaoDeployments(directory: string, options: { fet
         projects.push(project);
       }
       const normalizedUrl = `${url.origin}${url.pathname.replace(/\/$/, '')}`;
+      if (importOnly && project.environments.some(item => item.url === normalizedUrl || item.environment === data.environment)) {
+        throw new Error('已有相同流水线或环境关联，请重新扫描');
+      }
       const existing = project.environments.find(item => item.environment === data.environment);
       if (existing) {
         if (existing.url === normalizedUrl) return structuredClone(existing);

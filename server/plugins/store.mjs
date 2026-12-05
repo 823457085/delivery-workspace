@@ -147,7 +147,8 @@ export async function createPluginStore({ file = pluginFile(), env = process.env
       return pluginDefinitions.filter(p => p.connection?.type === 'catalog').map(p => {
         const config = data.plugins[p.id];
         const enabled = (config?.enabled ?? env[`DELIVERY_PLUGIN_${p.prefix}_ENABLED`] !== 'false') && config?.installed !== false;
-        return { id: p.id, name: p.name, location: config?.baseUrl || '', transport: config?.transport || 'http',
+        const branch = config?.transport === 'github' && config.githubPolicy === 'branch' ? config.githubRef : '';
+        return { id: branch ? p.id + ':branch:' + branch : p.id, name: p.name, location: config?.baseUrl || '', transport: config?.transport || 'http',
           githubKind: config?.githubKind, githubPath: config?.githubPath, githubPolicy: config?.githubPolicy, githubRef: config?.githubRef,
           ...(config?.transport === 'github' ? { githubToken: config.githubToken } : {}),
           ...(!enabled ? { error: '市场连接已停用；已安装插件仍可管理' } : !config?.baseUrl ? { error: '请先配置市场连接；已安装插件仍可管理' } : {}),

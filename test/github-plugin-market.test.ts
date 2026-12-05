@@ -39,6 +39,11 @@ async function fixture(kind:'market'|'plugin'='market') {
   if(state.status!==200)return new Response('raw secret body must never appear',{status:state.status,headers:state.status===429?{'retry-after':'60'}:{}});
   if(state.move)return new Response(null,{status:301,headers:{location:'https://evil.test'}});
   const p=url.pathname;
+  if (p.includes('/branches/')) {
+   const branch = decodeURIComponent(p.split('/branches/')[1]);
+   const commit = branch === 'main' ? '1' : branch === 'feature/preview' ? '2' : '';
+   return commit ? Response.json({ commit: { sha: commit.repeat(40) } }) : new Response(null, { status: 404 });
+  }
   if(p.endsWith('/releases'))return Response.json(releases);
   if(p.includes('/releases/tags/'))return Response.json(releases.find(r=>r.tag_name===decodeURIComponent(p.split('/tags/')[1])));
   const releaseAssets=p.match(/\/releases\/(\d+)\/assets$/);
@@ -51,6 +56,14 @@ async function fixture(kind:'market'|'plugin'='market') {
   if(p.includes('/commits/')){const r=releases.find(r=>r.tag_name===decodeURIComponent(p.split('/commits/')[1]))!;return Response.json({sha:String(r.id).repeat(40)});}
   if(p.includes('/contents/')){
    if(state.missing)return new Response(null,{status:404});
+   if (new Headers(init?.headers).get('accept') === 'application/vnd.github.raw+json') {
+    assert.match(url.searchParams.get('ref') || '', /^(1{40}|2{40})$/);
+    const releaseId = Number(url.searchParams.get('ref')![0]);
+    if (p.endsWith('/market/catalog.json')) return Response.json({ protocol: 1, releases: manifests.get(releaseId) });
+    const file = assets.get(releaseId)!.find(asset => p.endsWith('/market/' + asset.name));
+    if (!file) return new Response(null, { status: 404 });
+    return new Response(state.tamper ? Buffer.from('tampered') : files.get(file.id));
+   }
    assert.ok(p.endsWith(kind==='market'?'market/catalog.json':'packages/notes/plugin.json'));
    const entries=manifests.get(Number(url.searchParams.get('ref')![0]))!;
    const raw=kind==='market'?{protocol:1,releases:entries}:entries[0].manifest;
@@ -73,6 +86,51 @@ test('GitHub repository, relative directory and version selection validation rej
  for(const url of ['http://github.com/o/r','https://github.com.evil/o/r','https://token@github.com/o/r','https://github.com/o/r/tree/main','https://github.com/o/r?token=x'])assert.throws(()=>githubRepository(url));
  for(const githubPath of ['../secret','/etc','a//b','a/%2e%2e','a\\b'])assert.throws(()=>githubOptions({location:'https://github.com/o/r',githubPath}));
  assert.throws(()=>githubOptions({location:'https://github.com/o/r',githubPolicy:'pinned'}));
+ const branch = { location: 'https://github.com/o/r', githubPolicy: 'branch' } as const;
+ assert.equal(githubOptions({ ...branch, githubRef: 'feature/preview' }).ref, 'feature/preview');
+ for (const githubRef of ['', '../main', 'feature//preview', 'refs/tags/main', 'main@{1}', 'branch.lock']) {
+  assert.throws(() => githubOptions({ ...branch, githubRef }), /分支名/);
+ }
+ assert.throws(() => githubOptions({ ...branch, githubKind: 'plugin', githubRef: 'main' }), /市场仓库/);
+});
+
+test('switching GitHub market branches updates the catalog and pins package reads to the branch commit', async t => {
+ const f = await fixture();
+ const root = await fs.mkdtemp(path.join(os.tmpdir(), 'github-branch-'));
+ const runtime = await createCustomPluginRuntime(path.join(root, 'plugins'), await createWorkspaceTodos(path.join(root, 'todos')));
+ const store = await createPluginStore({ file: path.join(root, 'connections.json'), env: {} });
+ const distribution = createPluginDistribution(runtime, path.join(root, 'tasks'), () => store.catalogSources(), () => {}, f.read);
+ t.after(async () => {
+  distribution.close();
+  await runtime.close();
+  await fs.rm(root, { recursive: true, force: true });
+ });
+ const config = { enabled: true, baseUrl: f.source.location, transport: 'github', githubPath: 'market', githubPolicy: 'branch' } as const;
+ await store.save('plugin-market', { ...config, githubRef: 'main', githubToken: f.source.githubToken });
+ const main = (await distribution.catalogs()).sources[0];
+ const previous = main.releases[0];
+ assert.equal(previous.version, '1.0.0');
+ await store.save('plugin-market', { ...config, githubRef: 'feature/preview' });
+ const current = (await distribution.catalogs()).sources[0];
+ assert.equal((await store.catalogSources())[0].githubToken, f.source.githubToken);
+ assert.notEqual(current.id, main.id);
+ assert.match(current.location!, /feature\/preview/);
+ const next = current.releases[0];
+ assert.equal(next.version, '2.0.0');
+ const selection = (catalogId: string, entry: typeof next) => ({ catalogId, id: entry.id, version: entry.version, sha256: entry.sha256 });
+ await assert.rejects(distribution.preview(selection(main.id, previous)), /未配置该目录来源/);
+ const preview = await distribution.preview(selection(current.id, next));
+ assert.match(preview.source, /feature\/preview/);
+ assert.equal(preview.manifest.version, '2.0.0');
+ await distribution.cancel(preview.id);
+ f.state.tamper = true;
+ await assert.rejects(distribution.preview(selection(current.id, next)), /摘要校验失败/);
+ assert.equal(runtime.list().plugins.length, 0);
+ assert.ok(f.calls.some(call => call.url.includes('/branches/feature%2Fpreview')));
+ assert.ok(f.calls.some(call => call.url.endsWith(next.package + '?ref=' + '2'.repeat(40))));
+ assert.ok(f.calls.every(call => !call.url.includes('/releases') && call.headers.get('authorization') === 'Bearer fixture_private_token'));
+ await store.save('plugin-market', { ...config, githubRef: 'missing' });
+ assert.match((await distribution.catalogs()).sources[0].error!, /分支不存在/);
 });
 
 test('market repository discovers several plugins, pinned commit metadata, versions and pre-release policy',async()=>{

@@ -131,7 +131,8 @@ defineExpose({ createWorkspace: () => workspacePicker.value?.create(),  focusPro
             <div class="new-project">
               <AgentConversationWorkspacePicker ref="workspacePicker" v-model="workspaceId" :groups="workspaceGroups" :projects="workspaces" :save-workspace="saveWorkspace" :remove-workspace="removeWorkspace" :disabled="!!changing" />
             </div>
-            <div class="new-access"><AgentAccessSelector v-model="accessMode" :mode="mode" :provider="provider" :access-modes="runtime?.accessModes" :disabled="!!changing" /></div>
+            <div class="new-access"><AgentAccessSelector v-model="accessMode" :mode="mode" :provider="provider" :access-modes="runtime?.accessModes"
+              allow-mode-change :modes="runtime?.modes" :disabled="!!changing" @mode-change="mode = $event" /></div>
           </div>
 
           <AgentPromptEditor

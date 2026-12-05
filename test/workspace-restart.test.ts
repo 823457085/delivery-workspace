@@ -2,7 +2,7 @@ import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import type http from 'node:http';
-import { createWorkspaceRestart, createWorkspaceRestartRoute, restartTaskActive } from '../server/workspace-restart.js';
+import { createWorkspaceRestart, createWorkspaceRestartRoute, isLauncherManagedWorkspace, restartTaskActive } from '../server/workspace-restart.js';
 import type { WorkspaceRestartState } from '../shared/workspace-restart.js';
 
 type RestartOptions = Parameters<typeof createWorkspaceRestart>[0];
@@ -271,11 +271,18 @@ test('非托管服务返回 unavailable，不执行任何空闲检查或重启',
   const { service, calls } = restartFixture(t, { available: async () => false });
   const state = await service.dashboard();
   assert.equal(state.status, 'unavailable');
-  assert.match(state.message, /PM2/);
+  assert.match(state.message, /原启动终端/);
   assert.deepEqual(await service.request(), state);
   assert.equal(calls.blockers, 0);
   assert.equal(calls.hold, 0);
   assert.equal(calls.restart, 0);
+});
+
+test('启动器托管需要专用 IPC，单独设置环境变量无法启用重启', () => {
+  const managed = { DELIVERY_WORKSPACE_LAUNCHER: '1' };
+  assert.equal(isLauncherManagedWorkspace(managed, true), true);
+  assert.equal(isLauncherManagedWorkspace(managed, false), false);
+  assert.equal(isLauncherManagedWorkspace({}, true), false);
 });
 
 const port = 5199;

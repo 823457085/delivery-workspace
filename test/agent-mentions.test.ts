@@ -69,3 +69,43 @@ test('输入法确认键不选中 @ 候选，合成结束后的 Enter 仍正常�
     assert.equal(draft.value, '');
   } finally { scope.stop(); }
 });
+
+test('$ 按当前工作区加载一次完整目录，键入查询和快速重开只做本地筛选', async () => {
+  const original = globalThis.fetch;
+  const requests: string[] = [];
+  const scope = effectScope();
+  const draft = shallowRef('');
+  const workspacePath = shallowRef('/project-a');
+  globalThis.fetch = async input => {
+    requests.push(String(input));
+    const workspace = new URL(String(input), 'http://localhost').searchParams.get('workspacePath');
+    const name = workspace === '/project-a' ? 'first' : 'second';
+    return Response.json({ skills: [{ name, invocation: name, description: '中文描述',
+      searchDescription: 'locale extraction', source: 'project', sourceLabel: '当前项目' }] });
+  };
+  const picker = scope.run(() => useAgentMentions(draft, () => ({ workspacePath: workspacePath.value,
+    provider: 'codex', modes: [] }), () => false, () => {}, shallowRef([])))!;
+  const settle = async () => { await nextTick(); await new Promise(resolve => setImmediate(resolve)); };
+  try {
+    draft.value = '$';
+    await settle();
+    assert.equal(picker.options.value[0]?.label, '$first');
+    draft.value = '$locale';
+    await settle();
+    assert.equal(picker.options.value[0]?.label, '$first');
+    draft.value = '$missing';
+    await settle();
+    assert.equal(picker.options.value.length, 0);
+    draft.value = '';
+    await settle();
+    draft.value = '$';
+    await settle();
+    assert.equal(picker.options.value[0]?.label, '$first');
+    assert.equal(requests.length, 1);
+    assert.match(requests[0], /scope=skills/);
+    workspacePath.value = '/project-b';
+    await settle();
+    assert.equal(picker.options.value[0]?.label, '$second');
+    assert.equal(requests.length, 2);
+  } finally { scope.stop(); globalThis.fetch = original; }
+});

@@ -1,11 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markdownCodeBlock, parseAgentMarkdown, parseMarkdownInline } from '../src/features/agent-workbench/markdown.js';
+import { copyMarkdownContents } from '../src/features/agent-workbench/markdown-clipboard.js';
 
 test('多行概览和纯文本说明保留字段换行、L 码与 HTML 字面值', () => {
   const blocks = parseAgentMarkdown('# 工作区概览\n所属项目: Apex\n当前分支: feature/demo\n接口文案: L_RAW\n<script>alert(1)</script>\n\n> 第一步\n> 第二步');
   assert.deepEqual(blocks[1], { type: 'paragraph', content: [{ type: 'text', text: '所属项目: Apex\n当前分支: feature/demo\n接口文案: L_RAW\n<script>alert(1)</script>' }] });
-  assert.deepEqual(blocks[2], { type: 'quote', content: [{ type: 'text', text: '第一步\n第二步' }] });
+  assert.deepEqual(blocks[2], { type: 'quote', source: '第一步\n第二步', content: [{ type: 'text', text: '第一步\n第二步' }] });
+});
+
+test('引用复制同时提供安全 HTML 和原始 Markdown，富文本不可用时保留 Markdown', async t => {
+  const quoted = parseAgentMarkdown(
+    '> 先核对 **字段** 和 [文档](https://example.com/?a=1&b=2)\n>\n> 3. 检查 `statusV2`\n' +
+    '> 4. <img onerror="alert(1)">\n>\n> [不安全链接](javascript:alert(1))',
+  )[0];
+  assert.equal(quoted.type, 'quote');
+  const { source } = quoted;
+  let parts: Record<string, Blob> | undefined;
+  let fallback: string | undefined;
+  let failRichWrite = false;
+  const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const originalClipboardItem = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { clipboard: {
+    async write() { if (failRichWrite) throw new Error('clipboard format unavailable'); },
+    async writeText(value: string) { fallback = value; },
+  } } });
+  Object.defineProperty(globalThis, 'ClipboardItem', { configurable: true, value: class {
+    constructor(items: Record<string, Blob>) { parts = items; }
+  } });
+  t.after(() => {
+    if (originalNavigator) Object.defineProperty(globalThis, 'navigator', originalNavigator);
+    else Reflect.deleteProperty(globalThis, 'navigator');
+    if (originalClipboardItem) Object.defineProperty(globalThis, 'ClipboardItem', originalClipboardItem);
+    else Reflect.deleteProperty(globalThis, 'ClipboardItem');
+  });
+
+  assert.equal(await copyMarkdownContents(source), 'rich');
+  assert.ok(parts);
+  assert.equal(await parts['text/plain'].text(), source);
+  assert.equal(await parts['text/html'].text(),
+    '<p>先核对 <strong>字段</strong> 和 <a href="https://example.com/?a=1&amp;b=2">文档</a></p>' +
+    '<ol start="3"><li>检查 <code>statusV2</code></li><li>&lt;img onerror=&quot;alert(1)&quot;&gt;</li></ol>' +
+    '<p>不安全链接</p>');
+  assert.equal(fallback, undefined);
+
+  failRichWrite = true;
+  assert.equal(await copyMarkdownContents(source), 'markdown');
+  assert.equal(fallback, source);
 });
 
 test('动态命令和路径作为字面代码保留，不变成链接或报告块', () => {
@@ -116,4 +157,14 @@ test('Markdown 解析结果支持有界缓存复用，淘汰最旧条目后仍�
   }
   const reparsed = parseAgentMarkdown(sample);
   assert.deepEqual(reparsed, first);
+});
+
+test('Codex 文件引用渲染为文件条目，代码示例保留原文', () => {
+  const citation = ':codex-file-citation{path="/tmp/结果 双端统计.xlsx" artifact_kind="workbook" purpose="output"}';
+  const blocks = parseAgentMarkdown('已更新 Excel。\n' + citation + '\n\n~~~text\n' + citation + '\n~~~');
+  assert.deepEqual(blocks[1], { type: 'file-citation', citation: {
+    path: '/tmp/结果 双端统计.xlsx', kind: 'workbook', purpose: 'output',
+  } });
+  assert.deepEqual(blocks[2], { type: 'code', language: 'text', text: citation });
+  assert.equal(parseAgentMarkdown(citation.replace('purpose="output"', 'path="/tmp/other.xlsx"'))[0].type, 'paragraph');
 });

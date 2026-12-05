@@ -12,6 +12,7 @@ import { formatCompactTokens, formatUsdCost, summarizeConversationTelemetry } fr
 import { dateTime } from '../../shared/format';
 import type { AgentConversation } from './conversation';
 import AgentTranslatedText from './AgentTranslatedText.vue';
+import { codexFileCitations } from '../../../shared/codex-file-citation';
 import AgentMarkdown from './AgentMarkdown.vue';
 import AgentTeamProgress from './AgentTeamProgress.vue';
 import { conversationExecutionRuns, executionEventText, previewRunExecution, summarizeRunExecution, type AgentExecutionSummary } from './execution-summary';
@@ -132,7 +133,7 @@ function summaryIcon(item: AgentExecutionSummary): Component {
               <span><component :is="summaryIcon(item)" :size="13" /></span>
               <div>
                 <strong>{{ item.title }}</strong>
-                <template v-if="item.detail"><AgentMarkdown v-if="collapsibleRuns" :source="item.detail" /><p v-else>{{ item.detail }}</p><AgentTranslatedText v-if="!collapsibleRuns" :source="item.detail" compact /></template>
+                <template v-if="item.detail"><AgentMarkdown v-if="collapsibleRuns || codexFileCitations(item.detail).length" :source="item.detail" :file-run="round.run" /><p v-else>{{ item.detail }}</p><AgentTranslatedText v-if="!collapsibleRuns" :source="item.detail" compact /></template>
                 <div v-if="item.activity" class="run-activity">
                   <time :datetime="item.activity.at">最近活动 {{ dateTime(item.activity.at) }}</time>
                   <p v-if="item.activity.text" :title="item.activity.text">{{ item.activity.text }}</p>
@@ -142,7 +143,7 @@ function summaryIcon(item: AgentExecutionSummary): Component {
           </div>
           <ol v-if="round.preview.updates.length && (!compact || ['running', 'queued'].includes(round.run.status))" class="run-updates" aria-label="最近进展">
               <li v-for="event in compact ? round.preview.updates.slice(-1) : round.preview.updates" :key="event.id">
-                <AgentMarkdown v-if="collapsibleRuns" :source="event.message" /><template v-else><span>{{ event.message }}</span><AgentTranslatedText :source="event.message" compact /></template><time>{{ dateTime(event.createdAt) }}</time>
+                <AgentMarkdown v-if="collapsibleRuns || codexFileCitations(event.message).length" :source="event.message" :file-run="round.run" /><template v-else><span>{{ event.message }}</span><AgentTranslatedText :source="event.message" compact /></template><time>{{ dateTime(event.createdAt) }}</time>
               </li>
           </ol>
           <div v-if="!compact && round.preview.tools.length" class="round-tools"><strong>最近动作</strong><details><summary>{{ executionEventText(round.preview.tools.at(-1)!).preview }}</summary><pre>{{ round.preview.tools.at(-1)?.message }}</pre></details></div>

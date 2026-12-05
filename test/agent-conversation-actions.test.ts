@@ -57,6 +57,28 @@ function loadActions<T>(path: string, names: string[], dependencies: Record<stri
 }
 
 const panelPath = '../src/features/agent-workbench/AgentRuntimePanel.vue';
+test('普通新会话首次打开和发送下一次新对话均优先只读', () => {
+  const runtimes = shallowRef([{ provider: 'codex', modes: ['agent', 'plan', 'ask'], models: [] }]);
+  const newAttachments = shallowRef([]);
+  const bindings = { reactive, runtimes, agentModelDefaults: shallowRef(codexWorkbenchDefaults), codexWorkbenchDefaults,
+    savedNewServiceTier: null, newAttachments, newAttachmentDraft: shallowRef(new AgentAttachmentDraft(newAttachments)), AgentAttachmentDraft,
+    selectedWorkspaceId: shallowRef(''), workspacePaths: shallowRef([]), lastHandoffDraft: '' };
+  const { form, resetForm } = loadActions<{ form: StartAgentRunInput; resetForm(): void }>(panelPath,
+    ['defaultNewMode', 'form', 'resetForm'], bindings);
+  assert.equal(form.mode, 'ask');
+  assert.equal(form.accessMode, 'workspace');
+  form.mode = 'agent'; form.accessMode = 'full';
+  resetForm();
+  assert.equal(form.mode, 'ask');
+  assert.equal(form.accessMode, 'workspace');
+  runtimes.value[0].modes = ['agent', 'plan'];
+  resetForm();
+  assert.equal(form.mode, 'plan');
+  runtimes.value[0].modes = ['agent'];
+  resetForm();
+  assert.equal(form.mode, 'agent');
+});
+
 test('仅切换执行器下拉不发送任务或改写草稿，明确发送才携带本轮选择', async () => {
   const source = readFileSync(new URL('../src/features/agent-workbench/AgentComposer.vue', import.meta.url), 'utf8')
     .match(/<script[^>]*>([\s\S]*?)<\/script>/)![1];
@@ -186,7 +208,7 @@ test('仅切换执行器下拉不发送任务或改写草稿，明确发送才�
 test('新会话按模型能力提供 Claude 强度，切换执行器和不支持的模型时清空旧档位', async () => {
   const source = readFileSync(new URL(panelPath, import.meta.url), 'utf8').match(/<script[^>]*>([\s\S]*?)<\/script>/)![1];
   const tree = ts.createSourceFile('AgentRuntimePanel.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
-  const statements = tree.statements.filter(node => ['watch(selectedRuntime,', 'watch(selectedModelOption,']
+  const statements = tree.statements.filter(node => ['function defaultNewMode(', 'watch(selectedRuntime,', 'watch(selectedModelOption,']
     .some(prefix => node.getText(tree).startsWith(prefix)));
   const code = ts.transpileModule(statements.map(node => node.getText(tree)).join('\n'),
     { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;

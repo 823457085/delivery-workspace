@@ -52,3 +52,47 @@ description: >
     }]);
   } finally { await fs.rm(workspace, { recursive: true, force: true }); }
 });
+
+test('工作区 Skills 先返回，后台市场发现合并请求并补齐已启用插件', { skip: process.platform === 'win32' }, async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'delivery-skill-discovery-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const workspace = path.join(root, 'project');
+  const home = path.join(root, 'codex-home');
+  const projectSkill = path.join(workspace, '.agents', 'skills', 'quick-local');
+  const pluginSkill = path.join(home, 'plugins', 'cache', 'test-market', 'test-plugin', '1.0.0', 'skills', 'remote-helper');
+  await fs.mkdir(projectSkill, { recursive: true });
+  await fs.mkdir(pluginSkill, { recursive: true });
+  await fs.writeFile(path.join(projectSkill, 'SKILL.md'), '---\nname: quick-local\n---\n');
+  await fs.writeFile(path.join(pluginSkill, 'SKILL.md'), '---\nname: remote-helper\n---\n');
+  const binary = path.join(root, 'codex');
+  const lookupLog = path.join(root, 'lookup-log');
+  await fs.writeFile(path.join(root, 'codex-code-mode-host'), '#!/bin/sh\n', { mode: 0o700 });
+  await fs.writeFile(binary, `#!${process.execPath}
+const fs = require('node:fs');
+fs.appendFileSync(${JSON.stringify(lookupLog)}, process.argv.slice(2).join(' ') + '\\n');
+setTimeout(() => console.log(JSON.stringify({ installed: [
+  { name: 'test-plugin', version: '1.0.0', marketplaceName: 'test-market', enabled: true },
+] })), 500);
+`, { mode: 0o700 });
+  const script = `
+    import assert from 'node:assert/strict';
+    import fs from 'node:fs/promises';
+    import { listCodexSkillCatalog } from './server/codex-skills.ts';
+    const query = () => listCodexSkillCatalog(${JSON.stringify(workspace)});
+    const [a, b] = await Promise.all([query(), query()]);
+    for (const first of [a, b]) {
+      assert.equal(first.pluginDiscoveryPending, true);
+      assert.deepEqual(first.skills.map(skill => skill.invocation), ['quick-local']);
+    }
+    let catalog;
+    do { await new Promise(resolve => setTimeout(resolve, 25)); catalog = await query(); }
+    while (catalog.pluginDiscoveryPending);
+    assert.deepEqual(catalog.skills.map(skill => skill.invocation), ['quick-local', 'test-plugin:remote-helper']);
+    assert.deepEqual((await fs.readFile(${JSON.stringify(lookupLog)}, 'utf8')).trim().split('\\n'), ['plugin list --json --marketplace test-market']);
+  `;
+  await promisify(execFile)(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
+    env: { ...process.env, CODEX_HOME: home, DELIVERY_CODEX_BIN: binary }, timeout: 5000,
+  });
+});

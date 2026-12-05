@@ -2,12 +2,18 @@ import type http from 'node:http';
 import { z } from 'zod';
 import type { createJenkinsDeployments } from './jenkins-deployments.js';
 import type { createYunxiaoDeployments } from './yunxiao-deployments.js';
+import { createDeploymentImport } from './deployment-import.js';
 
 type Service = Pick<Awaited<ReturnType<typeof createJenkinsDeployments>>, 'snapshot' | 'saveConfig' | 'checkConnection' | 'jobs'
   | 'saveBinding' | 'saveManualBinding' | 'deleteBinding' | 'startRun' | 'getRun' | 'log'> & {
   resolveRun?: (input: unknown) => Promise<unknown>;
+  importInventory?: Awaited<ReturnType<typeof createJenkinsDeployments>>['importInventory'];
+  discoverJobs?: Awaited<ReturnType<typeof createJenkinsDeployments>>['discoverJobs'];
 };
 export function createJenkinsDeploymentsRoute(service: Service, yunxiao?: Awaited<ReturnType<typeof createYunxiaoDeployments>>) {
+  const importer = service.importInventory && service.discoverJobs
+    ? createDeploymentImport({ importInventory: service.importInventory, discoverJobs: service.discoverJobs, saveManualBinding: service.saveManualBinding }, yunxiao)
+    : undefined;
   return async (request: http.IncomingMessage, response: http.ServerResponse, port: number) => {
     const send = (status: number, value: unknown) => {
       response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -67,6 +73,10 @@ export function createJenkinsDeploymentsRoute(service: Service, yunxiao?: Awaite
         chunks.push(buf);
       }
       const input: unknown = JSON.parse(byteLength ? Buffer.concat(chunks, byteLength).toString('utf8') : '{}');
+      if (importer && url.pathname === '/api/deployments/import/preview') {
+        z.object({}).strict().parse(input); send(200, await importer.preview()); return;
+      }
+      if (importer && url.pathname === '/api/deployments/import') { send(200, await importer.commit(input)); return; }
       if (url.pathname === '/api/deployments/bindings/manual') {
         const data = z.object({ projectId: z.string().min(1).max(2000), environment: z.string().trim().min(1).max(100),
           url: z.string().trim().min(1).max(2000) }).strict().parse(input);

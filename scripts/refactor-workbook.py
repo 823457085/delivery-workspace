@@ -57,7 +57,7 @@ def target_path(base, target):
 
 
 class Ledger:
-    def __init__(self, source, catalog=False):
+    def __init__(self, source, catalog=False, preview=False):
         self.source = Path(source)
         self.catalog = catalog
         if not self.source.is_file() or self.source.stat().st_size > MAX_ARCHIVE:
@@ -104,7 +104,7 @@ class Ledger:
             if catalog and sheet.get('name') != '项目导入':
                 continue
             file = target_path('xl', rels.get(sheet.get('{'+R+'}id')))
-            rows = self.read_rows(xml(self.read(file)))
+            rows = [] if preview else self.read_rows(xml(self.read(file)))
             self.sheets.append({'name': sheet.get('name', ''), 'index': index, 'file': file,
                                 'sheetId': int(sheet.get('sheetId')), 'cells': rows})
 
@@ -114,7 +114,7 @@ class Ledger:
         except KeyError:
             raise WorkbookError('工作簿缺少必要组成文件') from None
 
-    def read_rows(self, sheet):
+    def read_rows(self, sheet, limit=None):
         result = []
         cells_seen = 0
         for row in sheet.findall('x:sheetData/x:row', N):
@@ -147,6 +147,8 @@ class Ledger:
                 values[col] = value
             if any(values.values()):
                 result.append((number, values))
+                if limit is not None and len(result) >= limit:
+                    break
             if self.catalog and len(result) > 201:
                 raise WorkbookError('一次最多导入 200 行项目环境')
             if len(result) > MAX_ROWS:
@@ -170,6 +172,33 @@ def column_index(name):
     for char in name:
         index = index * 26 + ord(char) - 64
     return index
+
+
+def preview_workbook(source, sheet_index):
+    row_limit, column_limit, text_limit = 40, 20, 160
+    ledger = Ledger(source, preview=True)
+    try:
+        sheets = ledger.sheets[:64]
+        if not sheets or not 0 <= sheet_index < len(sheets):
+            raise WorkbookError('找不到可预览的工作表')
+        sheet = sheets[sheet_index]
+        rows = ledger.read_rows(xml(ledger.read(sheet['file'])), limit=row_limit + 1)
+        cells = [
+            (column_index(column), text) for _, values in rows[:row_limit]
+            for column, text in values.items() if text
+        ]
+        width = min(column_limit, max((index for index, _ in cells), default=0))
+        return {
+            'sheets': [item['name'] for item in sheets], 'sheetIndex': sheet_index,
+            'columns': [column_name(index) for index in range(1, width + 1)],
+            'rows': [{'number': number, 'cells': [values.get(column_name(index), '')[:text_limit]
+                                                    for index in range(1, width + 1)]}
+                     for number, values in rows[:row_limit]],
+            'truncated': len(rows) > row_limit or len(ledger.sheets) > len(sheets)
+                         or any(index > column_limit or len(text) > text_limit for index, text in cells),
+        }
+    finally:
+        ledger.close()
 
 
 def result_time(value):
@@ -596,6 +625,8 @@ def export(ledger, destination, results_file):
 
 
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == 'preview':
+        return preview_workbook(sys.argv[2], int(sys.argv[3]))
     if len(sys.argv) == 3 and sys.argv[1] == 'catalog':
         ledger = Ledger(sys.argv[2], catalog=True)
         try:

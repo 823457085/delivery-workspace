@@ -138,6 +138,7 @@ export interface AgentRunEvent {
 }
 
 export interface AgentChangedFile {
+  source?: 'codex-output';
   path: string;
   status: 'added' | 'modified' | 'deleted' | 'renamed' | 'generated';
 }
@@ -213,6 +214,24 @@ export interface AgentConversationWorkspace extends AgentConversationWorkspaceLo
   additionalWorkspaces?: AgentConversationWorkspaceLocation[];
 }
 
+export type AgentConversationProjectBinding = {
+  sourcePath: string;
+  workspacePath: string;
+} & (
+  | { baseBranch: string; baseCommit: string; branch: string; readOnly?: never }
+  | { baseBranch: string; baseCommit: string; readOnly: true; branch?: never }
+  | { baseBranch?: never; baseCommit?: never; branch?: never; readOnly?: never }
+);
+
+/** Original selection retained while a chat uses a temporary read-only execution location. */
+export interface AgentWorkspaceSelection {
+  workspacePath: string;
+  additionalWorkspacePaths: string[];
+  projectBindings: AgentConversationProjectBinding[];
+}
+
+export const unavailableWorkspaceNotice = '部分会话工作目录不可用，本轮只读。可继续讨论已有对话和仍可读取的文件。';
+
 export interface AgentRun {
   /** Named multi-project workspace; independent of execution directory. */
   workspaceId?: string;
@@ -252,7 +271,10 @@ export interface AgentRun {
   /** 权限变化时新建原生会话，保留工作台聊天背景，不继承旧会话的工具限制。 */
   accessTransition?: { fromMode: AgentRunMode; fromAccessMode: AgentAccessMode; context: string };
   workspaceTransition?: { context: string };
+  unavailableWorkspace?: AgentWorkspaceSelection;
   additionalWorkspacePaths?: string[];
+  /** The original project selection and exact starting commits for this conversation. */
+  conversationProjectBindings?: AgentConversationProjectBinding[];
   /** 宿主已使用本机工具配置启动完全访问；缺省的旧受限 full 会话只迁移一次。 */
   nativeConfiguredTools?: true;
   /** 用于核对本机执行器登录配置是否沿用，原生会话本身保存在 CLI 中。 */

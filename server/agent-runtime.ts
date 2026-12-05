@@ -6,6 +6,8 @@
  */
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { codexFileCitations } from '../shared/codex-file-citation.js';
+import { openHostFile } from './agent-file-preview.js';
 import { deliveryOutputPaths, readDeliveryReport } from '../shared/delivery-report.js';
 import { createReadStream, realpathSync, type Dirent } from 'node:fs';
 import fs from 'node:fs/promises';
@@ -32,7 +34,7 @@ import { resolveRenamedWorkspace } from './generated-workspace.js';
 import { createWorkspaceProjectResolver, resolveWorkspaceDirectory } from './workspace-project.js';
 import { createAgentTurnPreviewStore } from './agent-turn-previews.js';
 import type { ResolvedAgentAttachment } from './agent-attachments.js';
-import { canContinueStoppedCodexRun, isAgentImageAttachment, maxAgentConversationWorkspaces } from '../shared/agent-runtime.js';
+import { canContinueStoppedCodexRun, isAgentImageAttachment, maxAgentConversationWorkspaces, unavailableWorkspaceNotice } from '../shared/agent-runtime.js';
 import { createKiroAdapter } from './kiro-runtime.js';
 import { createAntigravityAdapter } from './antigravity-runtime.js';
 import { createApiModelAdapter, normalizeApiBaseUrl } from './api-model-runtime.js';
@@ -57,6 +59,9 @@ import type {
   AgentWorkflowStage, AgentWorkspaceVersion, AgentUsageLimits,
 } from '../shared/agent-runtime.js';
 import type { SessionWorkspaceReference } from '../shared/project-workspaces.js';
+import type { ConversationWorkspace } from '../shared/conversation-workspaces.js';
+import { conversationWorkspaceContext, materializeConversationWorkspaceBranches, planConversationWorkspaceBranches, verifyConversationWorkspaceBranches } from './conversation-workspace-branches.js';
+import { resolveConversationTurnWorkspace } from './conversation-workspace-availability.js';
 
 const exec = promisify(execFile);
 const sessionPattern = /^[A-Za-z0-9_-]{8,200}$/;
@@ -160,6 +165,7 @@ interface ServiceOptions {
   resolveAttachments?: (ids: string[]) => Promise<ResolvedAgentAttachment[]>;
   removeAttachments?: (ids: string[]) => Promise<void>;
   openBrowserFile?: (filePath: string) => Promise<void>;
+  openLocalFile?: (filePath: string, reveal: boolean) => Promise<void>;
   /** 团队流程的版本标识、验证副本与 diff；测试可替换为内存实现。 */
   workflowWorkspace?: AgentWorkflowWorkspace;
   /** 读取执行器账户额度；团队流程据此判断 Claude 额度是否用尽。 */
@@ -219,7 +225,10 @@ function storedChangedFiles(value: unknown): AgentChangedFile[] | undefined {
   return value.filter((item): item is AgentChangedFile => !!item && typeof item === 'object'
     && typeof item.path === 'string' && item.path.length > 0 && item.path.length <= 1000
     && ['added', 'modified', 'deleted', 'renamed', 'generated'].includes(String(item.status)))
-    .slice(0, 300).map((item) => ({ path: item.path, status: item.status }));
+    .slice(0, 300).map((item) => ({
+      path: item.path, status: item.status,
+      ...(item.source === 'codex-output' ? { source: item.source } : {}),
+    }));
 }
 
 const profileIds = new Set<AgentProfileId>(['engineer', 'frontend', 'verifier', 'reviewer']);
@@ -482,12 +491,60 @@ async function workspaceChanges(workspacePath: string, before: GitWorkspaceSnaps
   return { files, renames };
 }
 
-export async function resultArtifactFiles(workspacePath: string, result: string): Promise<AgentChangedFile[]> {
+interface CodexOutputScope {
+  directories?: readonly string[];
+  tasksRoot?: string;
+  conversationRoot?: string;
+  conversationId?: string;
+}
+
+async function resolveExternalCodexOutput(file: string, scope: CodexOutputScope) {
+  if (!path.isAbsolute(file)) return;
+  const absolute = path.resolve(file);
+  const target = await fs.realpath(file).catch(() => '');
+  if (!target) return;
+  for (const root of scope.directories || []) {
+    if (!path.isAbsolute(root) || !absolute.startsWith(path.resolve(root) + path.sep)) continue;
+    const resolvedRoot = await fs.realpath(root).catch(() => '');
+    if (resolvedRoot && target.startsWith(resolvedRoot + path.sep)) return target;
+  }
+  const { conversationRoot, conversationId } = scope;
+  if (conversationRoot && path.isAbsolute(conversationRoot) && conversationId && /^[0-9a-f-]{36}$/i.test(conversationId)) {
+    const output = path.join(conversationRoot, conversationId);
+    if (absolute.startsWith(output + path.sep)) {
+      const root = await fs.realpath(conversationRoot).catch(() => '');
+      const expected = path.join(root, conversationId);
+      if (root && target.startsWith(expected + path.sep) && await fs.realpath(output).catch(() => '') === expected) return target;
+    }
+  }
+  const tasksRoot = scope.tasksRoot;
+  if (!tasksRoot || !path.isAbsolute(tasksRoot) || !absolute.startsWith(path.resolve(tasksRoot) + path.sep)) return;
+  const [date, task, kind, ...relativeFile] = path.relative(tasksRoot, absolute).split(path.sep);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !task || kind !== 'outputs' || !relativeFile.length) return;
+  const canonicalRoot = await fs.realpath(tasksRoot).catch(() => '');
+  if (!canonicalRoot) return;
+  const output = path.join(tasksRoot, date, task, kind);
+  const expectedOutput = path.join(canonicalRoot, date, task, kind);
+  // Task-level links must not redirect to another task or to files outside outputs.
+  if (await fs.realpath(output).catch(() => '') !== expectedOutput) return;
+  if (target.startsWith(expectedOutput + path.sep)) return target;
+}
+
+function configuredCodexOutputScope(): CodexOutputScope {
+  return {
+    directories: (process.env.DELIVERY_CODEX_OUTPUT_ROOTS || '').split(path.delimiter).map(root => root.trim()).filter(Boolean),
+    tasksRoot: process.env.DELIVERY_CODEX_TASKS_ROOT?.trim(),
+    conversationRoot: process.env.DELIVERY_CODEX_CONVERSATION_OUTPUT_ROOT?.trim(),
+  };
+}
+
+export async function resultArtifactFiles(workspacePath: string, result: string, codexOutputScope: CodexOutputScope = {}): Promise<AgentChangedFile[]> {
   const candidates = [
     ...[...result.matchAll(/\]\(<?(\/[^)>\r\n]+)>?\)/g)].map(match => ({ value: match[1], structured: false })),
     ...deliveryOutputPaths(result).map(value => ({ value, structured: true })),
   ];
-  if (!candidates.length) return [];
+  const citations = codexFileCitations(result).filter(citation => citation.purpose === 'output');
+  if (!candidates.length && !citations.length) return [];
   const workspace = await fs.realpath(workspacePath).catch(() => workspacePath);
   const files = new Map<string, AgentChangedFile>();
   for (const candidate of candidates) {
@@ -508,6 +565,19 @@ export async function resultArtifactFiles(workspacePath: string, result: string)
         break;
       } catch { /* A stale or non-file link is not a local artifact. */ }
     }
+  }
+  for (const citation of citations) {
+    const file = path.resolve(workspacePath, citation.path);
+    try {
+      const target = await fs.realpath(file);
+      if (!(await fs.stat(target)).isFile()) continue;
+      const insideWorkspace = target.startsWith(workspace + path.sep);
+      if (!insideWorkspace && !await resolveExternalCodexOutput(file, codexOutputScope)) continue;
+      const key = insideWorkspace ? path.relative(workspace, target) : file;
+      if (!files.has(key)) files.set(key, {
+        path: key, status: 'generated', ...(!insideWorkspace ? { source: 'codex-output' } as const : {}),
+      });
+    } catch { /* Missing and inaccessible files cannot be registered. */ }
   }
   return [...files.values()].slice(0, 300);
 }
@@ -617,9 +687,10 @@ export function agentExecutionPrompt(run: AgentRun, continueOriginal = false) {
   const workspacePermission = run.mode === 'agent' && run.accessMode === 'workspace' && run.provider !== 'cursor'
     ? '受限写入仍以主工作区为范围。'
     : '本轮继续使用已选的访问权限。';
-  const workspaceContext = run.additionalWorkspacePaths?.length
+  const workspaceContext = (run.additionalWorkspacePaths?.length
     ? `\n\n本轮主工作区（相对路径和终端工作目录）：${JSON.stringify(run.workspacePath)}。关联工作区：${JSON.stringify(run.additionalWorkspacePaths)}。请使用绝对路径区分各工作区。${workspacePermission}`
-    : '';
+    : '') + conversationWorkspaceContext(run.conversationProjectBindings || [], run.workspacePath)
+    + (run.unavailableWorkspace ? `\n\n${unavailableWorkspaceNotice}只使用本轮列出的可用目录。无法核对文件时明确说明。` : '');
   if (continueOriginal) return executionPrompt(run.mode,
     '续接刚暂停的原任务。沿用已有进度、用户要求和原授权范围。先核对已完成的步骤及可能已生效的操作，只继续剩余工作。', run.accessMode) + workspaceContext;
   return executionPrompt(run.mode, run.objective, run.accessMode, run.revisesRunId)
@@ -915,7 +986,8 @@ export function createCursorAdapter(binary = cursorBinary, taskFlowConfigRoot?: 
       return runCli('cursor', binary,
         cursorRunArguments(context.run.workspacePath, context.run.mode, context.run.model, context.resumeSessionId,
           withFileAttachments(agentExecutionPrompt(context.run), context.fileAttachments), context.run.accessMode,
-          context.run.cursorTrustPath, context.run.additionalWorkspacePaths), context, '', environment);
+          context.run.cursorTrustPath, context.run.additionalWorkspacePaths?.filter(directory =>
+            !context.run.conversationProjectBindings?.some(binding => binding.workspacePath === directory))), context, '', environment);
     } };
 }
 
@@ -1122,6 +1194,11 @@ function storedWorkflowRecord(value: unknown): AgentWorkflowRecord | undefined {
 }
 
 export async function createAgentRuntimeService(directory: string, options: ServiceOptions = {}) {
+  const codexOutputScope = configuredCodexOutputScope();
+  const outputScopeForRun = (run: AgentRun) => run.provider === 'codex'
+    ? { ...codexOutputScope, conversationId: run.conversationId } : undefined;
+  const runArtifactFiles = (run: AgentRun, result = run.result) =>
+    resultArtifactFiles(run.workspacePath, result, outputScopeForRun(run));
   await fs.mkdir(directory, { recursive: true, mode: 0o700 });
   directory = await fs.realpath(directory);
   const snapshotExclusions = [directory, ...(options.workspaceSnapshotExclusions || [])];
@@ -1257,7 +1334,7 @@ export async function createAgentRuntimeService(directory: string, options: Serv
       ...(storedChangedFiles(run.changedFiles) !== undefined ? { changedFiles: storedChangedFiles(run.changedFiles) } : {}) })) : [];
     runs = await Promise.all(runs.map(async (stored) => {
       const run = await exposeProjectWorkspace(await resolveRenamedWorkspace(stored));
-      const generated = await resultArtifactFiles(run.workspacePath, run.result);
+      const generated = await runArtifactFiles(run);
       return generated.length ? { ...run, changedFiles: mergeChangedFiles(run.changedFiles || [], generated) } : run;
     }));
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error(`Agent 运行记录不可读：${error instanceof Error ? error.message : String(error)}`); }
@@ -1583,7 +1660,7 @@ export async function createAgentRuntimeService(directory: string, options: Serv
   async function captureTurnChanges(run: AgentRun, before: GitWorkspaceSnapshot, result: string, continueOriginal: boolean, pending = false) {
     const [{ files, renames }, generated] = await Promise.all([
       workspaceChanges(run.workspacePath, before, snapshotExclusions),
-      resultArtifactFiles(run.workspacePath, result),
+      runArtifactFiles(run, result),
     ]);
     const allFiles = mergeChangedFiles(files, [...generated, ...(continueOriginal ? run.changedFiles || [] : [])]);
     if (run.frozenFilePreviews && !pending) {
@@ -1601,7 +1678,7 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     if (desktopObservation && (update.status === 'completed'
       || update.recovery?.stopRequested && ['failed', 'cancelled'].includes(update.status))) {
       run.changedFiles = before ? await captureTurnChanges(run, before, update.result, !!run.continuedAt)
-        : mergeChangedFiles(run.changedFiles || [], await resultArtifactFiles(run.workspacePath, update.result));
+        : mergeChangedFiles(run.changedFiles || [], await runArtifactFiles(run, update.result));
       if (update.recovery) delete update.recovery.workspaceBefore;
     }
     if (run.status === update.status && run.result === update.result && run.error === update.error
@@ -1699,6 +1776,14 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     if (publish) notify(run);
   }
 
+  function chatWorkspaceSelection(run: AgentRun) {
+    if (run.team || run.task && (run.task.role !== 'main' || run.task.source === 'workflow')) return;
+    if (run.unavailableWorkspace) return run.unavailableWorkspace;
+    if (!run.conversationProjectBindings?.length && path.dirname(run.workspacePath) !== path.join(directory, 'workspaces')) return;
+    return { workspacePath: run.workspacePath, additionalWorkspacePaths: run.additionalWorkspacePaths ?? [],
+      projectBindings: run.conversationProjectBindings ?? [] };
+  }
+
   async function launch(run: AgentRun, adapter: AgentRuntimeAdapter, resumeSessionId = '', imagePaths: string[] = [],
     fileAttachments: { name: string; path: string }[] = [], forkSessionId = '', queueKey = `run:${run.id}`, forkLastTurnId = '', continueOriginal = false) {
     const controller = new AbortController();
@@ -1706,6 +1791,32 @@ export async function createAgentRuntimeService(directory: string, options: Serv
       let workspaceBefore: GitWorkspaceSnapshot | undefined;
       try {
         run.status = 'running';
+        // A checkout may be removed while this message waits in the queue.
+        const original = chatWorkspaceSelection(run);
+        if (original && !continueOriginal && !forkSessionId) {
+          const { selection, mode, unavailable } = await resolveConversationTurnWorkspace(original, run.mode, directory,
+            conversationIdFor(run), paths => canRestoreWorkspacePaths(paths, run));
+          if (!equalWorkspacePaths(usedWorkspacePaths(run), [selection.workspacePath, ...selection.additionalWorkspacePaths])
+            || mode !== run.mode || unavailable !== !!run.unavailableWorkspace) {
+            const identity = await workspaceIdentity(selection.workspacePath);
+            if (identity.workspacePath !== selection.workspacePath) throw new Error('会话工作区路径已变化，请重新绑定');
+            if (mode !== run.mode && !(await runtimeHealth(run.provider, false)).modes.includes(mode)) throw new Error('执行器不支持只读续聊，请切换执行器');
+            const primary = selection.projectBindings.find(binding => binding.workspacePath === identity.workspacePath);
+            Object.assign(run, identity, { additionalWorkspacePaths: selection.additionalWorkspacePaths,
+              conversationProjectBindings: selection.projectBindings, baseBranch: primary?.baseBranch, isolatedWorkspace: !!primary?.branch,
+              workspaceTransition: { context: '' }, mode, accessMode: mode === 'agent' ? run.accessMode : 'workspace' });
+            if (mode !== 'agent') { delete run.nativeConfiguredTools; delete run.changedFiles; }
+            run.sessionId = resumeSessionId = '';
+            delete run.accessTransition;
+            await exposeProjectWorkspace(run);
+          }
+          if (unavailable && !run.unavailableWorkspace) addEvent(run, 'diagnostic', unavailableWorkspaceNotice, false);
+          if (unavailable || run.unavailableWorkspace) run.conversationProjectBindings = selection.projectBindings;
+          run.unavailableWorkspace = unavailable ? original : undefined;
+        }
+        if (run.conversationProjectBindings && (run.mode === 'agent' || !original || continueOriginal || forkSessionId)) {
+          await verifyConversationWorkspaceBranches(run.conversationProjectBindings);
+        }
         if (run.additionalWorkspacePaths?.length) {
           for (const workspacePath of usedWorkspacePaths(run)) {
             const unchanged = await fs.realpath(workspacePath).then(realpath => realpath === workspacePath
@@ -1838,6 +1949,9 @@ export async function createAgentRuntimeService(directory: string, options: Serv
         run.liveInputReady = false;
         if (workspaceBefore) {
           run.changedFiles = await captureTurnChanges(run, workspaceBefore, run.result, continueOriginal, observingDesktop(run));
+        } else if (run.status === 'completed') {
+          const generatedFiles = await runArtifactFiles(run);
+          if (generatedFiles.length) run.changedFiles = mergeChangedFiles(run.changedFiles || [], generatedFiles);
         }
         await captureJiraDevVerification(run);
         run.usage ||= emptyAgentUsage(run.provider);
@@ -1981,7 +2095,8 @@ export async function createAgentRuntimeService(directory: string, options: Serv
 
   function changedConversationWorkspace(run: AgentRun) {
     const binding = conversationWorkspaces[conversationIdFor(run)];
-    const current = [run.continuation?.workspacePath || run.workspacePath, ...(run.additionalWorkspacePaths || [])];
+    const current = run.unavailableWorkspace ? [run.unavailableWorkspace.workspacePath, ...run.unavailableWorkspace.additionalWorkspacePaths]
+      : [run.continuation?.workspacePath || run.workspacePath, ...(run.additionalWorkspacePaths || [])];
     return binding && !equalWorkspacePaths(boundWorkspacePaths(binding), current) ? binding : undefined;
   }
 
@@ -2212,14 +2327,82 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     return `run:${current?.queueRootId || parent?.queueRootId || runId}`;
   }
 
-  async function start(input: StartAgentRunInput, parentRunId = '', resumeSessionId = '', originSessionId = '', forkSessionId = '',
+  async function start(...args: Parameters<typeof startInWorkspace>): Promise<AgentRun> {
+    const [input, parentRunId, resumeSessionId, originSessionId, forkSessionId, placement, task, metadata, opts = {}] = args;
+    const parent = parentRunId && runs.find(run => run.id === parentRunId);
+    if (!parent || opts.workspaceTransition || task
+      || input.isolateWorkspace || forkSessionId || input.workspacePath !== parent.workspacePath) return startWithBranchIsolation(...args);
+    const original = chatWorkspaceSelection(parent);
+    if (!original) return startWithBranchIsolation(...args);
+    const { selection, mode, unavailable } = await resolveConversationTurnWorkspace(original, input.mode, directory,
+      conversationIdFor(parent), paths => canRestoreWorkspacePaths(paths));
+    if (!unavailable && !parent.unavailableWorkspace) {
+      if (mode === 'agent') return startWithBranchIsolation(...args);
+      return startInWorkspace(input, parentRunId, resumeSessionId, originSessionId, forkSessionId, placement, task, metadata,
+        { ...opts, projectBindings: selection.projectBindings });
+    }
+    if (input.cursorTrustPath !== undefined && (input.provider !== 'cursor' || input.cursorTrustPath !== parent.workspacePath)) {
+      throw new Error('Cursor 信任确认与当前会话目录不一致');
+    }
+    const moved = !equalWorkspacePaths(usedWorkspacePaths(parent), [selection.workspacePath, ...selection.additionalWorkspacePaths]);
+    return startWithBranchIsolation({ ...input, mode, accessMode: mode === 'agent' ? input.accessMode : 'workspace',
+      workspacePath: selection.workspacePath, cursorTrustPath: undefined }, parentRunId, moved ? '' : resumeSessionId, originSessionId,
+      forkSessionId, placement, task, unavailable ? { sourceWorkspacePath: parent.sourceWorkspacePath ?? original.workspacePath,
+        isolatedWorkspace: false } : metadata,
+      { ...opts, workspaceTransition: moved || undefined, projectBindings: selection.projectBindings,
+        additionalWorkspacePaths: selection.additionalWorkspacePaths, unavailableWorkspace: unavailable ? original : undefined });
+  }
+
+  async function canRestoreWorkspacePaths(paths: string[], current?: AgentRun) {
+    if ([...hostWorkspaceLocks.values()].some(root => paths.some(dir => dir === root
+      || dir.startsWith(root + path.sep) || root.startsWith(dir + path.sep)))) return false;
+    for (const other of runs) {
+      if (other === current || !usedWorkspacePaths(other).some(dir => paths.includes(dir))) continue;
+      if (other.status === 'interrupted' && other.recovery) await reconcileRun(other);
+      if (active.has(other.id) || observingDesktop(other) || other.recovery?.state === 'active') return false;
+    }
+    return true;
+  }
+
+  async function startWithBranchIsolation(...args: Parameters<typeof startInWorkspace>): Promise<AgentRun> {
+    const [input, parentRunId, , originSessionId, forkSessionId, placement, task, metadata, runOptions = {}] = args;
+    if (input.mode !== 'agent') return startInWorkspace(...args);
+    const parent = parentRunId ? runs.find(run => run.id === parentRunId) : undefined;
+    const selected = [input.workspacePath, ...(runOptions.additionalWorkspacePaths ?? parent?.additionalWorkspacePaths ?? [])];
+    const planned = (runOptions.projectBindings ?? parent?.conversationProjectBindings ?? [])
+      .filter(binding => selected.includes(binding.workspacePath));
+    if (!planned.some(binding => binding.readOnly)) return startInWorkspace(...args);
+    if (input.cursorTrustPath !== undefined && (input.provider !== 'cursor' || input.cursorTrustPath !== input.workspacePath)) {
+      throw new Error('Cursor 信任确认与当前会话目录不一致');
+    }
+
+    // A writable CLI fixes its cwd and permissions at launch. Prepare the checkout before handing it the task.
+    const runId = runOptions.runId || randomUUID();
+    const conversationId = runOptions.conversationId || (parent ? conversationIdFor(parent) : runId);
+    const { bindings, rollback } = await materializeConversationWorkspaceBranches(planned, path.join(directory, 'workspaces'), conversationId);
+    try {
+      const primary = planned.findIndex(binding => binding.workspacePath === input.workspacePath);
+      const directories = [...new Set([bindings[primary]?.workspacePath ?? input.workspacePath,
+        ...bindings.map(binding => binding.workspacePath), ...selected.filter(dir => !planned.some(binding => binding.workspacePath === dir))])];
+      return await startInWorkspace({ ...input, workspacePath: directories[0], branch: undefined, isolateWorkspace: false,
+        ...(input.cursorTrustPath !== undefined ? { cursorTrustPath: directories[0] } : {}) },
+        parentRunId, '', originSessionId, forkSessionId, placement, task, metadata,
+        { ...runOptions, runId, additionalWorkspacePaths: directories.slice(1), projectBindings: bindings,
+          ...(parent ? { workspaceTransition: true } : {}) });
+    } catch (error) {
+      if (runs.some(run => run.id === runId)) throw error;
+      return rollback(error);
+    }
+  }
+
+  async function startInWorkspace(input: StartAgentRunInput, parentRunId = '', resumeSessionId = '', originSessionId = '', forkSessionId = '',
     queuePlacement: AgentQueuePlacement = 'append', taskLink?: AgentTaskLink,
     taskWorkspaceMetadata?: Pick<AgentRun, 'sourceWorkspacePath' | 'baseBranch' | 'isolatedWorkspace'>,
     runOptions: { conversationId?: string; resetQueueRoot?: boolean; forkLastTurnId?: string; branchPrefix?: 'feature/'; recoveryOfRunId?: string;
       team?: AgentRun['team']; teamContext?: string; runId?: string;
-      providerSwitch?: AgentRun['providerSwitch']; workspaceTransition?: true; additionalWorkspacePaths?: string[];
+      providerSwitch?: AgentRun['providerSwitch']; workspaceTransition?: true; additionalWorkspacePaths?: string[]; unavailableWorkspace?: AgentRun['unavailableWorkspace'];
       modelAlias?: AgentModelChoice['catalogAlias']; workflowSnapshot?: AgentWorkspaceVersion;
-      revisionSource?: AgentRun; taskFlowContext?: string } = {}) {
+      revisionSource?: AgentRun; taskFlowContext?: string; projectBindings?: AgentRun['conversationProjectBindings'] } = {}) {
     const { revisionSource } = runOptions;
     if (providerMaintenance.has(input.provider)) throw new Error(`正在管理 ${providerNames[input.provider]} 账号，请完成或取消后再启动任务`);
     const attachmentIds = input.attachmentIds || [];
@@ -2270,6 +2453,10 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     }
     const runId = runOptions.runId || randomUUID();
     const selectedWorkspace = input.workspacePath.trim();
+    const selectedPaths = [selectedWorkspace, ...additionalWorkspacePaths];
+    const projectBindings = (runOptions.projectBindings || parent?.conversationProjectBindings || [])
+      .filter(binding => selectedPaths.includes(binding.workspacePath));
+    if ((!runOptions.projectBindings || runOptions.workspaceTransition) && projectBindings.length) await verifyConversationWorkspaceBranches(projectBindings);
     const requestedBranch = cleanText(input.branch, 300);
     if (!selectedWorkspace && requestedBranch) throw new Error('指定分支时需要选择工作区');
     if (!selectedWorkspace && input.cursorTrustPath !== undefined && (input.provider !== 'cursor' || input.cursorTrustPath !== '')) {
@@ -2304,6 +2491,10 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     if (!taskWorkspaceMetadata && parent?.sourceWorkspacePath !== undefined) {
       workspaceMetadata = { sourceWorkspacePath: parent.sourceWorkspacePath, baseBranch: parent.baseBranch,
         isolatedWorkspace: parent.isolatedWorkspace };
+    }
+    const projectBinding = projectBindings.find(binding => binding.workspacePath === identity.workspacePath);
+    if (projectBinding?.baseCommit) {
+      workspaceMetadata = { sourceWorkspacePath: projectBinding.sourcePath, baseBranch: projectBinding.baseBranch, isolatedWorkspace: !projectBinding.readOnly };
     }
     const workspaceOccupied = activeSchedulerJobs().some(item => [item.workspacePath, ...(item.workspacePaths || [])].includes(identity.workspacePath));
     const workspaceQueued = runs.some(item => item.status === 'queued' && waiting.has(item.id)
@@ -2343,6 +2534,8 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     const imported = originSessionId && !parent ? runs.find((run) => run.originSessionId === originSessionId) : undefined;
     const conversationId = runOptions.conversationId || (parent ? conversationIdFor(parent)
       : imported ? conversationIdFor(imported) : runId);
+    const executionBindings = projectBindings.filter(binding =>
+      binding.workspacePath === identity.workspacePath || additionalWorkspacePaths.includes(binding.workspacePath));
     const run: AgentRun = { ...(input.workspaceId || parent?.workspaceId ? { workspaceId: input.workspaceId || parent?.workspaceId } : {}), id: runId, ...(parentRunId ? { parentRunId } : {}), conversationId,
       ...(runOptions.recoveryOfRunId ? { recoveryOfRunId: runOptions.recoveryOfRunId } : {}),
       ...(revisionSource ? { revisesRunId: revisionSource.id } : {}),
@@ -2355,6 +2548,8 @@ export async function createAgentRuntimeService(directory: string, options: Serv
       ...(runOptions.providerSwitch ? { providerSwitch: { ...runOptions.providerSwitch } } : {}),
       ...(runOptions.workspaceTransition ? { workspaceTransition: { context: '' } } : {}),
       ...(additionalWorkspacePaths.length ? { additionalWorkspacePaths: [...additionalWorkspacePaths] } : {}),
+      ...(executionBindings.length ? { conversationProjectBindings: executionBindings } : {}),
+      ...(runOptions.unavailableWorkspace ? { unavailableWorkspace: runOptions.unavailableWorkspace } : {}),
       ...(accessTransition ? { accessTransition: { ...accessTransition } } : {}),
       objective, ...(knowledgeContext ? { knowledgeContext } : {}), ...(resolvedAttachments.length ? { attachments: resolvedAttachments.map((item) => item.attachment) } : {}),
       workspacePath: identity.workspacePath, ...workspaceMetadata, branch: identity.branch, headSha: identity.headSha,
@@ -2365,6 +2560,7 @@ export async function createAgentRuntimeService(directory: string, options: Serv
       ...(runOptions.workflowSnapshot ? { workflowSnapshot: runOptions.workflowSnapshot } : {}),
       ...(runOptions.taskFlowContext ? { workflowContext: runOptions.taskFlowContext } : {}), createdAt, updatedAt: createdAt };
     await exposeProjectWorkspace(run);
+    if (run.unavailableWorkspace) addEvent(run, 'diagnostic', unavailableWorkspaceNotice, false);
     exposeResultReady(run);
     if (!dependenciesReady(run)) addEvent(run, 'lifecycle', `等待前置 Agent 完成：${run.task?.dependsOnConversationIds.join('、')}`, false);
     else if (occupied || queued) addEvent(run, 'lifecycle', parentRunId || originSessionId
@@ -2436,10 +2632,14 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     const binding = source && changedConversationWorkspace(source);
     const workspacePath = binding?.workspacePath || continuation?.workspacePath || source?.workspacePath || imported!.workspacePath;
     if (binding) await assertWorkspaceChangeReady(conversationId);
-    const identity = await workspaceIdentity(workspacePath);
-    if (binding && identity.workspacePath !== workspacePath) throw new Error('所选工作区路径已变化，请重新绑定');
-    const requested = input.workspacePath && await workspaceIdentity(input.workspacePath);
-    if (!requested || requested.workspacePath !== identity.workspacePath) throw new Error('切换执行器的工作区与当前会话不一致');
+    // The stored path identifies the conversation even after its checkout has been removed.
+    // Verify aliases and manual rebindings here; start() resolves the execution location for this turn.
+    if (binding || input.workspacePath !== workspacePath) {
+      const identity = await workspaceIdentity(workspacePath);
+      if (binding && identity.workspacePath !== workspacePath) throw new Error('所选工作区路径已变化，请重新绑定');
+      const requested = input.workspacePath && await workspaceIdentity(input.workspacePath);
+      if (!requested || requested.workspacePath !== identity.workspacePath) throw new Error('切换执行器的工作区与当前会话不一致');
+    }
     if (source && input.mode !== source.mode && (source.team || source.task && source.task.role !== 'main')) {
       throw new Error('团队岗位的执行模式由流程固定，请从主会话调整任务');
     }
@@ -2455,11 +2655,12 @@ export async function createAgentRuntimeService(directory: string, options: Serv
       return resumeCodexSession(imported.id, input.objective, input.model, input.reasoningEffort,
         input.attachmentIds, input.accessMode, input.serviceTier);
     }
-    return start({ ...input, workspacePath: identity.workspacePath }, source?.id || '', '',
+    return start({ ...input, workspacePath }, source?.id || '', '',
       source?.originSessionId || imported?.id || '', '', 'append', undefined,
       binding ? { sourceWorkspacePath: binding.workspacePath } : continuation,
       { conversationId, providerSwitch: { from: source?.provider || 'codex', context: '' },
-        ...(binding ? { workspaceTransition: true as const, additionalWorkspacePaths: boundWorkspacePaths(binding).slice(1) } : {}) });
+        ...(binding ? { workspaceTransition: true as const, projectBindings: source?.conversationProjectBindings?.filter(item => !item.readOnly),
+          additionalWorkspacePaths: boundWorkspacePaths(binding).slice(1) } : {}) });
   }
 
   async function spawn(parentRunId: string, input: SpawnAgentTaskInput, sourceType: AgentTaskLink['source'] = 'manual', sourceId?: string,
@@ -3120,7 +3321,8 @@ export async function createAgentRuntimeService(directory: string, options: Serv
         serviceTier: serviceTier === undefined ? source.serviceTier : serviceTier,
         objective, attachmentIds, accessMode: nextAccessMode, workspacePath: binding.workspacePath },
       source.id, '', source.originSessionId, '', 'append', undefined, { sourceWorkspacePath: binding.workspacePath },
-      { workspaceTransition: true, additionalWorkspacePaths: boundWorkspacePaths(binding).slice(1) });
+      { workspaceTransition: true, projectBindings: source.conversationProjectBindings?.filter(item => !item.readOnly),
+        additionalWorkspacePaths: boundWorkspacePaths(binding).slice(1) });
     }
     if (source.recovery && source.status === 'interrupted') {
       await reconcileRun(source);
@@ -3176,12 +3378,24 @@ export async function createAgentRuntimeService(directory: string, options: Serv
         && (active.has(run.id) || waiting.has(run.id)))) {
         throw new Error('当前会话已有运行或排队消息，请等待完成后再隔离');
       }
+      // Separate the shared native thread at its verified turn. A read-only fork can defer disk isolation.
+      let readBindings: AgentRun['conversationProjectBindings'];
+      if (nextMode !== 'agent') {
+        const projectPaths = usedWorkspacePaths(source);
+        readBindings = source.conversationProjectBindings?.some(binding => binding.readOnly) ? source.conversationProjectBindings
+          : await planConversationWorkspaceBranches({ projectPaths, projectBranches: Object.fromEntries(projectPaths.map(directory => {
+            const branch = source.conversationProjectBindings?.find(binding => binding.workspacePath === directory)?.branch
+              || (directory === source.workspacePath ? source.branch : '');
+            return [directory, branch ? [branch] : []];
+          })) });
+      }
       return start({ provider: 'codex', mode: nextMode, model: model === undefined ? source.model : model,
         reasoningEffort: reasoningEffort === undefined ? source.reasoningEffort : reasoningEffort,
         serviceTier: serviceTier === undefined ? source.serviceTier : serviceTier,
-        objective, attachmentIds, accessMode: nextAccessMode, workspacePath: source.workspacePath,
-        branch: source.branch, isolateWorkspace: true }, source.id, '', '', source.sessionId, 'append', undefined,
+        objective, attachmentIds, accessMode: nextAccessMode, workspacePath: readBindings?.[0]?.workspacePath ?? source.workspacePath,
+        branch: readBindings ? undefined : source.branch, isolateWorkspace: !readBindings }, source.id, '', '', source.sessionId, 'append', undefined,
       forkWorkspaceMetadata(source), { conversationId: conversationIdFor(source), resetQueueRoot: true,
+        ...(readBindings ? { projectBindings: readBindings, additionalWorkspacePaths: [...new Set(readBindings.map(binding => binding.workspacePath))].slice(1) } : {}),
         forkLastTurnId: source.codexTurnId, branchPrefix: 'feature/' });
     }
     return start({ provider: source.provider, mode: nextMode, model: model === undefined ? source.model : model,
@@ -3306,7 +3520,9 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     '', '', '', anchor?.sessionId, 'append', undefined,
     isolateWorkspace ? undefined : { sourceWorkspacePath, baseBranch, isolatedWorkspace },
     { forkLastTurnId: anchor?.codexTurnId, branchPrefix: 'feature/',
-      additionalWorkspacePaths: isolateWorkspace ? undefined : source.additionalWorkspacePaths });
+      ...(source.conversationProjectBindings?.some(binding => binding.readOnly)
+        ? { projectBindings: source.conversationProjectBindings, additionalWorkspacePaths: source.additionalWorkspacePaths }
+        : { additionalWorkspacePaths: isolateWorkspace ? undefined : source.additionalWorkspacePaths }) });
   }
 
   async function addCustomModel(input: AgentCustomModelInput) {
@@ -3377,8 +3593,13 @@ export async function createAgentRuntimeService(directory: string, options: Serv
       throw new Error('文件路径超出运行工作区');
     }
     let resolved = '';
+    if (file.source === 'codex-output') {
+      const scope = outputScopeForRun(run);
+      resolved = scope ? await resolveExternalCodexOutput(target, scope) || '' : '';
+      if (!resolved) throw new Error('该文件已不存在或不在允许下载的 Codex 产物目录内');
+    }
     try {
-      resolved = await fs.realpath(target);
+      resolved ||= await fs.realpath(target);
       if (!(await fs.stat(resolved)).isFile()) throw new Error();
     } catch { throw new Error('本地文件已不存在'); }
     return { file, resolved };
@@ -3444,13 +3665,19 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     return { path: file.path, status: file.status, patch, content, truncated, binary };
   }
 
-  async function revealChangedFile(runId: string, filePath: string) {
-    const { file, resolved } = await resolveChangedFile(runId, filePath);
+  async function openLocalChangedFile(runId: string, filePath: string, reveal: boolean) {
+    const file = await downloadChangedFile(runId, filePath);
     try {
-      await exec('/usr/bin/open', ['-R', resolved], { timeout: 5000, maxBuffer: 64_000 });
-    } catch { throw new Error('无法在文件夹中显示该文件'); }
-    return { revealed: true, path: file.path };
+      if (options.openLocalFile) await options.openLocalFile(file.path, reveal);
+      else await openHostFile(file.path, reveal);
+    } catch {
+      throw new Error(reveal ? '无法在文件夹中显示该文件' : '无法使用系统默认应用打开该文件');
+    }
+    return reveal ? { revealed: true, path: filePath } : { opened: true, path: filePath };
   }
+
+  const revealChangedFile = (runId: string, filePath: string) => openLocalChangedFile(runId, filePath, true);
+  const openChangedFileWithDefaultApp = (runId: string, filePath: string) => openLocalChangedFile(runId, filePath, false);
 
   async function openChangedFileInBrowser(runId: string, filePath: string) {
     const { file, resolved } = await resolveChangedFile(runId, filePath);
@@ -4288,8 +4515,26 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     startTeamNode: (input: StartAgentRunInput, metadata: Parameters<typeof startTeamNode>[1]) => exclusive(() => startTeamNode(input, metadata)),
     isIdle: () => !hostWorkspaceLocks.size && !active.size && !waiting.size && !providerMaintenance.size && !runs.some(run => activeStatuses.has(run.status) || observingDesktop(run)),
     reconcileRecovery: () => exclusive(reconcileRecovery),
-    start: (input: StartAgentRunInput) => exclusive(() => input.continueConversationId ? switchProvider(input)
-      : start(input, '', '', '', '', 'append', undefined, undefined, { branchPrefix: 'feature/' })),
+    start: (input: StartAgentRunInput, group?: ConversationWorkspace) => exclusive(async () => {
+      if (input.continueConversationId) return switchProvider(input);
+      let selection: Pick<ConversationWorkspace, 'projectPaths' | 'projectBranches'> | undefined = group;
+      if (!selection && input.mode !== 'agent' && input.workspacePath && (input.branch || input.isolateWorkspace)) {
+        const branch = input.branch || (await workspaceIdentity(input.workspacePath)).branch;
+        if (branch === 'detached HEAD') throw new Error('请先选择本地分支作为隔离工作区的基线');
+        selection = { projectPaths: [input.workspacePath], projectBranches: { [input.workspacePath]: branch ? [branch] : [] } };
+      }
+      if (!selection) return start(input, '', '', '', '', 'append', undefined, undefined, { branchPrefix: 'feature/' });
+
+      const primaryProject = selection.projectPaths[0];
+      if (primaryProject ? !path.isAbsolute(input.workspacePath) || path.relative(primaryProject, input.workspacePath) !== '' : input.workspacePath !== '') {
+        throw new Error('工作区项目已变化，请重新选择工作区');
+      }
+      const bindings = await planConversationWorkspaceBranches(selection);
+      const [workspacePath = '', ...additionalWorkspacePaths] = new Set(bindings.map(binding => binding.workspacePath));
+      return start({ ...input, workspacePath, branch: undefined,
+        isolateWorkspace: input.mode === 'agent' && !bindings.some(binding => binding.baseBranch) && input.isolateWorkspace,
+      }, '', '', '', '', 'append', undefined, undefined, { branchPrefix: 'feature/', projectBindings: bindings, additionalWorkspacePaths });
+    }),
     getTaskFlowRun: (runId: string, key: string) => {
       const sourceId = `taskflow:${key}`;
       const seed = runs.find(run => run.id === runId && run.task?.sourceId === sourceId);
@@ -4375,6 +4620,7 @@ export async function createAgentRuntimeService(directory: string, options: Serv
     downloadChangedFile,
     previewChangedFile,
     revealChangedFile,
+    openChangedFileWithDefaultApp,
     openChangedFileInBrowser,
     workspaceBranches: listGitBranches,
     switchProjectBranch: (workspacePath: string, branch: string, expectedBranch: string) => exclusive(async () => {

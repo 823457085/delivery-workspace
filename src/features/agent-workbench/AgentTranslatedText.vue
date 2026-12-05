@@ -5,11 +5,12 @@
  */
 import { shallowRef, watch } from 'vue';
 import { Languages, RotateCcw } from '@lucide/vue';
+import type { AgentRun } from '../../../shared/agent-runtime';
 import { agentTranslateLanguageLabels } from '../../../shared/agent-translate';
 import AgentMarkdown from './AgentMarkdown.vue';
 import { agentTranslateSettings, retryAgentTranslation, useAgentTranslation } from './useAgentTranslate';
 
-const props = withDefaults(defineProps<{ source?: string; stable?: boolean; markdown?: boolean; compact?: boolean; replace?: boolean }>(), { stable: true });
+const props = withDefaults(defineProps<{ source?: string; stable?: boolean; markdown?: boolean; compact?: boolean; replace?: boolean; fileRun?: Pick<AgentRun, 'id' | 'workspacePath' | 'changedFiles'> }>(), { stable: true });
 const translation = useAgentTranslation(() => props.source, () => props.stable);
 const showOriginal = shallowRef(false);
 watch(() => [props.source, agentTranslateSettings.target, agentTranslateSettings.enabled], () => { showOriginal.value = false; });
@@ -27,7 +28,7 @@ watch(() => [props.source, agentTranslateSettings.target, agentTranslateSettings
         <template v-else>{{ translation.waiting && !stable ? '输出稳定后翻译…' : `正在翻译为${agentTranslateLanguageLabels[agentTranslateSettings.target]}…` }}</template>
       </div>
       <div v-if="translation.status === 'done' && !showOriginal" class="translated" :lang="agentTranslateSettings.target">
-        <AgentMarkdown v-if="markdown" :source="translation.text" />
+        <AgentMarkdown v-if="markdown" :source="translation.text" :file-run="fileRun" />
         <p v-else>{{ translation.text }}</p>
       </div>
       <slot v-else />
@@ -37,7 +38,7 @@ watch(() => [props.source, agentTranslateSettings.target, agentTranslateSettings
   <div v-else-if="translation.visible" class="agent-translation" :class="{ compact, failed: translation.status === 'failed' }" :lang="agentTranslateSettings.target">
     <small v-if="!compact" class="translation-label"><Languages :size="11" />译文 · {{ agentTranslateLanguageLabels[agentTranslateSettings.target] }}</small>
     <template v-if="translation.status === 'done'">
-      <AgentMarkdown v-if="markdown" :source="translation.text" />
+      <AgentMarkdown v-if="markdown" :source="translation.text" :file-run="fileRun" />
       <p v-else>{{ translation.text }}</p>
     </template>
     <p v-else-if="translation.status === 'failed'" class="translation-state">{{ translation.error }}

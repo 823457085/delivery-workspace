@@ -22,6 +22,10 @@ const workspace=inject(agentWorkspaceContext,undefined);
 const detail=shallowRef<JiraIssueDetail>(), loading=ref(false),busy=ref(false),error=shallowRef<Error|null>(null),uncertain=ref(false),tab=ref('details');
 let controller:AbortController|undefined;
 const key=computed(()=>props.issueKey||props.issue?.key||'');
+function composeIssue() {
+  // 切换到会话会卸载抽屉；手动关闭会触发任务列表的路由清理。
+  workspace?.compose(jiraQuickPrompt({ key: key.value }));
+}
 const endpoint=(suffix='')=>`/api/jira/issues/${encodeURIComponent(key.value)}${suffix}`;
 async function api<T>(suffix='',body?:unknown):Promise<T> {
  const response=await fetch(endpoint(suffix),{signal:controller?.signal,...(body===undefined?{}:{method:'POST',headers:{'X-Delivery-Confirmed':'yes',...(body instanceof FormData?{}:{'Content-Type':'application/json'})},body:body instanceof FormData?body:JSON.stringify(body)})});
@@ -115,7 +119,7 @@ watch([visible,key],([open])=>{controller?.abort();controller=new AbortControlle
   </div>
  </template>
  <div class="issue-toolbar">
-  <el-button v-if="workspace" type="primary" plain @click="visible=false;workspace.compose(jiraQuickPrompt({key}))"><Sparkles :size="13"/><span>带入 AI 会话</span></el-button>
+  <el-button v-if="workspace" type="primary" plain @click="composeIssue"><Sparkles :size="13"/><span>带入 AI 会话</span></el-button>
   <el-button :disabled="disabled || !right('EDIT_ISSUES')" :title="right('EDIT_ISSUES')?'':'当前账号没有编辑权限'" @click="open('edit')">编辑</el-button>
   <el-dropdown trigger="click" :disabled="disabled || !right('TRANSITION_ISSUES') || !detail?.transitions.length" @command="(id:string)=>open('transition',id)"><el-button :disabled="disabled || !right('TRANSITION_ISSUES') || !detail?.transitions.length">{{detail?.status || issue?.status || '切换状态'}} <ChevronDown :size="13"/></el-button><template #dropdown><el-dropdown-menu><el-dropdown-item v-for="item in detail?.transitions" :key="item.id" :command="item.id">{{item.name}}</el-dropdown-item></el-dropdown-menu></template></el-dropdown>
   <el-button :disabled="disabled || !right('ASSIGN_ISSUES')" @click="open('assign')">指派</el-button>
@@ -139,7 +143,7 @@ watch([visible,key],([open])=>{controller?.abort();controller=new AbortControlle
    <el-tab-pane label="工时" name="worklog"><header class="section-actions"><el-button link @click="showWorklogs">读取工时记录</el-button><el-button :disabled="disabled || !right('WORK_ON_ISSUES')" @click="open('worklog')">登记工时</el-button></header><template v-if="worklogs"><article v-for="item in worklogs.items" :key="item.id" class="comment"><header><strong>{{item.author}} · {{item.timeSpent}}</strong><time>{{dateTime(item.started)}}</time></header><JiraDescription :text="item.comment"/></article><p v-if="!worklogs.items.length" class="empty-line">暂无工时记录</p><p v-if="worklogs.total>worklogs.items.length" class="empty-line">已载入 {{worklogs.items.length}} / {{worklogs.total}} 条，请在 Jira 查看更多。</p></template></el-tab-pane>
    <el-tab-pane label="关联 AI 交付" name="delivery" lazy><TaskDelivery :issue-key="key"/></el-tab-pane>
   </el-tabs></main>
-  <aside class="issue-facts"><StatusPill :value="detail.status" :label="detail.status"/><dl><div v-for="[label,value] in facts" :key="label"><dt>{{label}}</dt><dd>{{value || '—'}}</dd></div></dl><el-button v-if="workspace" link @click="workspace.compose(jiraQuickPrompt({ key }))">带入会话</el-button><a :href="safeUrl(detail.url || issue?.url)" target="_blank" rel="noopener noreferrer">在 Jira 中打开 <ExternalLink :size="12"/></a></aside>
+  <aside class="issue-facts"><StatusPill :value="detail.status" :label="detail.status"/><dl><div v-for="[label,value] in facts" :key="label"><dt>{{label}}</dt><dd>{{value || '—'}}</dd></div></dl><el-button v-if="workspace" link @click="composeIssue">带入会话</el-button><a :href="safeUrl(detail.url || issue?.url)" target="_blank" rel="noopener noreferrer">在 Jira 中打开 <ExternalLink :size="12"/></a></aside>
  </div>
  </QueryState>
  <el-dialog :model-value="!!operation" :title="`${operationTitle[operation] || ''} · ${key}`" :width="['edit','subtask'].includes(operation)?'min(920px, 96vw)':'min(640px, 96vw)'" top="6vh" class="jira-operation-dialog" :class="{'is-description-expanded':descriptionExpanded}" append-to-body destroy-on-close :close-on-click-modal="false" :close-on-press-escape="!busy && !descriptionExpanded" :show-close="!busy" @update:model-value="(value:boolean)=>{if(!value)operation=''}">

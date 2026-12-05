@@ -14,7 +14,14 @@ export function githubOptions(input) {
   const directory = (input.githubPath || '').trim();
   if (directory.length > 500 || directory && !directory.split('/').every(part => /^[A-Za-z0-9_.-]+$/.test(part) && !['.', '..'].includes(part))) throw new Error('目录路径须为仓库内相对路径，不允许越界');
   const kind = input.githubKind || 'market', policy = input.githubPolicy || 'stable', ref = (input.githubRef || '').trim();
-  if (!['market', 'plugin'].includes(kind) || !['stable', 'all', 'pinned'].includes(policy)) throw new Error('GitHub 仓库类型或版本策略无效');
-  if (ref.includes('..') || ref.startsWith('/') || ref.endsWith('/') || ref.length > 200 || /[\x00-\x20\x7f?#\\]/.test(ref) || policy === 'pinned' && !ref) throw new Error('固定版本策略需要有效的 Release 标签');
+  if (!['market', 'plugin'].includes(kind) || !['stable', 'all', 'pinned', 'branch'].includes(policy)) throw new Error('GitHub 仓库类型或版本策略无效');
+  const invalidRef = ref.includes('..') || ref.startsWith('/') || ref.endsWith('/') || ref.length > 200 || /[\x00-\x20\x7f?#\\]/.test(ref);
+  if (policy === 'branch') {
+    if (kind !== 'market') throw new Error('指定分支需要使用 GitHub 市场仓库');
+    if (!ref || invalidRef || ref.startsWith('-') || ref.startsWith('refs/') || ref === '@' || ref.endsWith('.')
+      || /[~^:*\[]|@\{/.test(ref) || ref.split('/').some(part => !part || part.startsWith('.') || part.endsWith('.lock'))) {
+      throw new Error('请输入有效的 GitHub 分支名，例如 main 或 feature/plugin-market');
+    }
+  } else if (invalidRef || policy === 'pinned' && !ref) throw new Error('固定版本策略需要有效的 Release 标签');
   return { ...repository, directory, kind, policy, ref };
 }

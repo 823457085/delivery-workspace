@@ -100,7 +100,7 @@ defineExpose({create:()=>edit(),edit,duplicate,rename});
      <p v-if="!availableProjects.length">{{projects.length?'没有匹配项目':'暂无已扫描项目，可选择本机目录或手动添加。'}}</p>
     </div>
     <div><el-button size="small" :loading="picker.selecting.value" :disabled="busy||paths.length>=10" @click="chooseFolder">选择其他项目目录…</el-button><small class="workspace-project-count">已选 {{paths.length}} / 10 个项目</small></div>
-    <p>点击项目下方“+”添加分支，拖动标签到首位设为默认主分支（*）。新会话使用各分支对应的独立目录；留空则使用项目当前目录。保存配置不会切换原项目分支。</p>
+    <p>点击“+”添加分支，拖到首位设为默认主分支（*）。只读问答和方案分析可直接查看所选分支；首次以可写模式发送时，会为所选分支创建独立工作目录。分支留空时使用项目当前目录。</p>
     <div class="workspace-manual"><el-input v-model="manualPath" placeholder="其他项目的绝对目录" aria-label="其他项目目录" :disabled="busy" @keydown.enter.prevent="addPath"/><el-button :disabled="busy||!manualPath.trim()||paths.length>=10" @click="addPath">添加项目</el-button></div>
 
    </div>

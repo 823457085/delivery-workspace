@@ -15,7 +15,9 @@
     "build": "node scripts/build-plugin-sdk.mjs && vue-tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build",
     "test": "node --import tsx --test test/*.test.ts tools/remote-access/gateway.test.mjs",
     "state:backup": "node --env-file-if-exists=.env --import tsx scripts/state-backup.ts",
-    "sdk:pack": "node scripts/build-plugin-sdk.mjs && npm pack ./packages/plugin-sdk --pack-destination vendor"
+    "sdk:pack": "node scripts/build-plugin-sdk.mjs && npm pack ./packages/plugin-sdk --pack-destination vendor",
+    "tunnel": "node scripts/tunnel.mjs",
+    "start:tunnel": "node scripts/tunnel.mjs --start"
   },
   "dependencies": {
     "@lucide/vue": "1.41.0",

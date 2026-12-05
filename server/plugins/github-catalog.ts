@@ -9,6 +9,7 @@ const releaseEntry = z.object({ id:z.string(), version:z.string(), manifest:plug
 const catalogSchema = z.object({ protocol:z.literal(1), releases:z.array(releaseEntry).max(500) }).strict();
 const assetSchema = z.object({ id:z.number().int().positive(), name:z.string(), size:z.number().int().nonnegative(), state:z.string(), digest:z.string().nullable().optional() });
 const releaseSchema = z.object({ id:z.number().int().positive(), tag_name:z.string().min(1).max(200), draft:z.boolean(), prerelease:z.boolean() });
+const commitSchema = z.object({ sha: z.string().regex(/^[a-f0-9]{40}$/) });
 type Asset = z.infer<typeof assetSchema>;
 type Entry = z.infer<typeof releaseEntry>;
 class GithubError extends Error { constructor(message:string, readonly status=0) { super(message); } }
@@ -17,12 +18,14 @@ const cdnHosts = new Set(['release-assets.githubusercontent.com', 'objects.githu
 export function createGithubReader(fetchImpl:typeof fetch = fetch) {
   return async (source:GitHubSettings & {location:string}, limit:number, packageName?:string) => {
     const options = githubOptions(source), base = `https://api.github.com/repos/${options.owner}/${options.repo}`;
-    async function request(url:string, binary=false) {
+    async function request(url:string, format: 'json' | 'release-asset' | 'raw' = 'json') {
+      const binary = format === 'release-asset';
+      const accept = format === 'raw' ? 'application/vnd.github.raw+json' : binary ? 'application/octet-stream' : 'application/vnd.github+json';
       // All authenticated endpoints are constructed below, never taken from an API response.
       if (!url.startsWith(base + '/')) throw new GithubError('GitHub API 路径不匹配');
       try {
         const response = await fetchImpl(url,{redirect:'manual',signal:AbortSignal.timeout(20_000),headers:{
-          Accept:binary?'application/octet-stream':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', 'User-Agent':'delivery-workspace',
+          Accept:accept, 'X-GitHub-Api-Version':'2022-11-28', 'User-Agent':'delivery-workspace',
           ...(source.githubToken?{Authorization:`Bearer ${source.githubToken}`}:{}) }});
         if (!response.ok && !(binary && [301,302,303,307,308].includes(response.status))) await response.body?.cancel();
         if (response.status===401) throw new GithubError('GitHub 认证失败，请重新配置凭据',401);
@@ -42,7 +45,7 @@ export function createGithubReader(fetchImpl:typeof fetch = fetch) {
     }
     async function download(asset:Asset, max:number) {
       if(asset.state!=='uploaded'||asset.size>max)throw new GithubError('GitHub 发布资产尚未就绪或超过大小上限');
-      let response=await request(`${base}/releases/assets/${asset.id}`,true);
+      let response=await request(`${base}/releases/assets/${asset.id}`,'release-asset');
       for(let hop=0;response.status>=300&&response.status<400;hop++){
         const location=response.headers.get('location');await response.body?.cancel();
         if(hop>=3||!location)throw new GithubError('GitHub 资产下载跳转无效');
@@ -56,14 +59,47 @@ export function createGithubReader(fetchImpl:typeof fetch = fetch) {
       if(asset.digest && asset.digest!==`sha256:${createHash('sha256').update(bytes).digest('hex')}`)throw new GithubError('GitHub 发布资产摘要不一致');
       return bytes;
     }
+    function contentUrl(file: string, commit: string) {
+      const filePath = [options.directory, file].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/');
+      return base + '/contents/' + filePath + '?ref=' + commit;
+    }
     async function content(tag:string, file:string) {
       // Resolve mutable tags once, then read the exact commit rather than the working branch.
-      const commit=z.object({sha:z.string().regex(/^[a-f0-9]{40}$/)}).parse(await json(`${base}/commits/${encodeURIComponent(tag)}`));
-      const filePath=[options.directory,file].filter(Boolean).join('/').split('/').map(encodeURIComponent).join('/');
-      const value=z.object({type:z.literal('file'),encoding:z.literal('base64'),content:z.string(),size:z.number().int().min(0).max(2_000_000)}).parse(await json(`${base}/contents/${filePath}?ref=${commit.sha}`));
+      const commit=commitSchema.parse(await json(base + '/commits/' + encodeURIComponent(tag)));
+      const value=z.object({type:z.literal('file'),encoding:z.literal('base64'),content:z.string(),size:z.number().int().min(0).max(2_000_000)}).parse(await json(contentUrl(file, commit.sha)));
       const encoded=value.content.replace(/\n/g,''), bytes=Buffer.from(encoded,'base64');
       if(bytes.length!==value.size||bytes.toString('base64')!==encoded)throw new GithubError('GitHub 声明文件编码无效');
       return JSON.parse(bytes.toString('utf8'));
+    }
+    if (options.policy === 'branch') {
+      const branch = await json(base + '/branches/' + encodeURIComponent(options.ref)).catch(error => {
+        if (error instanceof GithubError && error.status === 404) throw new GithubError('GitHub 分支不存在，或当前凭据无读取权限', 404);
+        throw error;
+      });
+      const { commit } = z.object({ commit: commitSchema }).parse(branch);
+      const readFile = async (file: string, max: number) => {
+        const response = await request(contentUrl(file, commit.sha), 'raw').catch(error => {
+          if (error instanceof GithubError && error.status === 404) throw new GithubError('所选 GitHub 分支的配置目录缺少 ' + file, 404);
+          throw error;
+        });
+        return boundedResponse(response, max);
+      };
+      const bytes = await readFile('catalog.json', packageName ? 2_000_000 : limit);
+      const catalog = catalogSchema.parse(JSON.parse(bytes.toString('utf8')));
+      const versions = new Set<string>(), packages = new Map<string, Entry>();
+      for (const entry of catalog.releases) {
+        if (entry.id !== entry.manifest.id || entry.version !== entry.manifest.version) throw new GithubError('GitHub 目录与插件声明身份不一致');
+        const key = entry.id + '@' + entry.version;
+        if (versions.has(key) || packages.has(entry.package)) throw new GithubError('GitHub 分支目录包含重复的插件版本或包文件名');
+        versions.add(key);
+        packages.set(entry.package, entry);
+      }
+      if (!packageName) return bytes;
+      const entry = packages.get(packageName);
+      if (!entry) throw new GithubError('选定发布包已不存在，请刷新目录');
+      const packageBytes = await readFile(entry.package, limit);
+      if (createHash('sha256').update(packageBytes).digest('hex') !== entry.sha256) throw new GithubError('GitHub 发布包摘要校验失败');
+      return packageBytes;
     }
     const published=options.policy==='pinned'
       ? [releaseSchema.parse(await json(`${base}/releases/tags/${encodeURIComponent(options.ref)}`))]

@@ -88,6 +88,8 @@ export async function boundedText(response: Response) {
 }
 type RawParameter = { name?: unknown; description?: unknown; type?: unknown; _class?: unknown; choices?: unknown; defaultParameterValue?: { value?: unknown } };
 type RawJob = { name?: string; fullName?: string; _class?: string; buildable?: boolean; jobs?: RawJob[];
+  scm?: { userRemoteConfigs?: { url?: string }[] };
+  lastSuccessfulBuild?: { actions?: ({ remoteUrls?: string[] } | null)[] };
   property?: { parameterDefinitions?: RawParameter[] }[]; actions?: { parameterDefinitions?: RawParameter[] }[] };
 function parameters(job: RawJob): JenkinsParameter[] {
   const definitions = [...(job.property || []), ...(job.actions || [])].flatMap(item => item.parameterDefinitions || []);
@@ -132,13 +134,14 @@ export function createJenkinsClient(credentials: JenkinsCredentials, fetcher: ty
     if (raw.fullName !== undefined && raw.fullName !== fullName) throw new Error('Jenkins 返回任务与所选任务不匹配');
     return { fullName, name: raw.name || fullName.split('/').at(-1)!, url: `${baseUrl}${pathname}/`, buildable: raw.buildable === true, parameters: parameters(raw) };
   }
-  async function jobs(): Promise<JenkinsJob[]> {
+  async function jobs(withRepositories = false): Promise<JenkinsJob[]> {
     const result: JenkinsJob[] = [];
     const seen = new Set<string>();
+    const tree = withRepositories ? jobTree + ',scm[userRemoteConfigs[url]],lastSuccessfulBuild[actions[remoteUrls]]' : jobTree;
     async function visit(parent: string, depth: number, supplied?: RawJob) {
       if (depth > 12 || seen.size > 300) throw new Error('Jenkins 任务目录过多，请缩小当前账号的可见范围');
       const raw = supplied && (Array.isArray(supplied.jobs) || typeof supplied.buildable === 'boolean') ? supplied
-        : await json(`${parent ? jenkinsJobPath(parent) : ''}/api/json?tree=${encodeURIComponent(parent ? jobTree : `jobs[${jobTree}]`)}`) as RawJob;
+        : await json(`${parent ? jenkinsJobPath(parent) : ''}/api/json?tree=${encodeURIComponent(parent ? tree : `jobs[${tree}]`)}`) as RawJob;
       if (parent && raw.fullName !== undefined && raw.fullName !== parent) throw new Error('Jenkins 返回任务目录不匹配');
       if (Array.isArray(raw.jobs)) {
         for (const child of raw.jobs) {
@@ -150,8 +153,14 @@ export function createJenkinsClient(credentials: JenkinsCredentials, fetcher: ty
           seen.add(name);
           await visit(name, depth + 1, child);
         }
-      } else if (parent && raw.buildable === true) result.push({ fullName: parent, name: raw.name || parent.split('/').at(-1)!,
-        url: `${baseUrl}${jenkinsJobPath(parent)}/`, buildable: true, parameters: parameters(raw) });
+      } else if (parent && raw.buildable === true) {
+        const configured = raw.scm?.userRemoteConfigs?.flatMap(item => typeof item.url === 'string' ? [item.url] : []) ?? [];
+        const repositories = configured.length ? configured
+          : raw.lastSuccessfulBuild?.actions?.flatMap(item => (item?.remoteUrls || []).filter(url => typeof url === 'string')) ?? [];
+        result.push({ fullName: parent, name: raw.name || parent.split('/').at(-1)!,
+          url: `${baseUrl}${jenkinsJobPath(parent)}/`, buildable: true, parameters: parameters(raw),
+          ...(withRepositories ? { repositories } : {}) });
+      }
     }
     await visit('', 0);
     return result.sort((left, right) => left.fullName.localeCompare(right.fullName));
