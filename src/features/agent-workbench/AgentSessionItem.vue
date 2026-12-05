@@ -8,6 +8,7 @@ import { GitBranch } from '@lucide/vue';
 import { agentConversationBranch, agentConversationRoundCount, agentConversationStatus, type AgentConversation } from './conversation';
 import StatusPill from '../../shared/ui/StatusPill.vue';
 import { dateTime } from '../../shared/format';
+import { handleTextInputShortcut } from '../../shared/ui/text-input-shortcut';
 import { agentProviderLabels } from '../../../shared/agent-runtime';
 
 const props = defineProps<{ conversation: AgentConversation; selected: boolean; selecting?: boolean; checked?: boolean; disabled?: boolean; searchQuery?: string; searchSnippet?: string; unread?: boolean }>();
@@ -103,8 +104,7 @@ function cancelRename() {
         aria-label="修改会话标题"
         @click.stop
         @dblclick.stop
-        @keydown.enter.prevent="commitRename"
-        @keydown.esc.stop.prevent="cancelRename"
+        @keydown="handleTextInputShortcut($event, commitRename, cancelRename)"
         @blur="commitRename"
       />
       <strong v-else class="session-title" :title="`${conversation.title}（双击可改名）`" @dblclick.stop.prevent="startRename">{{ conversation.title }}</strong>

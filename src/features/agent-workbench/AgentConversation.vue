@@ -12,6 +12,7 @@ import { Activity, ArrowDown, ArrowUp, Bookmark, PackageCheck, Check, ChevronDow
 import { ElMessage } from 'element-plus';
 import { agentProviderLabels, canContinueStoppedCodexRun, unavailableWorkspaceNotice, type AgentAccessMode, type AgentAttachment, type AgentChangedFile, type AgentProvider, type AgentQueuePlacement, type AgentReasoningEffort, type AgentRun, type AgentRunMode, type AgentRuntimeHealth, type AgentServiceTier } from '../../../shared/agent-runtime';
 import { dateTime } from '../../shared/format';
+import { handleTextInputShortcut } from '../../shared/ui/text-input-shortcut';
 import StatusPill from '../../shared/ui/StatusPill.vue';
 import AgentComposer from './AgentComposer.vue';
 import type { AgentTeamRequest } from './AgentTeamDialog.vue';
@@ -315,6 +316,9 @@ function stepSearchTurn(delta: 1 | -1) {
   activeSearchTurnIndex.value = next;
   jumpToTurn(next);
 }
+function onSearchKeydown(event: KeyboardEvent) {
+  handleTextInputShortcut(event, () => stepSearchTurn(event.shiftKey ? -1 : 1), () => { searchQuery.value = ''; });
+}
 let scrollQueued = false;
 let prependingHistory = false;
 async function loadOlderHistory() {
@@ -559,7 +563,7 @@ defineExpose({ focusComposer });
       <header class="conversation-header studio-conversation-header">
         <div class="conversation-title-copy">
           <div class="conversation-title-bar">
-            <input v-if="editingTitle" ref="titleInput" v-model="titleDraft" class="conversation-title-input" maxlength="120" aria-label="修改会话标题" @keydown.enter.prevent="commitTitleEdit" @keydown.esc.prevent="cancelTitleEdit" @blur="commitTitleEdit" />
+            <input v-if="editingTitle" ref="titleInput" v-model="titleDraft" class="conversation-title-input" maxlength="120" aria-label="修改会话标题" @keydown="handleTextInputShortcut($event, commitTitleEdit, cancelTitleEdit)" @blur="commitTitleEdit" />
             <h1 v-else :title="`${conversation.title}（双击可直接重命名）`" class="editable-conversation-title" @dblclick="startTitleEdit">{{ conversation.title }}</h1>
             <div class="conversation-heading-row">
               <StatusPill v-if="status" v-bind="status" />
@@ -699,7 +703,7 @@ defineExpose({ focusComposer });
         </el-popover>
         <label class="message-search" :class="{ 'has-query': Boolean(searchQuery.trim()) }">
           <Search :size="12" />
-          <input v-model="searchQuery" type="search" placeholder="搜索对话内容…" @keydown.esc="searchQuery = ''" @keydown.enter.prevent="stepSearchTurn($event.shiftKey ? -1 : 1)" />
+          <input v-model="searchQuery" type="search" placeholder="搜索对话内容…" @keydown="onSearchKeydown" />
           <span v-if="searchQuery.trim()" class="message-search-counter" :title="`共匹配 ${transcriptEntries.length} 轮对话 · ${searchHitTotal} 处关键词（回车跳下一轮，Shift+回车上一轮）`">
             {{ transcriptEntries.length ? `${Math.min(activeSearchTurnIndex + 1, transcriptEntries.length)}/${transcriptEntries.length}` : '0' }}<template v-if="searchHitTotal > transcriptEntries.length"> · {{ searchHitTotal }}处</template>
           </span>
