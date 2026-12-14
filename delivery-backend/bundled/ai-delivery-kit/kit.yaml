@@ -1,0 +1,32 @@
+id: hahabianli/ai-delivery-kit
+name: AI Delivery Kit
+version: 1.2.0
+status: experimental
+description: Public AI rules, templates, prompts, skills, and tool adapters for product, development, and QA collaboration.
+compatibility:
+  codex: true
+  cursor: true
+  review_hub: true
+  gate_engine: true
+owners:
+  product:
+    - TBD
+  development:
+    - TBD
+  qa:
+    - TBD
+entrypoints:
+  core: core/
+  repo_extension_standard: core/repo-extension-standard.md
+  sop_delivery_process: core/sop-delivery-process.yaml
+  templates: artifacts/templates/
+  schemas: artifacts/schemas/
+  prompts: prompts/
+  skills: skills/
+  scripts: scripts/
+  codex_adapter: adapters/codex/
+  cursor_adapter: adapters/cursor/
+  gate_engine_adapter: adapters/gate-engine/
+install:
+  default_target: both
+  script: install.sh

@@ -1,0 +1,40 @@
+{
+  "version": "1.1",
+  "description": "Sync case scope, automation intent, and pytest_nodeid with test-cases.md §2–§6. Optional last_run_status mirrors the latest full S4a run in §7: pass, fail, blocked, or product_bug (Fail with bug evidence).",
+  "cases": [
+    {
+      "case_id": "TC-LOGIN-001",
+      "req_id": "AC-001",
+      "automation_score": 88,
+      "automation_tier": "A",
+      "automation_intent": "Y",
+      "automation_type": "API",
+      "pytest_nodeid": "",
+      "priority": "High",
+      "automated": false
+    },
+    {
+      "case_id": "TC-LOGIN-002",
+      "req_id": "AC-001",
+      "automation_score": 68,
+      "automation_tier": "B",
+      "automation_intent": "N",
+      "automation_type": null,
+      "pytest_nodeid": "",
+      "priority": "Low",
+      "automated": false
+    },
+    {
+      "case_id": "TC-ORDER-001",
+      "req_id": "AC-010",
+      "automation_score": 92,
+      "automation_tier": "A",
+      "automation_intent": "Y",
+      "automation_type": "API",
+      "pytest_nodeid": "tests/api/test_order.py::test_create_order",
+      "priority": "High",
+      "automated": true,
+      "last_run_status": "pass"
+    }
+  ]
+}

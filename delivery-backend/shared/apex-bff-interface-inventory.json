@@ -1,0 +1,5025 @@
+{
+  "source": "Tian领域建设APEX-BFF开发计划.xlsx / APEX全量接口",
+  "sourceSheet": "APEX全量接口",
+  "contractSnapshot": "refactor-integration-plan.json",
+  "items": [
+    {
+      "id": "apex-bff-4",
+      "sourceRow": 4,
+      "module": "系统配置",
+      "pageModule": "地址格式",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "分页查询地址格式配置",
+      "path": "/admin/v1/system/address-formats",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemAddressFormats"
+      }
+    },
+    {
+      "id": "apex-bff-5",
+      "sourceRow": 5,
+      "module": "系统配置",
+      "pageModule": "国家费率规则",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "分页查询国家费率规则",
+      "path": "/admin/v1/system/country-fee-rules",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemCountryFeeRules"
+      }
+    },
+    {
+      "id": "apex-bff-6",
+      "sourceRow": 6,
+      "module": "系统配置",
+      "pageModule": "国家费率规则",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "创建国家费率规则",
+      "path": "/admin/v1/system/country-fee-rules/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createAdminV1SystemCountryFeeRule"
+      }
+    },
+    {
+      "id": "apex-bff-7",
+      "sourceRow": 7,
+      "module": "系统配置",
+      "pageModule": "国家费率规则",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询国家费率规则详情",
+      "path": "/admin/v1/system/country-fee-rules/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1SystemCountryFeeRuleDetail"
+      }
+    },
+    {
+      "id": "apex-bff-8",
+      "sourceRow": 8,
+      "module": "系统配置",
+      "pageModule": "国家费率规则",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "更新国家费率规则",
+      "path": "/admin/v1/system/country-fee-rules/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1SystemCountryFeeRule"
+      }
+    },
+    {
+      "id": "apex-bff-9",
+      "sourceRow": 9,
+      "module": "系统配置",
+      "pageModule": "国家配置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "分页查询国家配置",
+      "path": "/admin/v1/system/countries",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemCountries"
+      }
+    },
+    {
+      "id": "apex-bff-10",
+      "sourceRow": 10,
+      "module": "系统配置",
+      "pageModule": "国家配置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询国家配置详情",
+      "path": "/admin/v1/system/countries/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1SystemCountryDetail"
+      }
+    },
+    {
+      "id": "apex-bff-11",
+      "sourceRow": 11,
+      "module": "系统配置",
+      "pageModule": "国家配置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询区域国家分组",
+      "path": "/admin/v1/system/countries/groups",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemCountryGroups"
+      }
+    },
+    {
+      "id": "apex-bff-12",
+      "sourceRow": 12,
+      "module": "系统配置",
+      "pageModule": "国家配置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询国家选项",
+      "path": "/admin/v1/system/countries/options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemCountryOptions"
+      }
+    },
+    {
+      "id": "apex-bff-13",
+      "sourceRow": 13,
+      "module": "系统配置",
+      "pageModule": "国家配置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "更新国家配置",
+      "path": "/admin/v1/system/countries/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1SystemCountry"
+      }
+    },
+    {
+      "id": "apex-bff-14",
+      "sourceRow": 14,
+      "module": "系统配置",
+      "pageModule": "货币格式",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "分页查询货币格式配置",
+      "path": "/admin/v1/system/currency-formats",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemCurrencyFormats"
+      }
+    },
+    {
+      "id": "apex-bff-15",
+      "sourceRow": 15,
+      "module": "系统配置",
+      "pageModule": "卡 BIN 管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "分页查询卡 BIN",
+      "path": "/admin/v1/system/card-bins",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemCardBins"
+      }
+    },
+    {
+      "id": "apex-bff-16",
+      "sourceRow": 16,
+      "module": "系统配置",
+      "pageModule": "卡 BIN 管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "创建卡 BIN",
+      "path": "/admin/v1/system/card-bins/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createAdminV1SystemCardBin"
+      }
+    },
+    {
+      "id": "apex-bff-17",
+      "sourceRow": 17,
+      "module": "系统配置",
+      "pageModule": "卡 BIN 管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询卡 BIN 详情",
+      "path": "/admin/v1/system/card-bins/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1SystemCardBinDetail"
+      }
+    },
+    {
+      "id": "apex-bff-18",
+      "sourceRow": 18,
+      "module": "系统配置",
+      "pageModule": "卡 BIN 管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "禁用卡 BIN",
+      "path": "/admin/v1/system/card-bins/disable",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "disableAdminV1SystemCardBin"
+      }
+    },
+    {
+      "id": "apex-bff-19",
+      "sourceRow": 19,
+      "module": "系统配置",
+      "pageModule": "卡 BIN 管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "启用卡 BIN",
+      "path": "/admin/v1/system/card-bins/enable",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "enableAdminV1SystemCardBin"
+      }
+    },
+    {
+      "id": "apex-bff-20",
+      "sourceRow": 20,
+      "module": "系统配置",
+      "pageModule": "卡 BIN 管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "更新卡 BIN",
+      "path": "/admin/v1/system/card-bins/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1SystemCardBin"
+      }
+    },
+    {
+      "id": "apex-bff-21",
+      "sourceRow": 21,
+      "module": "系统配置",
+      "pageModule": "区域管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "创建子区域",
+      "path": "/admin/v1/system/areas/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createAdminV1SystemAreas"
+      }
+    },
+    {
+      "id": "apex-bff-22",
+      "sourceRow": 22,
+      "module": "系统配置",
+      "pageModule": "区域管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询区域树",
+      "path": "/admin/v1/system/areas/tree",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1SystemAreaTree"
+      }
+    },
+    {
+      "id": "apex-bff-23",
+      "sourceRow": 23,
+      "module": "系统配置",
+      "pageModule": "全局设置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "查询系统全局设置详情",
+      "path": "/admin/v1/system/settings/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1SystemSettingsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-24",
+      "sourceRow": 24,
+      "module": "系统配置",
+      "pageModule": "全局设置",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "更新系统全局设置",
+      "path": "/admin/v1/system/settings/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1SystemSettings"
+      }
+    },
+    {
+      "id": "apex-bff-25",
+      "sourceRow": 25,
+      "module": "系统配置",
+      "pageModule": "时间格式",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "分页查询时间格式配置",
+      "path": "/admin/v1/system/time-formats",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1SystemTimeFormats"
+      }
+    },
+    {
+      "id": "apex-bff-26",
+      "sourceRow": 26,
+      "module": "公共依赖",
+      "pageModule": "公共枚举",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "获取 admin 枚举",
+      "path": "/admin/v1/common/enums",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminCommonEnums"
+      }
+    },
+    {
+      "id": "apex-bff-27",
+      "sourceRow": 27,
+      "module": "认证管理",
+      "pageModule": "当前用户",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "获取当前用户信息",
+      "path": "/admin/v1/users/info",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminUserInfo"
+      }
+    },
+    {
+      "id": "apex-bff-28",
+      "sourceRow": 28,
+      "module": "认证管理",
+      "pageModule": "登录会话",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "账号密码登录",
+      "path": "/admin/v1/auth/login",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "loginAdminWithPassword"
+      }
+    },
+    {
+      "id": "apex-bff-29",
+      "sourceRow": 29,
+      "module": "认证管理",
+      "pageModule": "登录会话",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "退出登录",
+      "path": "/admin/v1/auth/logout",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "logoutAdmin"
+      }
+    },
+    {
+      "id": "apex-bff-30",
+      "sourceRow": 30,
+      "module": "认证管理",
+      "pageModule": "登录会话",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "刷新 accessToken",
+      "path": "/admin/v1/auth/refresh",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "refreshAdminAccessToken"
+      }
+    },
+    {
+      "id": "apex-bff-31",
+      "sourceRow": 31,
+      "module": "认证管理",
+      "pageModule": "密码管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "当前用户修改密码",
+      "path": "/admin/v1/auth/change-password",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "changeAdminPassword"
+      }
+    },
+    {
+      "id": "apex-bff-32",
+      "sourceRow": 32,
+      "module": "后台用户",
+      "pageModule": "密码管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台用户重置密码",
+      "path": "/admin/v1/system/users/reset-password",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "resetSystemUserPassword"
+      }
+    },
+    {
+      "id": "apex-bff-33",
+      "sourceRow": 33,
+      "module": "后台用户",
+      "pageModule": "用户管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台用户创建",
+      "path": "/admin/v1/system/users/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createSystemUser"
+      }
+    },
+    {
+      "id": "apex-bff-34",
+      "sourceRow": 34,
+      "module": "后台用户",
+      "pageModule": "用户管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台用户删除",
+      "path": "/admin/v1/system/users/delete",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "deleteSystemUser"
+      }
+    },
+    {
+      "id": "apex-bff-35",
+      "sourceRow": 35,
+      "module": "后台用户",
+      "pageModule": "用户管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台用户详情",
+      "path": "/admin/v1/system/users/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getSystemUserDetail"
+      }
+    },
+    {
+      "id": "apex-bff-36",
+      "sourceRow": 36,
+      "module": "后台用户",
+      "pageModule": "用户管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台用户列表",
+      "path": "/admin/v1/system/users/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listSystemUsers"
+      }
+    },
+    {
+      "id": "apex-bff-37",
+      "sourceRow": 37,
+      "module": "后台用户",
+      "pageModule": "用户管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台用户更新",
+      "path": "/admin/v1/system/users/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateSystemUser"
+      }
+    },
+    {
+      "id": "apex-bff-38",
+      "sourceRow": 38,
+      "module": "角色管理",
+      "pageModule": "菜单权限",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台菜单权限树",
+      "path": "/admin/v1/system/menus/tree",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminSystemMenuTree"
+      }
+    },
+    {
+      "id": "apex-bff-39",
+      "sourceRow": 39,
+      "module": "角色管理",
+      "pageModule": "角色管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台角色创建",
+      "path": "/admin/v1/system/roles/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createSystemRole"
+      }
+    },
+    {
+      "id": "apex-bff-40",
+      "sourceRow": 40,
+      "module": "角色管理",
+      "pageModule": "角色管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台角色删除",
+      "path": "/admin/v1/system/roles/delete",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "deleteSystemRole"
+      }
+    },
+    {
+      "id": "apex-bff-41",
+      "sourceRow": 41,
+      "module": "角色管理",
+      "pageModule": "角色管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台角色详情",
+      "path": "/admin/v1/system/roles/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getSystemRoleDetail"
+      }
+    },
+    {
+      "id": "apex-bff-42",
+      "sourceRow": 42,
+      "module": "角色管理",
+      "pageModule": "角色管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台角色列表",
+      "path": "/admin/v1/system/roles/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listSystemRoles"
+      }
+    },
+    {
+      "id": "apex-bff-43",
+      "sourceRow": 43,
+      "module": "角色管理",
+      "pageModule": "角色管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台角色选项",
+      "path": "/admin/v1/system/roles/options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminSystemRoleOptions"
+      }
+    },
+    {
+      "id": "apex-bff-44",
+      "sourceRow": 44,
+      "module": "角色管理",
+      "pageModule": "角色管理",
+      "platform": "全球 Apex",
+      "priority": "P0",
+      "name": "后台角色更新",
+      "path": "/admin/v1/system/roles/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateSystemRole"
+      }
+    },
+    {
+      "id": "apex-bff-45",
+      "sourceRow": 45,
+      "module": "商家管理",
+      "pageModule": "商户用户",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商户用户列表",
+      "path": "/admin/v1/merchants/users/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminMerchantUsers"
+      }
+    },
+    {
+      "id": "apex-bff-46",
+      "sourceRow": 46,
+      "module": "商家管理",
+      "pageModule": "商户资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "创建商户",
+      "path": "/admin/v1/merchants/create",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-47",
+      "sourceRow": 47,
+      "module": "商家管理",
+      "pageModule": "商户资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商户详情",
+      "path": "/admin/v1/merchants/detail",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminMerchantDetail"
+      }
+    },
+    {
+      "id": "apex-bff-48",
+      "sourceRow": 48,
+      "module": "商家管理",
+      "pageModule": "商户资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "禁用商户",
+      "path": "/admin/v1/merchants/disable",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-49",
+      "sourceRow": 49,
+      "module": "商家管理",
+      "pageModule": "商户资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "启用商户",
+      "path": "/admin/v1/merchants/enable",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-50",
+      "sourceRow": 50,
+      "module": "商家管理",
+      "pageModule": "商户资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商户列表查询",
+      "path": "/admin/v1/merchants/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "大数据支撑",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminMerchants"
+      }
+    },
+    {
+      "id": "apex-bff-51",
+      "sourceRow": 51,
+      "module": "商家管理",
+      "pageModule": "商户资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新商户",
+      "path": "/admin/v1/merchants/update",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminMerchant"
+      }
+    },
+    {
+      "id": "apex-bff-52",
+      "sourceRow": 52,
+      "module": "商家进件",
+      "pageModule": "入驻申请与审核",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "入驻审核通过",
+      "path": "/admin/v1/merchants/onboarding-applications/approve",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "approveAdminMerchantOnboardingApplication"
+      }
+    },
+    {
+      "id": "apex-bff-53",
+      "sourceRow": 53,
+      "module": "商家进件",
+      "pageModule": "入驻申请与审核",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "入驻申请详情",
+      "path": "/admin/v1/merchants/onboarding-applications/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminMerchantOnboardingApplicationDetail"
+      }
+    },
+    {
+      "id": "apex-bff-54",
+      "sourceRow": 54,
+      "module": "商家进件",
+      "pageModule": "入驻申请与审核",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "入驻申请列表",
+      "path": "/admin/v1/merchants/onboarding-applications/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminMerchantOnboardingApplications"
+      }
+    },
+    {
+      "id": "apex-bff-55",
+      "sourceRow": 55,
+      "module": "商家进件",
+      "pageModule": "入驻申请与审核",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "入驻审核驳回",
+      "path": "/admin/v1/merchants/onboarding-applications/reject",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "rejectAdminMerchantOnboardingApplication"
+      }
+    },
+    {
+      "id": "apex-bff-56",
+      "sourceRow": 56,
+      "module": "商家平台账户",
+      "pageModule": "提现申请",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提交提现申请",
+      "path": "/admin/v1/merchants/platform-account/withdrawals/apply",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "postMerchantsPlatformAccountWithdrawalsApply"
+      }
+    },
+    {
+      "id": "apex-bff-57",
+      "sourceRow": 57,
+      "module": "商家平台账户",
+      "pageModule": "提现申请",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提现申请账户信息",
+      "path": "/admin/v1/merchants/platform-account/withdrawals/apply-options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getMerchantsPlatformAccountWithdrawalsApplyOptions"
+      }
+    },
+    {
+      "id": "apex-bff-58",
+      "sourceRow": 58,
+      "module": "商家平台账户",
+      "pageModule": "提现账户",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提现账户变更记录",
+      "path": "/admin/v1/merchants/platform-account/withdrawal-account-change-logs/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "listAdminMerchantWithdrawalAccountChangeLogs"
+      }
+    },
+    {
+      "id": "apex-bff-59",
+      "sourceRow": 59,
+      "module": "商家平台账户",
+      "pageModule": "账户流水",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "平台账户流水",
+      "path": "/admin/v1/merchants/platform-account/transactions/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getMerchantsPlatformAccountTransactionsList"
+      }
+    },
+    {
+      "id": "apex-bff-60",
+      "sourceRow": 60,
+      "module": "商家平台账户",
+      "pageModule": "账户流水",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "平台流水联动筛选项",
+      "path": "/admin/v1/merchants/platform-account/transactions/options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getMerchantsPlatformAccountTransactionsOptions"
+      }
+    },
+    {
+      "id": "apex-bff-61",
+      "sourceRow": 61,
+      "module": "设备商户号管理",
+      "pageModule": "补充进件",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "补充进件信息",
+      "path": "/admin/v1/devices/merchant-accounts/supplement-submission",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postDevicesMerchantAccountsSupplementSubmission"
+      }
+    },
+    {
+      "id": "apex-bff-62",
+      "sourceRow": 62,
+      "module": "设备商户号管理",
+      "pageModule": "进件校验",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "进件前校验",
+      "path": "/admin/v1/devices/merchant-accounts/submission-check",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postDevicesMerchantAccountsSubmissionCheck"
+      }
+    },
+    {
+      "id": "apex-bff-63",
+      "sourceRow": 63,
+      "module": "设备商户号管理",
+      "pageModule": "商户号查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备商户号列表",
+      "path": "/admin/v1/devices/merchant-accounts/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getDevicesMerchantAccountsList"
+      }
+    },
+    {
+      "id": "apex-bff-64",
+      "sourceRow": 64,
+      "module": "设备商户号管理",
+      "pageModule": "设备进件",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提交 Nayax 设备运营信息登记",
+      "path": "/admin/v1/devices/merchant-accounts/submission",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "submitAdminDeviceMerchantAccounts"
+      }
+    },
+    {
+      "id": "apex-bff-65",
+      "sourceRow": 65,
+      "module": "商户管理",
+      "pageModule": "登录密码",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "重置商户登录密码",
+      "path": "/admin/v1/merchants/reset-password",
+      "planNote": "列表支持字段 暂时搁置",
+      "completion": "已完成",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "resetAdminMerchantPassword"
+      }
+    },
+    {
+      "id": "apex-bff-66",
+      "sourceRow": 66,
+      "module": "商户管理",
+      "pageModule": "列表支持字段",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "新增商户列表所属经销商选项",
+      "path": "/admin/v1/merchants/support-options/create",
+      "planNote": "列表支持字段 暂时搁置",
+      "completion": "待完善",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "createAdminMerchantSupportOption"
+      }
+    },
+    {
+      "id": "apex-bff-67",
+      "sourceRow": 67,
+      "module": "商户管理",
+      "pageModule": "列表支持字段",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新商户列表所属经销商",
+      "path": "/admin/v1/merchants/support/update",
+      "planNote": "列表支持字段 暂时搁置",
+      "completion": "待完善",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "updateAdminMerchantSupport"
+      }
+    },
+    {
+      "id": "apex-bff-68",
+      "sourceRow": 68,
+      "module": "设备监控",
+      "pageModule": "操作异常",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备操作异常记录",
+      "path": "/admin/v1/devices/operation-exceptions/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminDeviceOperationExceptions"
+      }
+    },
+    {
+      "id": "apex-bff-69",
+      "sourceRow": 69,
+      "module": "设备监控",
+      "pageModule": "扣费规则记录",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备扣费规则变更记录",
+      "path": "/admin/v1/devices/fee-rules/logs/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminDeviceFeeRuleLogs"
+      }
+    },
+    {
+      "id": "apex-bff-70",
+      "sourceRow": 70,
+      "module": "设备监控",
+      "pageModule": "离线监控",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备离线日志",
+      "path": "/admin/v1/devices/monitoring/offline-logs",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminDeviceOfflineLogs"
+      }
+    },
+    {
+      "id": "apex-bff-71",
+      "sourceRow": 71,
+      "module": "设备监控",
+      "pageModule": "设备版本",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备版本详情",
+      "path": "/admin/v1/devices/versions/detail",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminDeviceVersionDetail"
+      }
+    },
+    {
+      "id": "apex-bff-72",
+      "sourceRow": 72,
+      "module": "设备监控",
+      "pageModule": "设备版本",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "升级设备版本",
+      "path": "/admin/v1/devices/versions/upgrade",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "周念",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "upgradeAdminDeviceVersion"
+      }
+    },
+    {
+      "id": "apex-bff-73",
+      "sourceRow": 73,
+      "module": "设备监控",
+      "pageModule": "设备扣费规则",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备扣费规则详情",
+      "path": "/admin/v1/devices/fee-rules/detail",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "周念",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminDeviceFeeRuleDetail"
+      }
+    },
+    {
+      "id": "apex-bff-74",
+      "sourceRow": 74,
+      "module": "设备监控",
+      "pageModule": "设备扣费规则",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新测试机收费状态",
+      "path": "/admin/v1/devices/fee-rules/testing-charge/update",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminDeviceTestingCharge"
+      }
+    },
+    {
+      "id": "apex-bff-75",
+      "sourceRow": 75,
+      "module": "设备监控",
+      "pageModule": "设备扣费规则",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新设备扣费规则",
+      "path": "/admin/v1/devices/fee-rules/update",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-76",
+      "sourceRow": 76,
+      "module": "设备监控",
+      "pageModule": "设备退机",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备退机",
+      "path": "/admin/v1/devices/return",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "returnAdminDevice"
+      }
+    },
+    {
+      "id": "apex-bff-77",
+      "sourceRow": 77,
+      "module": "设备监控",
+      "pageModule": "设备资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备详情查询",
+      "path": "/admin/v1/devices/detail",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminDeviceDetail"
+      }
+    },
+    {
+      "id": "apex-bff-78",
+      "sourceRow": 78,
+      "module": "设备监控",
+      "pageModule": "设备资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备监控列表查询",
+      "path": "/admin/v1/devices/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminDevices"
+      }
+    },
+    {
+      "id": "apex-bff-79",
+      "sourceRow": 79,
+      "module": "设备监控",
+      "pageModule": "设备资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备更新动作",
+      "path": "/admin/v1/devices/update",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminDevice"
+      }
+    },
+    {
+      "id": "apex-bff-80",
+      "sourceRow": 80,
+      "module": "设备监控",
+      "pageModule": "销售类型",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "新增设备销售类型选项",
+      "path": "/admin/v1/devices/support-options/create",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "createAdminDeviceSupportOption"
+      }
+    },
+    {
+      "id": "apex-bff-81",
+      "sourceRow": 81,
+      "module": "设备监控",
+      "pageModule": "销售类型",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新设备销售类型",
+      "path": "/admin/v1/devices/support/update",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "updateAdminDeviceSupport"
+      }
+    },
+    {
+      "id": "apex-bff-82",
+      "sourceRow": 82,
+      "module": "设备监控",
+      "pageModule": "信号监控",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备信号日志",
+      "path": "/admin/v1/devices/monitoring/signal-logs",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminDeviceSignalLogs"
+      }
+    },
+    {
+      "id": "apex-bff-83",
+      "sourceRow": 83,
+      "module": "设备监控",
+      "pageModule": "硬件变更记录",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备硬件变更记录",
+      "path": "/admin/v1/devices/hardware-change-logs/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminDeviceHardwareChangeLogs"
+      }
+    },
+    {
+      "id": "apex-bff-84",
+      "sourceRow": 84,
+      "module": "设备监控",
+      "pageModule": "远程开门",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "发起远程开门",
+      "path": "/admin/v1/devices/remote-open-door/start",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "startAdminDeviceRemoteOpenDoor"
+      }
+    },
+    {
+      "id": "apex-bff-85",
+      "sourceRow": 85,
+      "module": "设备监控",
+      "pageModule": "远程开门",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "远程开门状态",
+      "path": "/admin/v1/devices/remote-open-door/state",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminDeviceRemoteOpenDoorState"
+      }
+    },
+    {
+      "id": "apex-bff-86",
+      "sourceRow": 86,
+      "module": "设备监控",
+      "pageModule": "运行监控",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备监控汇总",
+      "path": "/admin/v1/devices/monitoring/summary",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminDeviceMonitoringSummary"
+      }
+    },
+    {
+      "id": "apex-bff-87",
+      "sourceRow": 87,
+      "module": "设备监控",
+      "pageModule": "运行监控",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备当前温度",
+      "path": "/admin/v1/devices/monitoring/temperature",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminDeviceTemperature"
+      }
+    },
+    {
+      "id": "apex-bff-88",
+      "sourceRow": 88,
+      "module": "设备监控",
+      "pageModule": "UPS 控制",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "切断设备 UPS",
+      "path": "/admin/v1/devices/ups/cut",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "cutAdminDeviceUps"
+      }
+    },
+    {
+      "id": "apex-bff-89",
+      "sourceRow": 89,
+      "module": "设备监控",
+      "pageModule": "导出设备监控列表",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "导出设备监控列表",
+      "path": "/admin/v1/devices/export",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "exportAdminDevices"
+      }
+    },
+    {
+      "id": "apex-bff-90",
+      "sourceRow": 90,
+      "module": "设备监控",
+      "pageModule": "设备预授权变更记录",
+      "platform": "区域平台",
+      "priority": "P2",
+      "name": "设备预授权变更记录",
+      "path": "/admin/v1/devices/pre-authorization/change-logs/list",
+      "planNote": "部分完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminDevicePreAuthorizationChangeLogs"
+      }
+    },
+    {
+      "id": "apex-bff-91",
+      "sourceRow": 91,
+      "module": "商品管理",
+      "pageModule": "商品资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商品详情",
+      "path": "/admin/v1/products/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminProductDetail"
+      }
+    },
+    {
+      "id": "apex-bff-92",
+      "sourceRow": 92,
+      "module": "商品管理",
+      "pageModule": "商品资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商品列表查询",
+      "path": "/admin/v1/products/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminProducts"
+      }
+    },
+    {
+      "id": "apex-bff-93",
+      "sourceRow": 93,
+      "module": "商品管理",
+      "pageModule": "商品资料",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新商品",
+      "path": "/admin/v1/products/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminProduct"
+      }
+    },
+    {
+      "id": "apex-bff-94",
+      "sourceRow": 94,
+      "module": "订单管理",
+      "pageModule": "订单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "订单详情查询",
+      "path": "/admin/v1/orders/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "需大数据支持",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminOrderDetail"
+      }
+    },
+    {
+      "id": "apex-bff-95",
+      "sourceRow": 95,
+      "module": "订单管理",
+      "pageModule": "订单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "订单列表查询",
+      "path": "/admin/v1/orders/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminOrders"
+      }
+    },
+    {
+      "id": "apex-bff-96",
+      "sourceRow": 96,
+      "module": "订单管理",
+      "pageModule": "扣款重推",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "订单重推扣款",
+      "path": "/admin/v1/orders/push-deduction",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "pushAdminOrderDeduction"
+      }
+    },
+    {
+      "id": "apex-bff-97",
+      "sourceRow": 97,
+      "module": "订单管理",
+      "pageModule": "工作簿未填写",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "修改订单账户类型",
+      "path": "/admin/v1/orders/change-account-type",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "changeAdminOrderAccountType"
+      }
+    },
+    {
+      "id": "apex-bff-98",
+      "sourceRow": 98,
+      "module": "付款单",
+      "pageModule": "付款处理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "批量完成付款单",
+      "path": "/admin/v1/payments/orders/batch-complete",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "batchCompleteAdminPaymentOrders"
+      }
+    },
+    {
+      "id": "apex-bff-99",
+      "sourceRow": 99,
+      "module": "付款单",
+      "pageModule": "付款处理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "完成付款单",
+      "path": "/admin/v1/payments/orders/complete",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "completeAdminPaymentOrder"
+      }
+    },
+    {
+      "id": "apex-bff-100",
+      "sourceRow": 100,
+      "module": "付款单",
+      "pageModule": "付款单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "付款单详情",
+      "path": "/admin/v1/payments/orders/detail",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getAdminPaymentOrderDetail"
+      }
+    },
+    {
+      "id": "apex-bff-101",
+      "sourceRow": 101,
+      "module": "付款单",
+      "pageModule": "付款单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "付款单列表查询",
+      "path": "/admin/v1/payments/orders/list",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "listAdminPaymentOrders"
+      }
+    },
+    {
+      "id": "apex-bff-102",
+      "sourceRow": 102,
+      "module": "付款单",
+      "pageModule": "付款单导入",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "付款单导入",
+      "path": "/admin/v1/payments/orders/import",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "importAdminPaymentOrders"
+      }
+    },
+    {
+      "id": "apex-bff-103",
+      "sourceRow": 103,
+      "module": "付款单",
+      "pageModule": "付款单导入",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "付款单导入记录",
+      "path": "/admin/v1/payments/orders/import-records/list",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "listAdminPaymentOrderImportRecords"
+      }
+    },
+    {
+      "id": "apex-bff-104",
+      "sourceRow": 104,
+      "module": "付款单",
+      "pageModule": "付款单导入",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "校验付款单导入数据",
+      "path": "/admin/v1/payments/orders/import/validate",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "validateAdminPaymentOrderImport"
+      }
+    },
+    {
+      "id": "apex-bff-105",
+      "sourceRow": 105,
+      "module": "提现",
+      "pageModule": "提现管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提现详情",
+      "path": "/admin/v1/finance/withdrawals/detail",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminFinanceWithdrawalDetail"
+      }
+    },
+    {
+      "id": "apex-bff-106",
+      "sourceRow": 106,
+      "module": "提现",
+      "pageModule": "提现管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提现列表查询",
+      "path": "/admin/v1/finance/withdrawals/list",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminFinanceWithdrawals"
+      }
+    },
+    {
+      "id": "apex-bff-107",
+      "sourceRow": 107,
+      "module": "提现",
+      "pageModule": "提现管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提现撤销",
+      "path": "/admin/v1/finance/withdrawals/revoke",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "revokeAdminFinanceWithdrawal"
+      }
+    },
+    {
+      "id": "apex-bff-108",
+      "sourceRow": 108,
+      "module": "收款单",
+      "pageModule": "第三方支付记录",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "第三方支付记录",
+      "path": "/admin/v1/finance/receipts/third-party-records/list",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "formal",
+        "operationId": "listAdminReceiptThirdPartyRecords"
+      }
+    },
+    {
+      "id": "apex-bff-109",
+      "sourceRow": 109,
+      "module": "收款单",
+      "pageModule": "收款单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "收款单详情",
+      "path": "/admin/v1/finance/receipts/detail",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminFinanceReceiptDetail"
+      }
+    },
+    {
+      "id": "apex-bff-110",
+      "sourceRow": 110,
+      "module": "收款单",
+      "pageModule": "收款单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "收款单列表查询",
+      "path": "/admin/v1/finance/receipts/list",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminFinanceReceipts"
+      }
+    },
+    {
+      "id": "apex-bff-111",
+      "sourceRow": 111,
+      "module": "收款单",
+      "pageModule": "退款处理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "收款单退款",
+      "path": "/admin/v1/finance/receipts/refund",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "refundAdminFinanceReceipt"
+      }
+    },
+    {
+      "id": "apex-bff-112",
+      "sourceRow": 112,
+      "module": "收款单",
+      "pageModule": "退款处理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "取消收款单退款",
+      "path": "/admin/v1/finance/receipts/refund/cancel",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "cancelAdminReceiptRefund"
+      }
+    },
+    {
+      "id": "apex-bff-113",
+      "sourceRow": 113,
+      "module": "账单",
+      "pageModule": "操作日志",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "账单操作日志",
+      "path": "/admin/v1/finance/bills/operation-logs/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminFinanceBillOperationLogs"
+      }
+    },
+    {
+      "id": "apex-bff-114",
+      "sourceRow": 114,
+      "module": "账单",
+      "pageModule": "设备账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "批量结算设备账单",
+      "path": "/admin/v1/finance/bills/devices/batch-settle",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "batchSettleAdminFinanceBillDevices"
+      }
+    },
+    {
+      "id": "apex-bff-115",
+      "sourceRow": 115,
+      "module": "账单",
+      "pageModule": "设备账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备月账单详情",
+      "path": "/admin/v1/finance/bills/devices/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminFinanceBillDeviceDetail"
+      }
+    },
+    {
+      "id": "apex-bff-116",
+      "sourceRow": 116,
+      "module": "账单",
+      "pageModule": "设备账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备月账单列表",
+      "path": "/admin/v1/finance/bills/devices/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminFinanceBillDevices"
+      }
+    },
+    {
+      "id": "apex-bff-117",
+      "sourceRow": 117,
+      "module": "账单",
+      "pageModule": "收款分摊",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备账单收款分摊明细",
+      "path": "/admin/v1/finance/bills/devices/payments/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminFinanceBillDevicePayments"
+      }
+    },
+    {
+      "id": "apex-bff-118",
+      "sourceRow": 118,
+      "module": "账单",
+      "pageModule": "收款销账",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "创建并确认账单收款",
+      "path": "/admin/v1/finance/bills/payments/create",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented",
+        "operationId": "createAdminFinanceBillPayment"
+      }
+    },
+    {
+      "id": "apex-bff-119",
+      "sourceRow": 119,
+      "module": "账单",
+      "pageModule": "算法服务费",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "算法服务费明细",
+      "path": "/admin/v1/finance/bills/algorithm-fees/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminFinanceBillAlgorithmFees"
+      }
+    },
+    {
+      "id": "apex-bff-120",
+      "sourceRow": 120,
+      "module": "账单",
+      "pageModule": "应收明细",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "设备账单应收明细",
+      "path": "/admin/v1/finance/bills/devices/receivables/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminFinanceBillDeviceReceivables"
+      }
+    },
+    {
+      "id": "apex-bff-121",
+      "sourceRow": 121,
+      "module": "账单",
+      "pageModule": "优惠调整",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "批量更新设备账单优惠",
+      "path": "/admin/v1/finance/bills/discount/batch-update",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-122",
+      "sourceRow": 122,
+      "module": "账单",
+      "pageModule": "优惠调整",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新设备账单单项优惠",
+      "path": "/admin/v1/finance/bills/discount/update",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-123",
+      "sourceRow": 123,
+      "module": "账单",
+      "pageModule": "逾期费用",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "账单按日逾期费明细",
+      "path": "/admin/v1/finance/bills/overdue-fees/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminFinanceBillOverdueFees"
+      }
+    },
+    {
+      "id": "apex-bff-124",
+      "sourceRow": 124,
+      "module": "账单",
+      "pageModule": "逾期费用",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "账单逾期明细",
+      "path": "/admin/v1/finance/bills/overdue/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminFinanceBillOverdueItems"
+      }
+    },
+    {
+      "id": "apex-bff-125",
+      "sourceRow": 125,
+      "module": "账单",
+      "pageModule": "月度账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "确认服务费主账单",
+      "path": "/admin/v1/finance/bills/confirm",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented",
+        "operationId": "confirmAdminFinanceBill"
+      }
+    },
+    {
+      "id": "apex-bff-126",
+      "sourceRow": 126,
+      "module": "账单",
+      "pageModule": "月度账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "账单详情",
+      "path": "/admin/v1/finance/bills/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminFinanceBillDetail"
+      }
+    },
+    {
+      "id": "apex-bff-127",
+      "sourceRow": 127,
+      "module": "账单",
+      "pageModule": "月度账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "账单列表",
+      "path": "/admin/v1/finance/bills/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminFinanceBills"
+      }
+    },
+    {
+      "id": "apex-bff-128",
+      "sourceRow": 128,
+      "module": "账单",
+      "pageModule": "月度账单",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商户单月账单详情",
+      "path": "/admin/v1/finance/bills/month-detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-129",
+      "sourceRow": 129,
+      "module": "账单",
+      "pageModule": "账单备注",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新设备账单备注",
+      "path": "/admin/v1/finance/bills/devices/remark/update",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "updateAdminFinanceBillDeviceRemark"
+      }
+    },
+    {
+      "id": "apex-bff-130",
+      "sourceRow": 130,
+      "module": "账单",
+      "pageModule": "账单统计",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "账单统计",
+      "path": "/admin/v1/finance/bills/statistics",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminFinanceBillStatistics"
+      }
+    },
+    {
+      "id": "apex-bff-131",
+      "sourceRow": 131,
+      "module": "账单",
+      "pageModule": "账户余额",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商户账单可用账户余额",
+      "path": "/admin/v1/finance/bills/account-balance",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminFinanceBillAccountBalance"
+      }
+    },
+    {
+      "id": "apex-bff-132",
+      "sourceRow": 132,
+      "module": "工单管理",
+      "pageModule": "初始化数据",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "售后工单初始化数据",
+      "path": "/admin/v1/work-orders/init-data",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminWorkOrderInitData"
+      }
+    },
+    {
+      "id": "apex-bff-133",
+      "sourceRow": 133,
+      "module": "工单管理",
+      "pageModule": "工单导出",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "导出售后工单",
+      "path": "/admin/v1/work-orders/export",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "exportAdminWorkOrders"
+      }
+    },
+    {
+      "id": "apex-bff-134",
+      "sourceRow": 134,
+      "module": "工单管理",
+      "pageModule": "工单管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "关闭售后工单",
+      "path": "/admin/v1/work-orders/close",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "closeAdminWorkOrder"
+      }
+    },
+    {
+      "id": "apex-bff-135",
+      "sourceRow": 135,
+      "module": "工单管理",
+      "pageModule": "工单管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "创建售后工单",
+      "path": "/admin/v1/work-orders/create",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "createAdminWorkOrder"
+      }
+    },
+    {
+      "id": "apex-bff-136",
+      "sourceRow": 136,
+      "module": "工单管理",
+      "pageModule": "工单管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "售后工单详情",
+      "path": "/admin/v1/work-orders/detail",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminWorkOrderDetail"
+      }
+    },
+    {
+      "id": "apex-bff-137",
+      "sourceRow": 137,
+      "module": "工单管理",
+      "pageModule": "工单管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "售后工单列表",
+      "path": "/admin/v1/work-orders/list",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminWorkOrders"
+      }
+    },
+    {
+      "id": "apex-bff-138",
+      "sourceRow": 138,
+      "module": "工单管理",
+      "pageModule": "工单管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "转派售后工单",
+      "path": "/admin/v1/work-orders/transfer",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "transferAdminWorkOrder"
+      }
+    },
+    {
+      "id": "apex-bff-139",
+      "sourceRow": 139,
+      "module": "工单管理",
+      "pageModule": "工单管理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "更新售后工单",
+      "path": "/admin/v1/work-orders/update",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "updateAdminWorkOrder"
+      }
+    },
+    {
+      "id": "apex-bff-140",
+      "sourceRow": 140,
+      "module": "工单管理",
+      "pageModule": "工单通知",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "发送工单通知",
+      "path": "/admin/v1/work-orders/notifications/send",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "sendAdminWorkOrderNotification"
+      }
+    },
+    {
+      "id": "apex-bff-141",
+      "sourceRow": 141,
+      "module": "工单管理",
+      "pageModule": "商户关联",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提交工单商户关联",
+      "path": "/admin/v1/work-orders/merchant-association/submit",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "submitAdminWorkOrderMerchantAssociation"
+      }
+    },
+    {
+      "id": "apex-bff-142",
+      "sourceRow": 142,
+      "module": "工单管理",
+      "pageModule": "商户关联",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "绑定工单商户",
+      "path": "/admin/v1/work-orders/merchant-binding/update",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "updateAdminWorkOrderMerchantBinding"
+      }
+    },
+    {
+      "id": "apex-bff-143",
+      "sourceRow": 143,
+      "module": "工单管理",
+      "pageModule": "设备校验",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "校验工单设备",
+      "path": "/admin/v1/work-orders/devices/check",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "checkAdminWorkOrderDevices"
+      }
+    },
+    {
+      "id": "apex-bff-144",
+      "sourceRow": 144,
+      "module": "工单管理",
+      "pageModule": "物流记录",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "删除物流记录",
+      "path": "/admin/v1/work-orders/shipping-records/delete",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "deleteAdminWorkOrderShippingRecord"
+      }
+    },
+    {
+      "id": "apex-bff-145",
+      "sourceRow": 145,
+      "module": "工单管理",
+      "pageModule": "物流记录",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "物流记录列表",
+      "path": "/admin/v1/work-orders/shipping-records/list",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminWorkOrderShippingRecords"
+      }
+    },
+    {
+      "id": "apex-bff-146",
+      "sourceRow": 146,
+      "module": "工单管理",
+      "pageModule": "物流记录",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "保存物流记录",
+      "path": "/admin/v1/work-orders/shipping-records/save",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "saveAdminWorkOrderShippingRecord"
+      }
+    },
+    {
+      "id": "apex-bff-147",
+      "sourceRow": 147,
+      "module": "消费者售后",
+      "pageModule": "处理日志",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "消费售后处理日志",
+      "path": "/admin/v1/customer-service/after-sales/process-log",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-bff-adaptation-pending",
+        "operationId": "listAdminAfterSalesProcessLogs"
+      }
+    },
+    {
+      "id": "apex-bff-148",
+      "sourceRow": 148,
+      "module": "消费者售后",
+      "pageModule": "售后查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "消费售后详情",
+      "path": "/admin/v1/customer-service/after-sales/detail",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-bff-adaptation-pending",
+        "operationId": "getAdminAfterSalesDetail"
+      }
+    },
+    {
+      "id": "apex-bff-149",
+      "sourceRow": 149,
+      "module": "消费者售后",
+      "pageModule": "售后查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "消费售后列表",
+      "path": "/admin/v1/customer-service/after-sales/list",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-bff-adaptation-pending",
+        "operationId": "listAdminAfterSales"
+      }
+    },
+    {
+      "id": "apex-bff-150",
+      "sourceRow": 150,
+      "module": "消费者售后",
+      "pageModule": "售后处理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "处理消费售后",
+      "path": "/admin/v1/customer-service/after-sales/process",
+      "planNote": "已从apex拆分",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-bff-adaptation-pending",
+        "operationId": "processAdminAfterSales"
+      }
+    },
+    {
+      "id": "apex-bff-151",
+      "sourceRow": 151,
+      "module": "商家异常单",
+      "pageModule": "处理日志",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商家异常单日志",
+      "path": "/admin/v1/customer-service/merchant-abnormal-orders/logs/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminMerchantAbnormalOrderLogs"
+      }
+    },
+    {
+      "id": "apex-bff-152",
+      "sourceRow": 152,
+      "module": "商家异常单",
+      "pageModule": "商品选择",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "异常单可选商品列表",
+      "path": "/admin/v1/customer-service/merchant-abnormal-orders/products/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminMerchantAbnormalOrderProducts"
+      }
+    },
+    {
+      "id": "apex-bff-153",
+      "sourceRow": 153,
+      "module": "商家异常单",
+      "pageModule": "异常处理",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "提交商家异常单处理",
+      "path": "/admin/v1/customer-service/merchant-abnormal-orders/submit",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "submitAdminMerchantAbnormalOrder"
+      }
+    },
+    {
+      "id": "apex-bff-154",
+      "sourceRow": 154,
+      "module": "商家异常单",
+      "pageModule": "异常单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商家异常单详情",
+      "path": "/admin/v1/customer-service/merchant-abnormal-orders/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminMerchantAbnormalOrderDetail"
+      }
+    },
+    {
+      "id": "apex-bff-155",
+      "sourceRow": 155,
+      "module": "商家异常单",
+      "pageModule": "异常单查询",
+      "platform": "区域平台",
+      "priority": "P0",
+      "name": "商家异常单列表",
+      "path": "/admin/v1/customer-service/merchant-abnormal-orders/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminMerchantAbnormalOrders"
+      }
+    },
+    {
+      "id": "apex-bff-156",
+      "sourceRow": 156,
+      "module": "对象存储",
+      "pageModule": "文件上传",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "申请 Cockpit 通用上传预签名",
+      "path": "/admin/v1/object-store/uploads/simple",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "formal",
+        "operationId": "createAdminV1ObjectStoreUploadSimple"
+      }
+    },
+    {
+      "id": "apex-bff-157",
+      "sourceRow": 157,
+      "module": "系统版本管理",
+      "pageModule": "版本发布计划",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "取消发布计划",
+      "path": "/admin/v1/system/version-release-plans/cancel",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postSystemVersionReleasePlansCancel"
+      }
+    },
+    {
+      "id": "apex-bff-158",
+      "sourceRow": 158,
+      "module": "系统版本管理",
+      "pageModule": "版本发布计划",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "新增发布计划",
+      "path": "/admin/v1/system/version-release-plans/create",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postSystemVersionReleasePlansCreate"
+      }
+    },
+    {
+      "id": "apex-bff-159",
+      "sourceRow": 159,
+      "module": "系统版本管理",
+      "pageModule": "版本发布计划",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "发布计划详情",
+      "path": "/admin/v1/system/version-release-plans/detail",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getSystemVersionReleasePlansDetail"
+      }
+    },
+    {
+      "id": "apex-bff-160",
+      "sourceRow": 160,
+      "module": "系统版本管理",
+      "pageModule": "版本发布计划",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "发布计划设备列表",
+      "path": "/admin/v1/system/version-release-plans/devices",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getSystemVersionReleasePlansDevices"
+      }
+    },
+    {
+      "id": "apex-bff-161",
+      "sourceRow": 161,
+      "module": "系统版本管理",
+      "pageModule": "版本发布计划",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "发布计划列表",
+      "path": "/admin/v1/system/version-release-plans/list",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getSystemVersionReleasePlansList"
+      }
+    },
+    {
+      "id": "apex-bff-162",
+      "sourceRow": 162,
+      "module": "系统版本管理",
+      "pageModule": "版本发布计划",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "编辑发布计划",
+      "path": "/admin/v1/system/version-release-plans/update",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postSystemVersionReleasePlansUpdate"
+      }
+    },
+    {
+      "id": "apex-bff-163",
+      "sourceRow": 163,
+      "module": "系统版本管理",
+      "pageModule": "版本管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "新增版本",
+      "path": "/admin/v1/system/versions/create",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postSystemVersionsCreate"
+      }
+    },
+    {
+      "id": "apex-bff-164",
+      "sourceRow": 164,
+      "module": "系统版本管理",
+      "pageModule": "版本管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "版本详情",
+      "path": "/admin/v1/system/versions/detail",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getSystemVersionsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-165",
+      "sourceRow": 165,
+      "module": "系统版本管理",
+      "pageModule": "版本管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "版本列表",
+      "path": "/admin/v1/system/versions/list",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getSystemVersionsList"
+      }
+    },
+    {
+      "id": "apex-bff-166",
+      "sourceRow": 166,
+      "module": "系统版本管理",
+      "pageModule": "版本管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "版本相关资源选项",
+      "path": "/admin/v1/system/versions/options",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getSystemVersionsOptions"
+      }
+    },
+    {
+      "id": "apex-bff-167",
+      "sourceRow": 167,
+      "module": "系统版本管理",
+      "pageModule": "版本管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "编辑版本",
+      "path": "/admin/v1/system/versions/update",
+      "planNote": "冯",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postSystemVersionsUpdate"
+      }
+    },
+    {
+      "id": "apex-bff-168",
+      "sourceRow": 168,
+      "module": "错误码配置",
+      "pageModule": "POS错误码管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "新增错误码",
+      "path": "/admin/v1/system/error-codes/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "formal",
+        "operationId": "postSystemErrorCodesCreate"
+      }
+    },
+    {
+      "id": "apex-bff-169",
+      "sourceRow": 169,
+      "module": "错误码配置",
+      "pageModule": "POS错误码管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "删除错误码",
+      "path": "/admin/v1/system/error-codes/delete",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "formal",
+        "operationId": "postSystemErrorCodesDelete"
+      }
+    },
+    {
+      "id": "apex-bff-170",
+      "sourceRow": 170,
+      "module": "错误码配置",
+      "pageModule": "POS错误码管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "错误码列表",
+      "path": "/admin/v1/system/error-codes/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "formal",
+        "operationId": "getSystemErrorCodesList"
+      }
+    },
+    {
+      "id": "apex-bff-171",
+      "sourceRow": 171,
+      "module": "错误码配置",
+      "pageModule": "POS错误码管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "编辑错误码",
+      "path": "/admin/v1/system/error-codes/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "formal",
+        "operationId": "postSystemErrorCodesUpdate"
+      }
+    },
+    {
+      "id": "apex-bff-172",
+      "sourceRow": 172,
+      "module": "商家收费规则",
+      "pageModule": "适用设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "分配收费规则设备",
+      "path": "/admin/v1/pricing/charge-rules/assign-devices",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "assignAdminChargeRuleDevices"
+      }
+    },
+    {
+      "id": "apex-bff-173",
+      "sourceRow": 173,
+      "module": "商家收费规则",
+      "pageModule": "适用设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "查询收费规则候选设备",
+      "path": "/admin/v1/pricing/charge-rules/candidate-devices",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminChargeRuleCandidateDevices"
+      }
+    },
+    {
+      "id": "apex-bff-174",
+      "sourceRow": 174,
+      "module": "商家收费规则",
+      "pageModule": "适用设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "已生效设备列表",
+      "path": "/admin/v1/pricing/charge-rules/effective-devices",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getPricingChargeRulesEffectiveDevices"
+      }
+    },
+    {
+      "id": "apex-bff-175",
+      "sourceRow": 175,
+      "module": "商家收费规则",
+      "pageModule": "收费规则",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "创建收费规则",
+      "path": "/admin/v1/pricing/charge-rules/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postPricingChargeRulesCreate"
+      }
+    },
+    {
+      "id": "apex-bff-176",
+      "sourceRow": 176,
+      "module": "商家收费规则",
+      "pageModule": "收费规则",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "删除收费规则",
+      "path": "/admin/v1/pricing/charge-rules/delete",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "deleteAdminChargeRule"
+      }
+    },
+    {
+      "id": "apex-bff-177",
+      "sourceRow": 177,
+      "module": "商家收费规则",
+      "pageModule": "收费规则",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "收费规则详情",
+      "path": "/admin/v1/pricing/charge-rules/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getPricingChargeRulesDetail"
+      }
+    },
+    {
+      "id": "apex-bff-178",
+      "sourceRow": 178,
+      "module": "商家收费规则",
+      "pageModule": "收费规则",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "收费规则列表",
+      "path": "/admin/v1/pricing/charge-rules/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getPricingChargeRulesList"
+      }
+    },
+    {
+      "id": "apex-bff-179",
+      "sourceRow": 179,
+      "module": "商家分期计划",
+      "pageModule": "采购项目",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "采购项目选项",
+      "path": "/admin/v1/merchants/installment-contracts/purchase-items/options",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented",
+        "operationId": "getMerchantsInstallmentContractsPurchaseItemsOptions"
+      }
+    },
+    {
+      "id": "apex-bff-180",
+      "sourceRow": 180,
+      "module": "商家分期计划",
+      "pageModule": "分期合同",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "创建分期合同",
+      "path": "/admin/v1/merchants/installment-contracts/create",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsInstallmentContractsCreate"
+      }
+    },
+    {
+      "id": "apex-bff-181",
+      "sourceRow": 181,
+      "module": "商家分期计划",
+      "pageModule": "分期合同",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "分期合同详情",
+      "path": "/admin/v1/merchants/installment-contracts/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsInstallmentContractsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-182",
+      "sourceRow": 182,
+      "module": "商家分期计划",
+      "pageModule": "分期合同",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "分期合同列表",
+      "path": "/admin/v1/merchants/installment-contracts/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsInstallmentContractsList"
+      }
+    },
+    {
+      "id": "apex-bff-183",
+      "sourceRow": 183,
+      "module": "商家分期计划",
+      "pageModule": "分期合同",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "终止分期合同",
+      "path": "/admin/v1/merchants/installment-contracts/terminate",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsInstallmentContractsTerminate"
+      }
+    },
+    {
+      "id": "apex-bff-184",
+      "sourceRow": 184,
+      "module": "商家分期计划",
+      "pageModule": "分期合同",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新分期合同",
+      "path": "/admin/v1/merchants/installment-contracts/update",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsInstallmentContractsUpdate"
+      }
+    },
+    {
+      "id": "apex-bff-185",
+      "sourceRow": 185,
+      "module": "商家分期计划",
+      "pageModule": "合同设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "校验待登记合同柜子",
+      "path": "/admin/v1/merchants/installment-contracts/check-devices",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsInstallmentContractsCheckDevices"
+      }
+    },
+    {
+      "id": "apex-bff-186",
+      "sourceRow": 186,
+      "module": "商家分期计划",
+      "pageModule": "合同设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "合同柜子登记列表",
+      "path": "/admin/v1/merchants/installment-contracts/devices/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsInstallmentContractsDevicesList"
+      }
+    },
+    {
+      "id": "apex-bff-187",
+      "sourceRow": 187,
+      "module": "商家分期计划",
+      "pageModule": "合同设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "保存合同柜子登记",
+      "path": "/admin/v1/merchants/installment-contracts/save-devices",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsInstallmentContractsSaveDevices"
+      }
+    },
+    {
+      "id": "apex-bff-188",
+      "sourceRow": 188,
+      "module": "商家质保服务",
+      "pageModule": "质保服务",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "创建质保服务",
+      "path": "/admin/v1/merchants/warranties/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsWarrantiesCreate"
+      }
+    },
+    {
+      "id": "apex-bff-189",
+      "sourceRow": 189,
+      "module": "商家质保服务",
+      "pageModule": "质保服务",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "质保服务详情",
+      "path": "/admin/v1/merchants/warranties/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsWarrantiesDetail"
+      }
+    },
+    {
+      "id": "apex-bff-190",
+      "sourceRow": 190,
+      "module": "商家质保服务",
+      "pageModule": "质保服务",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "质保服务列表",
+      "path": "/admin/v1/merchants/warranties/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsWarrantiesList"
+      }
+    },
+    {
+      "id": "apex-bff-191",
+      "sourceRow": 191,
+      "module": "商家质保服务",
+      "pageModule": "质保设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "可选质保设备",
+      "path": "/admin/v1/merchants/warranties/device-options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-192",
+      "sourceRow": 192,
+      "module": "商家质保服务",
+      "pageModule": "质保设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "质保关联设备列表",
+      "path": "/admin/v1/merchants/warranties/devices/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-193",
+      "sourceRow": 193,
+      "module": "商家功能配置",
+      "pageModule": "功能配置总览",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "功能配置详情",
+      "path": "/admin/v1/merchants/function-config/detail",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsFunctionConfigDetail"
+      }
+    },
+    {
+      "id": "apex-bff-194",
+      "sourceRow": 194,
+      "module": "商家功能配置",
+      "pageModule": "活动限制",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "活动限制生效设备列表",
+      "path": "/admin/v1/merchants/function-config/activity-limit-devices/list",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMerchantsFunctionConfigActivityLimitDevicesList"
+      }
+    },
+    {
+      "id": "apex-bff-195",
+      "sourceRow": 195,
+      "module": "商家功能配置",
+      "pageModule": "活动限制",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新活动并发限制",
+      "path": "/admin/v1/merchants/function-config/update-activity-limit",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdateActivityLimit"
+      }
+    },
+    {
+      "id": "apex-bff-196",
+      "sourceRow": 196,
+      "module": "商家功能配置",
+      "pageModule": "提现配置",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新自动提现配置",
+      "path": "/admin/v1/merchants/function-config/update-auto-withdrawal",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdateAutoWithdrawal"
+      }
+    },
+    {
+      "id": "apex-bff-197",
+      "sourceRow": 197,
+      "module": "商家功能配置",
+      "pageModule": "提现配置",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新提现限制",
+      "path": "/admin/v1/merchants/function-config/update-withdrawal-limits",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdateWithdrawalLimits"
+      }
+    },
+    {
+      "id": "apex-bff-198",
+      "sourceRow": 198,
+      "module": "商家功能配置",
+      "pageModule": "通用功能开关",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新通用功能开关",
+      "path": "/admin/v1/merchants/function-config/update-switch",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdateSwitch"
+      }
+    },
+    {
+      "id": "apex-bff-199",
+      "sourceRow": 199,
+      "module": "商家功能配置",
+      "pageModule": "账户模式",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新独立账户模式",
+      "path": "/admin/v1/merchants/function-config/update-independent-account-mode",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdateIndependentAccountMode"
+      }
+    },
+    {
+      "id": "apex-bff-200",
+      "sourceRow": 200,
+      "module": "商家功能配置",
+      "pageModule": "账户模式",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新平台账户模式",
+      "path": "/admin/v1/merchants/function-config/update-platform-account-mode",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdatePlatformAccountMode"
+      }
+    },
+    {
+      "id": "apex-bff-201",
+      "sourceRow": 201,
+      "module": "商家功能配置",
+      "pageModule": "POS 销售模式",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新 POS 消费模式",
+      "path": "/admin/v1/merchants/function-config/update-pos-sales-mode",
+      "planNote": "完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsFunctionConfigUpdatePosSalesMode"
+      }
+    },
+    {
+      "id": "apex-bff-202",
+      "sourceRow": 202,
+      "module": "商家 API 凭证",
+      "pageModule": "API 凭证",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "开启 API 并生成凭证",
+      "path": "/admin/v1/merchants/api-credential/enable",
+      "planNote": "开发平台",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postMerchantsApiCredentialEnable"
+      }
+    },
+    {
+      "id": "apex-bff-203",
+      "sourceRow": 203,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "POS 消息详情",
+      "path": "/admin/v1/system/pos-messages/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "formal",
+        "operationId": "getSystemPosMessagesDetail"
+      }
+    },
+    {
+      "id": "apex-bff-204",
+      "sourceRow": 204,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "POS 消息列表",
+      "path": "/admin/v1/system/pos-messages/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "formal",
+        "operationId": "getSystemPosMessagesList"
+      }
+    },
+    {
+      "id": "apex-bff-205",
+      "sourceRow": 205,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "发布 POS 消息",
+      "path": "/admin/v1/system/pos-messages/publish",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "formal",
+        "operationId": "postSystemPosMessagesPublish"
+      }
+    },
+    {
+      "id": "apex-bff-206",
+      "sourceRow": 206,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新 POS 消息",
+      "path": "/admin/v1/system/pos-messages/update",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "formal",
+        "operationId": "postSystemPosMessagesUpdate"
+      }
+    },
+    {
+      "id": "apex-bff-207",
+      "sourceRow": 207,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "活动节点失败提示 - 筛选项初始化",
+      "path": "待定义（建议 /admin/v1/system/activity-fail-node-messages/options）",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-208",
+      "sourceRow": 208,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "活动节点失败提示 - 列表",
+      "path": "待定义（建议 /admin/v1/system/activity-fail-node-messages/list）",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-209",
+      "sourceRow": 209,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "活动节点失败提示 - 详情",
+      "path": "待定义（建议 /admin/v1/system/activity-fail-node-messages/detail）",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-210",
+      "sourceRow": 210,
+      "module": "POS 消息配置",
+      "pageModule": "POS 消息",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "活动节点失败提示 - 配置并发布文案",
+      "path": "待定义（建议 /admin/v1/system/activity-fail-node-messages/publish）",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-214",
+      "sourceRow": 214,
+      "module": "POS报错时间",
+      "pageModule": "POS报错时间",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "POS 报错展示规则初始化",
+      "path": "待定义（建议 /admin/v1/system/pos-error-display-rules/options）",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-215",
+      "sourceRow": 215,
+      "module": "POS报错时间",
+      "pageModule": "POS报错时间",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "POS 报错展示规则列表",
+      "path": "待定义（建议 /admin/v1/system/pos-error-display-rules/list）",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-216",
+      "sourceRow": 216,
+      "module": "POS报错时间",
+      "pageModule": "POS报错时间",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "POS 报错展示规则详情",
+      "path": "待定义（建议 /admin/v1/system/pos-error-display-rules/detail）",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-217",
+      "sourceRow": 217,
+      "module": "POS报错时间",
+      "pageModule": "POS报错时间",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "创建 POS 报错展示规则",
+      "path": "待定义（建议 /admin/v1/system/pos-error-display-rules/create）",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-218",
+      "sourceRow": 218,
+      "module": "POS报错时间",
+      "pageModule": "POS报错时间",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新 POS 报错展示规则",
+      "path": "待定义（建议 /admin/v1/system/pos-error-display-rules/update）",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-219",
+      "sourceRow": 219,
+      "module": "POS报错时间",
+      "pageModule": "POS报错时间",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "删除 POS 报错展示规则",
+      "path": "待定义（建议 /admin/v1/system/pos-error-display-rules/delete）",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-220",
+      "sourceRow": 220,
+      "module": "商品互斥",
+      "pageModule": "候选商品",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商品互斥组候选商品搜索",
+      "path": "/admin/v1/product-mutex-groups/candidate-products",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminProductMutexCandidateProducts"
+      }
+    },
+    {
+      "id": "apex-bff-221",
+      "sourceRow": 221,
+      "module": "商品互斥",
+      "pageModule": "互斥组管理",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "创建商品互斥组",
+      "path": "/admin/v1/product-mutex-groups/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createAdminProductMutexGroup"
+      }
+    },
+    {
+      "id": "apex-bff-222",
+      "sourceRow": 222,
+      "module": "商品互斥",
+      "pageModule": "互斥组管理",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "删除商品互斥组",
+      "path": "/admin/v1/product-mutex-groups/delete",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "deleteAdminProductMutexGroup"
+      }
+    },
+    {
+      "id": "apex-bff-223",
+      "sourceRow": 223,
+      "module": "商品互斥",
+      "pageModule": "互斥组管理",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商品互斥组详情",
+      "path": "/admin/v1/product-mutex-groups/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminProductMutexGroupDetail"
+      }
+    },
+    {
+      "id": "apex-bff-224",
+      "sourceRow": 224,
+      "module": "商品互斥",
+      "pageModule": "互斥组管理",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商品互斥组列表查询",
+      "path": "/admin/v1/product-mutex-groups/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminProductMutexGroups"
+      }
+    },
+    {
+      "id": "apex-bff-225",
+      "sourceRow": 225,
+      "module": "商品互斥",
+      "pageModule": "互斥组管理",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新商品互斥组",
+      "path": "/admin/v1/product-mutex-groups/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminProductMutexGroup"
+      }
+    },
+    {
+      "id": "apex-bff-226",
+      "sourceRow": 226,
+      "module": "点位管理",
+      "pageModule": "点位资料",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "点位详情及关联会员组",
+      "path": "/admin/v1/member-marketing/locations/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "已完成",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMemberMarketingLocationsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-227",
+      "sourceRow": 227,
+      "module": "点位管理",
+      "pageModule": "点位资料",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商家点位列表",
+      "path": "/admin/v1/member-marketing/locations/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "已完成",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMemberMarketingLocationsList"
+      }
+    },
+    {
+      "id": "apex-bff-228",
+      "sourceRow": 228,
+      "module": "点位管理",
+      "pageModule": "关联设备",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "点位关联设备列表",
+      "path": "/admin/v1/member-marketing/locations/devices/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "已完成",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getMemberMarketingLocationsDevicesList"
+      }
+    },
+    {
+      "id": "apex-bff-229",
+      "sourceRow": 229,
+      "module": "会员组管理",
+      "pageModule": "会员成员",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "会员组成员列表",
+      "path": "/admin/v1/member-marketing/member-groups/members/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getMemberMarketingMemberGroupsMembersList"
+      }
+    },
+    {
+      "id": "apex-bff-230",
+      "sourceRow": 230,
+      "module": "会员组管理",
+      "pageModule": "会员组查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "会员组详情",
+      "path": "/admin/v1/member-marketing/member-groups/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getMemberMarketingMemberGroupsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-231",
+      "sourceRow": 231,
+      "module": "会员组管理",
+      "pageModule": "会员组查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商家会员组列表",
+      "path": "/admin/v1/member-marketing/member-groups/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getMemberMarketingMemberGroupsList"
+      }
+    },
+    {
+      "id": "apex-bff-232",
+      "sourceRow": 232,
+      "module": "活动管理",
+      "pageModule": "活动查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "活动详情查询",
+      "path": "/admin/v1/activity-trades/activities/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "大数据",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminActivityTradeActivityDetail"
+      }
+    },
+    {
+      "id": "apex-bff-233",
+      "sourceRow": 233,
+      "module": "活动管理",
+      "pageModule": "活动查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "活动列表查询",
+      "path": "/admin/v1/activity-trades/activities/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminActivityTradeActivities"
+      }
+    },
+    {
+      "id": "apex-bff-234",
+      "sourceRow": 234,
+      "module": "消费用户",
+      "pageModule": "异常状态",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "调整消费用户异常标记",
+      "path": "/admin/v1/consumer-users/update-abnormal",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postConsumerUsersUpdateAbnormal"
+      }
+    },
+    {
+      "id": "apex-bff-235",
+      "sourceRow": 235,
+      "module": "消费用户",
+      "pageModule": "用户标签",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "消费用户标签列表",
+      "path": "/admin/v1/consumer-users/labels",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getConsumerUserLabels"
+      }
+    },
+    {
+      "id": "apex-bff-236",
+      "sourceRow": 236,
+      "module": "消费用户",
+      "pageModule": "用户标签",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "设置用户标签",
+      "path": "/admin/v1/consumer-users/set-labels",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented",
+        "operationId": "postConsumerUsersSetLabels"
+      }
+    },
+    {
+      "id": "apex-bff-237",
+      "sourceRow": 237,
+      "module": "消费用户",
+      "pageModule": "用户资料",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "消费用户详情",
+      "path": "/admin/v1/consumer-users/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented",
+        "operationId": "getConsumerUsersDetail"
+      }
+    },
+    {
+      "id": "apex-bff-238",
+      "sourceRow": 238,
+      "module": "消费用户",
+      "pageModule": "用户资料",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "消费用户列表",
+      "path": "/admin/v1/consumer-users/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented",
+        "operationId": "getConsumerUsersList"
+      }
+    },
+    {
+      "id": "apex-bff-239",
+      "sourceRow": 239,
+      "module": "消费用户",
+      "pageModule": "邮箱管理",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "解绑消费用户邮箱",
+      "path": "/admin/v1/consumer-users/unbind-email",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented",
+        "operationId": "postConsumerUsersUnbindEmail"
+      }
+    },
+    {
+      "id": "apex-bff-240",
+      "sourceRow": 240,
+      "module": "利润统计",
+      "pageModule": "成本维护",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "更新服务成本",
+      "path": "/admin/v1/finance/profit-statistics/update-cost",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postFinanceProfitStatisticsUpdateCost"
+      }
+    },
+    {
+      "id": "apex-bff-241",
+      "sourceRow": 241,
+      "module": "利润统计",
+      "pageModule": "利润查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "利润统计明细",
+      "path": "/admin/v1/finance/profit-statistics/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getFinanceProfitStatisticsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-242",
+      "sourceRow": 242,
+      "module": "利润统计",
+      "pageModule": "利润查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "利润统计列表",
+      "path": "/admin/v1/finance/profit-statistics/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getFinanceProfitStatisticsList"
+      }
+    },
+    {
+      "id": "apex-bff-243",
+      "sourceRow": 243,
+      "module": "收款/服务费统计",
+      "pageModule": "商家明细",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商家统计明细",
+      "path": "/admin/v1/finance/collection-statistics/merchants/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getFinanceCollectionStatisticsMerchantsList"
+      }
+    },
+    {
+      "id": "apex-bff-244",
+      "sourceRow": 244,
+      "module": "收款/服务费统计",
+      "pageModule": "统计汇总",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "收款/服务费统计列表",
+      "path": "/admin/v1/finance/collection-statistics/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getFinanceCollectionStatisticsList"
+      }
+    },
+    {
+      "id": "apex-bff-245",
+      "sourceRow": 245,
+      "module": "商家余额统计",
+      "pageModule": "余额统计",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "商家余额统计列表",
+      "path": "/admin/v1/finance/merchant-balance-statistics/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getFinanceMerchantBalanceStatisticsList"
+      }
+    },
+    {
+      "id": "apex-bff-246",
+      "sourceRow": 246,
+      "module": "无视频工单",
+      "pageModule": "处理流",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "无视频工单处理流",
+      "path": "/admin/v1/customer-service/no-video-work-orders/flow",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminNoVideoWorkOrderFlow"
+      }
+    },
+    {
+      "id": "apex-bff-247",
+      "sourceRow": 247,
+      "module": "无视频工单",
+      "pageModule": "服务指标",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "无视频服务指标明细",
+      "path": "/admin/v1/customer-service/no-video-work-orders/metrics/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminNoVideoServiceMetrics"
+      }
+    },
+    {
+      "id": "apex-bff-248",
+      "sourceRow": 248,
+      "module": "无视频工单",
+      "pageModule": "工单备注",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "新增无视频工单备注",
+      "path": "/admin/v1/customer-service/no-video-work-orders/add-remark",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "addAdminNoVideoWorkOrderRemark"
+      }
+    },
+    {
+      "id": "apex-bff-249",
+      "sourceRow": 249,
+      "module": "无视频工单",
+      "pageModule": "工单查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "无视频工单详情",
+      "path": "/admin/v1/customer-service/no-video-work-orders/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminNoVideoWorkOrderDetail"
+      }
+    },
+    {
+      "id": "apex-bff-250",
+      "sourceRow": 250,
+      "module": "无视频工单",
+      "pageModule": "工单查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "无视频工单列表",
+      "path": "/admin/v1/customer-service/no-video-work-orders/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-pending-deploy-verification",
+        "operationId": "listAdminNoVideoWorkOrders"
+      }
+    },
+    {
+      "id": "apex-bff-251",
+      "sourceRow": 251,
+      "module": "异常事件",
+      "pageModule": "异常事件查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "异常事件详情",
+      "path": "/admin/v1/customer-service/abnormal-events/detail",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminAbnormalEventDetail"
+      }
+    },
+    {
+      "id": "apex-bff-252",
+      "sourceRow": 252,
+      "module": "异常事件",
+      "pageModule": "异常事件查询",
+      "platform": "区域平台",
+      "priority": "P1",
+      "name": "异常事件列表",
+      "path": "/admin/v1/customer-service/abnormal-events/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "listAdminAbnormalEvents"
+      }
+    },
+    {
+      "id": "apex-bff-253",
+      "sourceRow": 253,
+      "module": "通知公告",
+      "pageModule": "公告管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "分页查询 App 公告",
+      "path": "/admin/v1/notifications/announcements",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1NotificationAnnouncements"
+      }
+    },
+    {
+      "id": "apex-bff-254",
+      "sourceRow": 254,
+      "module": "通知公告",
+      "pageModule": "公告管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "创建 App 公告",
+      "path": "/admin/v1/notifications/announcements/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createAdminV1NotificationAnnouncement"
+      }
+    },
+    {
+      "id": "apex-bff-255",
+      "sourceRow": 255,
+      "module": "通知公告",
+      "pageModule": "公告管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询 App 公告详情",
+      "path": "/admin/v1/notifications/announcements/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1NotificationAnnouncementDetail"
+      }
+    },
+    {
+      "id": "apex-bff-256",
+      "sourceRow": 256,
+      "module": "通知公告",
+      "pageModule": "公告管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "禁用 App 公告",
+      "path": "/admin/v1/notifications/announcements/disable",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "disableAdminV1NotificationAnnouncement"
+      }
+    },
+    {
+      "id": "apex-bff-257",
+      "sourceRow": 257,
+      "module": "通知公告",
+      "pageModule": "公告管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新 App 公告",
+      "path": "/admin/v1/notifications/announcements/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1NotificationAnnouncement"
+      }
+    },
+    {
+      "id": "apex-bff-258",
+      "sourceRow": 258,
+      "module": "通知公告",
+      "pageModule": "商家选择",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询 App 公告指定商家选择器",
+      "path": "/admin/v1/notifications/announcements/merchant-selector",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1NotificationAnnouncementMerchantSelector"
+      }
+    },
+    {
+      "id": "apex-bff-259",
+      "sourceRow": 259,
+      "module": "模版邮件配置",
+      "pageModule": "模板管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "分页查询账单邮件语言内容",
+      "path": "/admin/v1/email/templates",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1EmailTemplates"
+      }
+    },
+    {
+      "id": "apex-bff-260",
+      "sourceRow": 260,
+      "module": "模版邮件配置",
+      "pageModule": "模板管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询单条账单邮件语言内容",
+      "path": "/admin/v1/email/templates/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1EmailTemplateDetail"
+      }
+    },
+    {
+      "id": "apex-bff-261",
+      "sourceRow": 261,
+      "module": "模版邮件配置",
+      "pageModule": "模板管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "邮件模板详情",
+      "path": "/admin/v1/templates/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-262",
+      "sourceRow": 262,
+      "module": "模版邮件配置",
+      "pageModule": "模板管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "邮件模板列表查询",
+      "path": "/admin/v1/templates/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-263",
+      "sourceRow": 263,
+      "module": "模版邮件配置",
+      "pageModule": "模板管理",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新邮件模板内容",
+      "path": "/admin/v1/templates/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-264",
+      "sourceRow": 264,
+      "module": "模版邮件配置",
+      "pageModule": "模板内容",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新账单邮件可编辑文案",
+      "path": "/admin/v1/email/template-contents/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1EmailTemplateContent"
+      }
+    },
+    {
+      "id": "apex-bff-265",
+      "sourceRow": 265,
+      "module": "模版邮件配置",
+      "pageModule": "模板选项",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询账单邮件分类",
+      "path": "/admin/v1/email/templates/categories",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1EmailTemplateCategories"
+      }
+    },
+    {
+      "id": "apex-bff-266",
+      "sourceRow": 266,
+      "module": "模版邮件配置",
+      "pageModule": "模板选项",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询账单邮件实际语言选项",
+      "path": "/admin/v1/email/templates/locales",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1EmailTemplateLocales"
+      }
+    },
+    {
+      "id": "apex-bff-267",
+      "sourceRow": 267,
+      "module": "APP 通知配置",
+      "pageModule": "通知配置",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "分页查询 APP 通知配置",
+      "path": "/admin/v1/app-notify/configs",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1AppNotifyConfigs"
+      }
+    },
+    {
+      "id": "apex-bff-268",
+      "sourceRow": 268,
+      "module": "APP 通知配置",
+      "pageModule": "通知配置",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "创建 APP 通知配置",
+      "path": "/admin/v1/app-notify/configs/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "createAdminV1AppNotifyConfig"
+      }
+    },
+    {
+      "id": "apex-bff-269",
+      "sourceRow": 269,
+      "module": "APP 通知配置",
+      "pageModule": "通知配置",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询 APP 通知配置详情",
+      "path": "/admin/v1/app-notify/configs/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "getAdminV1AppNotifyConfigDetail"
+      }
+    },
+    {
+      "id": "apex-bff-270",
+      "sourceRow": 270,
+      "module": "APP 通知配置",
+      "pageModule": "通知配置",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "禁用 APP 通知配置",
+      "path": "/admin/v1/app-notify/configs/disable",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "disableAdminV1AppNotifyConfig"
+      }
+    },
+    {
+      "id": "apex-bff-271",
+      "sourceRow": 271,
+      "module": "APP 通知配置",
+      "pageModule": "通知配置",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "启用 APP 通知配置",
+      "path": "/admin/v1/app-notify/configs/enable",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "enableAdminV1AppNotifyConfig"
+      }
+    },
+    {
+      "id": "apex-bff-272",
+      "sourceRow": 272,
+      "module": "APP 通知配置",
+      "pageModule": "通知配置",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新 APP 通知配置",
+      "path": "/admin/v1/app-notify/configs/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "未标记",
+        "operationId": "updateAdminV1AppNotifyConfig"
+      }
+    },
+    {
+      "id": "apex-bff-273",
+      "sourceRow": 273,
+      "module": "APP 通知配置",
+      "pageModule": "通知选项",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "查询 APP 通知配置选项",
+      "path": "/admin/v1/app-notify/options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "未标记",
+        "operationId": "listAdminV1AppNotifyOptions"
+      }
+    },
+    {
+      "id": "apex-bff-274",
+      "sourceRow": 274,
+      "module": "数据监控",
+      "pageModule": "分期指标",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "分期指标列表",
+      "path": "/admin/v1/data-monitoring/installment-metrics/list",
+      "planNote": "需大数据支持",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getDataMonitoringInstallmentMetricsList"
+      }
+    },
+    {
+      "id": "apex-bff-275",
+      "sourceRow": 275,
+      "module": "数据监控",
+      "pageModule": "监控看板",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "看板指标列表",
+      "path": "/admin/v1/data-monitoring/overview/list",
+      "planNote": "需大数据支持",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getDataMonitoringOverviewList"
+      }
+    },
+    {
+      "id": "apex-bff-276",
+      "sourceRow": 276,
+      "module": "数据监控",
+      "pageModule": "筛选项",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "数据监控筛选项",
+      "path": "/admin/v1/data-monitoring/options",
+      "planNote": "需大数据支持",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-277",
+      "sourceRow": 277,
+      "module": "数据监控",
+      "pageModule": "逾期工作台",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "分期逾期工作台",
+      "path": "/admin/v1/data-monitoring/overdue-workbench/list",
+      "planNote": "需大数据支持",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getDataMonitoringOverdueWorkbenchList"
+      }
+    },
+    {
+      "id": "apex-bff-278",
+      "sourceRow": 278,
+      "module": "数据监控",
+      "pageModule": "逾期工作台",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "保存分期客户备注",
+      "path": "/admin/v1/data-monitoring/overdue-workbench/save-remark",
+      "planNote": "需大数据支持",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postDataMonitoringOverdueWorkbenchSaveRemark"
+      }
+    },
+    {
+      "id": "apex-bff-279",
+      "sourceRow": 279,
+      "module": "数据监控",
+      "pageModule": "指标下钻",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "指标下钻列表",
+      "path": "/admin/v1/data-monitoring/metric-drilldowns/list",
+      "planNote": "需大数据支持",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getDataMonitoringMetricDrilldownsList"
+      }
+    },
+    {
+      "id": "apex-bff-280",
+      "sourceRow": 280,
+      "module": "工作台",
+      "pageModule": "收藏应用",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "更新工作台收藏应用",
+      "path": "/admin/v1/workbench/applications/favorites/update",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "updateAdminWorkbenchApplicationFavorites"
+      }
+    },
+    {
+      "id": "apex-bff-281",
+      "sourceRow": 281,
+      "module": "工作台",
+      "pageModule": "运营概览",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "工作台概览",
+      "path": "/admin/v1/workbench/overview",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminWorkbenchOverview"
+      }
+    },
+    {
+      "id": "apex-bff-282",
+      "sourceRow": 282,
+      "module": "工作台",
+      "pageModule": "IM 会话",
+      "platform": "全球 Apex",
+      "priority": "P1",
+      "name": "获取 IM 工作台会话",
+      "path": "/admin/v1/workbench/im/session",
+      "planNote": "",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getAdminWorkbenchImSession"
+      }
+    },
+    {
+      "id": "apex-bff-283",
+      "sourceRow": 283,
+      "module": "视频教程",
+      "pageModule": "教程管理",
+      "platform": "全球 Apex",
+      "priority": "P2",
+      "name": "新增视频教程",
+      "path": "/admin/v1/video-tutorials/create",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "postVideoTutorialsCreate"
+      }
+    },
+    {
+      "id": "apex-bff-284",
+      "sourceRow": 284,
+      "module": "视频教程",
+      "pageModule": "教程管理",
+      "platform": "全球 Apex",
+      "priority": "P2",
+      "name": "视频教程详情",
+      "path": "/admin/v1/video-tutorials/detail",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getVideoTutorialsDetail"
+      }
+    },
+    {
+      "id": "apex-bff-285",
+      "sourceRow": 285,
+      "module": "视频教程",
+      "pageModule": "教程管理",
+      "platform": "全球 Apex",
+      "priority": "P2",
+      "name": "视频教程列表",
+      "path": "/admin/v1/video-tutorials/list",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "GET",
+        "status": "implemented-integration-pending",
+        "operationId": "getVideoTutorialsList"
+      }
+    },
+    {
+      "id": "apex-bff-286",
+      "sourceRow": 286,
+      "module": "视频教程",
+      "pageModule": "教程管理",
+      "platform": "全球 Apex",
+      "priority": "P2",
+      "name": "编辑视频教程",
+      "path": "/admin/v1/video-tutorials/update",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "postVideoTutorialsUpdate"
+      }
+    },
+    {
+      "id": "apex-bff-287",
+      "sourceRow": 287,
+      "module": "视频教程",
+      "pageModule": "教程选项",
+      "platform": "全球 Apex",
+      "priority": "P2",
+      "name": "视频教程选项",
+      "path": "/admin/v1/video-tutorials/options",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": null
+    },
+    {
+      "id": "apex-bff-288",
+      "sourceRow": 288,
+      "module": "视频教程",
+      "pageModule": "上下架管理",
+      "platform": "全球 Apex",
+      "priority": "P2",
+      "name": "上架 / 下架",
+      "path": "/admin/v1/video-tutorials/update-status",
+      "planNote": "已完成",
+      "completion": "",
+      "remark": "",
+      "contract": {
+        "method": "POST",
+        "status": "implemented-integration-pending",
+        "operationId": "postVideoTutorialsUpdateStatus"
+      }
+    },
+    {
+      "id": "apex-bff-289",
+      "sourceRow": 289,
+      "module": "验证码运营",
+      "pageModule": "验证码查询",
+      "platform": "区域平台",
+      "priority": "P2",
+      "name": "验证码列表",
+      "path": "/admin/v1/operation/verification-codes/list",
+      "planNote": "",
+      "completion": "",
+      "remark": "已完成",
+      "contract": {
+        "method": "GET",
+        "status": "draft-upstream-pending",
+        "operationId": "getOperationVerificationCodesList"
+      }
+    },
+    {
+      "id": "apex-bff-290",
+      "sourceRow": 290,
+      "module": "验证码运营",
+      "pageModule": "有效期管理",
+      "platform": "区域平台",
+      "priority": "P2",
+      "name": "延长验证码有效期",
+      "path": "/admin/v1/operation/verification-codes/extend-expiry",
+      "planNote": "",
+      "completion": "",
+      "remark": "已完成",
+      "contract": {
+        "method": "POST",
+        "status": "draft-upstream-pending",
+        "operationId": "postOperationVerificationCodesExtendExpiry"
+      }
+    }
+  ],
+  "contractCommit": "88850fea22186be1c41888abfb46a62cc0ed9791",
+  "contractUrl": "https://gitlab.hahabianli.com/public-project/titan-bff-openapi/-/blob/88850fea22186be1c41888abfb46a62cc0ed9791/titan-admin-bff/openapi.yaml"
+}

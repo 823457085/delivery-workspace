@@ -1,0 +1,154 @@
+# Machine-readable SOP metadata for AI Delivery Hub and local agents.
+version: 1
+source:
+  title: 产研需求交付流程规范
+  confluence_pages:
+    - id: '57508772'
+      title: 产研需求交付流程规范
+    - id: '57510253'
+      title: 01. 概览
+    - id: '57509884'
+      title: 02. 交付环节详细解析
+    - id: '33723181'
+      title: 03.Jira 管理规范
+    - id: '57509963'
+      title: 需求插入评估单模版
+    - id: '57510213'
+      title: 复盘文档模版
+
+demand_types:
+  - key: product
+    name: 产品需求
+    requires_pool: true
+    jira_type: REQ
+  - key: technical
+    name: 技术需求
+    requires_pool: true
+    jira_type: REQ
+  - key: urgent
+    name: 紧急需求
+    requires_pool: false
+    requires_insertion_assessment: true
+  - key: bug
+    name: 线上 Bug / 故障
+    requires_pool: false
+    jira_type: HOTFIX
+
+process_stages:
+  - key: intake
+    name: 需求进入需求池
+    owner_roles: [product_owner, development_lead]
+    required_fields:
+      [title, demand_type, proposer, follower, background, goal, expected_release_time]
+    template: artifacts/templates/demand-intake.md
+  - key: weekly_planning
+    name: 周排期
+    owner_roles: [product_owner, development_lead, qa_lead, decision_owner]
+    required_inputs: [product_demand_pool, technical_demand_pool, people_gantt]
+    required_outputs:
+      [ranked_demands, resource_line, main_owners, rough_person_days, open_decisions]
+    template: artifacts/templates/weekly-planning-record.md
+  - key: requirement_delivery
+    name: 需求交付主线
+    delegates_to: core/checkpoints.yaml
+  - key: insertion_assessment
+    name: 插入评估
+    owner_roles: [development_lead, product_owner, decision_owner]
+    sla: half_working_day
+    decisions: [insert, reject, cut_scope_and_insert, defer]
+    template: artifacts/templates/insertion-assessment.md
+  - key: release
+    name: 版本发布
+    owner_roles: [release_owner, development_lead, product_owner, qa_lead]
+    required_fields: [version, included_requirements, release_window, rollback_plan, monitor_plan]
+    template: artifacts/templates/release-plan.md
+  - key: retrospective
+    name: 迭代复盘
+    owner_roles: [process_owner, product_owner, development_lead, qa_lead]
+    template: artifacts/templates/iteration-retrospective.md
+
+release_policy:
+  configurable: true
+  current_strategy_key: TBD
+  strategies:
+    - key: wednesday
+      name: 周三发布日
+      status: needs_confirmation
+      source_page_id: '57510253'
+    - key: tuesday_thursday
+      name: 周二/周四发布窗口
+      status: needs_confirmation
+      source_page_id: '57511270'
+  hub_requirement: Do not hard-code release weekdays. Read the active strategy from configuration and show source/effective time.
+
+jira_rules:
+  issue_types:
+    REQ:
+      required_on_create:
+        [title, demand_type, module, proposer, follower, background, goal, expected_release_time]
+      required_before_development:
+        [scope_in, scope_out, acceptance_criteria, confluence_link, development_owner, qa_owner]
+      required_after_tech_schedule: [version, planned_test_date, planned_release_date]
+      required_before_close: [product_acceptance]
+    DEV:
+      required_on_create:
+        [
+          title,
+          parent_requirement,
+          owner,
+          estimated_days,
+          implementation_summary,
+          deliverables,
+          impact_scope
+        ]
+      split_when_days_gt: 3
+      required_before_test: [tech_design_link, api_or_change_docs]
+    TEST:
+      required_on_create: [title, related_requirement, owner, test_scope, test_method]
+      required_before_close: [risks, conclusion]
+    RELEASE:
+      required_on_create:
+        [version, release_time, included_requirements, rollback_plan, owner, on_call]
+    HOTFIX:
+      required_on_create: [phenomenon, impact, recognizers, approver, root_cause_type]
+      optional_fields: [linked_requirement]
+  same_day_status_update: true
+  stale_status_days: 2
+
+hub_views:
+  - key: demand_pool
+    name: 需求池
+    primary_users: [product_owner, development_lead]
+  - key: planning_board
+    name: 周排期工作台
+    primary_users: [product_owner, development_lead, qa_lead]
+  - key: leader_workbench
+    name: Leader 工作台
+    primary_users: [product_owner, development_lead, qa_lead, process_owner]
+  - key: insertion_board
+    name: 插入审批
+    primary_users: [decision_owner, product_owner, development_lead]
+  - key: release_board
+    name: 发布视图
+    primary_users: [release_owner, development_lead, product_owner, qa_lead]
+  - key: retrospective_dashboard
+    name: 复盘看板
+    primary_users: [process_owner, product_owner, development_lead, qa_lead]
+
+metrics:
+  - key: demand_pool_ready_rate
+    name: 需求池可排期率
+  - key: first_pass_rate_by_gate
+    name: Gate 一次通过率
+  - key: insertion_count
+    name: 插入需求数
+  - key: insertion_person_days
+    name: 插入消耗人天
+  - key: displaced_demand_count
+    name: 被挤出需求数
+  - key: delay_count
+    name: 延误次数
+  - key: delay_reason_distribution
+    name: 延误原因分布
+  - key: ai_revision_adoption_rate
+    name: AI 修订采纳率

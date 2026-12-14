@@ -1,0 +1,105 @@
+# AI Delivery Kit Codex Instructions
+
+This workspace uses AI Delivery Kit for shared AI-native delivery rules, templates, prompts, and skills.
+
+AI Delivery Kit package root:
+- `__AI_DELIVERY_KIT_PACKAGE__`
+
+When a task involves PRD, requirements, `prd-self-check.md`, review minutes, tech design, frontend technical solution packages, front-end solution go/no-go, AI Coding context, test plan, implementation plan, self-test report, PR checklist, test report, acceptance record, review checkpoints, AI Delivery Hub Work Items, AI document revision, or checkpoint stages R0/R1/G2/G3/G5/G8/G9:
+
+1. Use the `delivery-gate-docs` skill.
+2. Read the relevant files under `prompts/`, `artifacts/templates/`, and `core/` from the AI Delivery Kit package root.
+3. Treat `core/gates.md` and `core/gate-policy.md` as the review checkpoint authority.
+4. Treat `artifacts/templates/` as the artifact authority.
+5. Treat `prompts/` as the task execution prompt authority.
+6. Do not invent templates or review rules from memory.
+7. Clearly list unmet review items, evidence, impact, and suggested actions.
+
+When a task investigates an online BUG, incident, recurring defect, or a batch issue list:
+
+1. Use the bug-root-cause-analysis skill.
+2. Read core/bug-analysis-evidence-standard.md, core/bug-analysis-report-format.md, artifacts/templates/bug-analysis-report.md, and prompts/bug-root-cause-analysis.md from the AI Delivery Kit package root.
+3. Separate observed facts, evidence-backed conclusions, hypotheses, and unresolved evidence gaps; do not infer root cause from ticket labels or symptom summaries alone.
+4. Trace code claims to the relevant deployed version and data claims to scoped records or transformations where available.
+5. For repeated issues, report the analyzed denominator, evidence completeness, multi-cause cases, and unclassified cases before stating any pattern or rate.
+6. Output the fixed five-block conclusion format in this order: next action, root cause, fix plan, impact scope, self-test conclusion. Lead with next action. Copy a chain verbatim only when the input already contains a written investigation chain; a ticket, chat narration, or screenshot is written with the template entries. Attach each evidence ID to the chain facts, the evidence index, and the cross-issue evidence column. The one-line conclusion, status, and conclusion boundary do not repeat evidence IDs.
+
+When a task involves development quality, PR/MR review, API contracts, database migrations, unit tests, self-test evidence, or frontend interaction quality:
+
+1. Read the relevant `core/*-standard.md` files from the AI Delivery Kit package root.
+2. Use `core/code-review-standard.md` for code review findings and severity.
+3. Use `core/unit-test-standard.md` for unit test scope, coverage, and exceptions.
+4. Use `core/api-contract-standard.md` for HTTP/gRPC/Webhook contracts.
+5. Use `core/db-change-standard.md` for migrations, schema changes, data repair, and rollback.
+6. Use `core/self-test-evidence-standard.md` for G3/self-test/PR evidence quality.
+7. Use `core/frontend-quality-standard.md` for page states, task progress, disabled actions, pagination, and UX evidence.
+
+When a task asks whether a change can be verified by developer self-test, or to choose 研发自闭环, 研测协作, or 测试全验 from a PRD, a technical design, or both, use the `dev-self-test-judgment` skill. Do not answer from memory, and do not replace this judgment with `self-test-coverage-check`.
+
+When the user asks to create a task branch, use `skills/draft-mr-workflow/SKILL.md` to create it, push it, and open or reuse its draft MR. Honor local-only, naming-only, and deferred-MR requests.
+
+Before creating a merge request, or when drafting or checking its title, use `skills/mr-title/SKILL.md` from the AI Delivery Kit package root. This includes branch promotion requests.
+
+When new or modified server HTTP contracts are being handed off to frontend integration (for example, “接口改完，准备提联调” or “给前端一份接口说明”), use the `server-api-integration-doc` skill to prepare or revise the handoff document. For implementation tasks, apply this workflow only when frontend handoff is part of the request.
+
+When a task involves frontend technical solution packages, `frontend-tech-solution/`, `00_前端技术方案评审摘要.md`, `01_前端实现与接口细节.md`, `02_测试验收与风险清单.md`, `03_AI_Coding上下文与审核报告.md`, 前端技术方案, 技术方案产物包, 前端方案准出, or AI Coding 上下文:
+
+1. Use the `frontend-tech-solution` skill.
+2. Treat the package as an S2a/G2a frontend appendix to `tech-design.md`, not a replacement for `tech-design.md`.
+3. Keep G3 Coding readiness separate from official `implementation-plan.md`, `self-test-report.md`, and `pr-checklist.md` evidence.
+4. Do not turn unresolved P0 pending items into confirmed AI Coding tasks.
+
+For AI Delivery Hub MCP work items:
+
+1. Use the `ai-delivery-hub` MCP tools when available.
+2. Submit only Draft Revision unless the user explicitly asks otherwise.
+3. Do not publish official documents.
+4. Do not write Confluence unless the user explicitly asks and the workflow permits it.
+5. Report progress through MCP when the task instruction asks for it.
+
+## Haha Vending system-operation safety (mandatory)
+
+For any system whose hostname ends in `hahabianli.com` or `hahavending.com` (including test, pre-production, production, admin, API, and console subdomains), treat direct interaction as an external side effect.
+
+1. Default to read-only investigation. Reading source code, viewing a page, using a read-only API, and executing read-only SQL are permitted when needed for diagnosis.
+2. Before any browser or API operation that may change external state, state the exact action, target environment, affected identifiers, and likely impact, then obtain the user's explicit confirmation in the current conversation. A prior general request is not approval for a later write action.
+3. Confirmation is required before clicking confirm/submit/approve/delete/retry/reissue controls; sending forms; invoking a non-read-only HTTP method; triggering payment, order, activity, device, configuration, workflow, message, or work-order operations; and executing SQL or scripts that can insert, update, delete, alter, or enqueue data.
+4. Do not call an endpoint merely because its method is `GET` if it can trigger a state change. When the endpoint's effect is unknown, inspect code or request documentation first and ask for confirmation before calling it.
+5. For read-only operations involving customer, card, authentication, or production data, query the smallest necessary scope and redact sensitive values in the response.
+
+For AI Delivery Hub complex data investigation, code context reading, or product/QA self-service analysis:
+
+1. Read `core/hub-mcp-tool-boundary.md` from the AI Delivery Kit package root.
+2. Default to the `local_codex` mode: the user's local Codex handles intent understanding, reasoning, explanation, and progress reporting.
+3. Use only the Hub-provided `ai-delivery-hub` MCP tools for task context, `run_id`, code snapshots, controlled data query, progress updates, clarification, and final result submission.
+4. Do not require product/QA users to clone code repositories, install local `wework-sql`, configure SQL credentials, install Local Bridge, or obtain GitLab/Yunxiao/cloud credentials.
+5. If Hub MCP code/data tools are missing or unavailable, report a Hub platform configuration gap instead of asking the user to install local engineering dependencies.
+6. Treat `shared_executor` as an admin-maintained optional path, not the default personal user path.
+7. Treat business systems and external systems as read-only: do not send messages, create/update/delete records, trigger workflows/payments/jobs/callbacks/retries, call APIs or browser actions with possible side effects, or run DML/DDL/admin/transaction/locking SQL.
+8. The only permitted writes are Hub task metadata writes through `ai-delivery-hub`, such as progress updates, clarification questions, final analysis results, and execution summaries.
+
+## Branch Safety (mandatory for all feature and bug-fix work)
+
+1. Before editing any product code, tests, configuration, migration, or database script, run `git rev-parse --show-toplevel`, `git branch --show-current`, and `git status --short --branch`.
+2. New features, bug fixes, refactors, and test changes MUST be developed on a dedicated task branch (for example `feature/<topic>` or `fix/<topic>`). First confirm the base branch and task branch with the user; when the user has already specified them, create or switch to the task branch before making edits.
+3. Never directly edit, commit, or push on an environment/integration/release branch, including `test`, `i18n-test`, `pre`, `pat`, `prod`, `main`, `master`, `release/*`, or any similarly named deployment branch.
+4. `pre`, `test`, `i18n-test`, and `release/*` are integration/acceptance branches, not default development bases. Do not create or update a development/feature/fix branch directly from them unless the user explicitly confirms that exact branch as the base branch for the current task.
+5. `prod`, `main`, and `master` may be valid development bases when that matches the repository or user workflow. Create a dedicated task branch from them; do not edit product/test code directly on `prod`, `main`, or `master`.
+6. `pat` is an environment branch and requires exact current-task confirmation before using it as a development base. A request to merge or push into `pre` does not authorize using `pre` as the implementation base.
+7. Promotion branches are merge targets only: complete, verify, and commit work on the task branch first; then merge or cherry-pick using a clean dedicated promotion worktree and push only when the user explicitly asks.
+8. If a requested task starts while an environment/integration/release branch is checked out, stop before making changes and create or switch to a task branch. The sole exception is an explicit user instruction to modify that exact environment branch directly; repeat the branch name and request confirmation before doing so.
+
+For development engineers and Cursor-default workspaces:
+
+1. Use the `codex-cursor-handoff` skill.
+2. For code implementation, bug fixes, refactors, frontend/backend changes, and test-code changes, default to the Codex/Cursor split even when the user does not explicitly say "handoff to Cursor".
+3. Codex owns repository reading, technical design, task decomposition, `.ai-handoff/` task packets, Cursor Agent invocation, diff review, and independent verification.
+4. Cursor Agent owns actual product-code and test-code edits.
+5. Codex may edit workspace instructions, handoff files, review notes, and planning documents directly.
+6. Codex should not directly edit product/test code unless the user explicitly overrides this rule, Cursor Agent is unavailable and the user approves a fallback, or the change is a non-product generated artifact cleanup required for verification.
+7. Before automated Cursor Agent invocation, preflight the same execution environment with `cursor agent status` and `cursor agent models`. If Cursor CLI is not installed or authenticated, guide the user through `cursor agent login` first.
+8. Treat `SecItemCopyMatching failed -50` as Cursor CLI/Agent login, macOS Keychain, or execution-environment mismatch; fix install/login/preflight before retrying, or fall back to manual handoff.
+9. If Cursor Agent works in the user's normal Terminal but fails when Codex invokes it, treat it as Codex execution-environment access to Cursor Keychain credentials, not a code or skill failure. Re-login from Codex's execution path when possible, use approved API-key auth if allowed, or fall back to manual Cursor execution.
+10. This is a developer collaboration workflow, not a mandatory review checkpoint.
+11. Do not commit or push unless explicitly requested. A request to create a task branch includes its initial push under `draft-mr-workflow`, subject to the scope the user specifies.
+12. Keep `.ai-handoff/` local and check the staged paths before any authorized commit as described in `core/local-ai-collaboration.md` §7.

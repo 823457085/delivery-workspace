@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./config/tsconfig.node.json" },
+    { "path": "./config/tsconfig.web.json" }
+  ],
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/renderer/src/*"],
+      "@renderer/*": ["./src/renderer/src/*"]
+    }
+  }
+}

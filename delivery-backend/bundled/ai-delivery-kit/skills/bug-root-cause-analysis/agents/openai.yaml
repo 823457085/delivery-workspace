@@ -1,0 +1,4 @@
+interface:
+  display_name: '线上问题根因分析'
+  short_description: '基于代码、需求和数据证据分析线上问题并形成可验收改进方案'
+  default_prompt: 'Use $bug-root-cause-analysis to investigate these online issues and produce an evidence-backed RCA with actionable prevention measures. Output the fixed five-block conclusion format: next action, root cause, fix plan, impact scope, and self-test conclusion.'

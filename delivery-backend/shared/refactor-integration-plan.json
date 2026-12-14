@@ -1,0 +1,3744 @@
+{
+  "title": "重构接口联调计划",
+  "updatedAt": "2026-10-24",
+  "apiBaseUrl": "https://titan-api-dev.hahavending.com",
+  "contractUrl": "https://gitlab.hahabianli.com/public-project/titan-bff-openapi/-/blob/88850fea22186be1c41888abfb46a62cc0ed9791/titan-admin-bff/openapi.yaml",
+  "contractBranch": "dev",
+  "contractCommit": "88850fea22186be1c41888abfb46a62cc0ed9791",
+  "frontendCommit": "135295d1423026dbf5b833e7e1cd4bda61b3286e",
+  "workspace": "/Users/lzr/Desktop/工作/Apex重构/admin",
+  "verified": 0,
+  "environmentEvidence": "2026-10-23 至 2026-10-24 已进行指定账号真实接口复测；逐接口结果和证据保存在独立审核记录中，契约同步不自动确认联调通过。",
+  "stages": [
+    {
+      "id": "01",
+      "title": "认证与公共依赖",
+      "tags": ["认证管理", "公共依赖", "后台用户", "角色管理"],
+      "dependencies": ["环境配置"],
+      "files": [
+        "src/features/auth",
+        "src/shared/auth",
+        "src/shared/api",
+        "src/app/router/menu-api.ts",
+        "src/features/system-management/access-control"
+      ],
+      "work": "登录改为 POST /admin/v1/auth/login，读取 accessToken/expiresIn 后 GET /admin/v1/users/info 建立用户、权限、菜单及改密上下文。退出改 POST /admin/v1/auth/logout；刷新改 POST /admin/v1/auth/refresh。核验 httpOnly Cookie、credentials/CORS，公共头 X-Language/X-Timezone；枚举读取 key/value 并提交数字 key。",
+      "acceptance": "真实登录→用户信息→菜单→业务页面；并发 401 只刷新一次，登录/刷新失败不循环；退出、权限拒绝、菜单映射、后台用户/角色写后回读均通过。",
+      "status": "待联调",
+      "total": 21,
+      "draft": 2,
+      "implemented": 0,
+      "formal": 1,
+      "testCase": "TC-01",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/admin/v1/auth/change-password",
+          "summary": "当前用户修改密码",
+          "operationId": "changeAdminPassword",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/auth/login",
+          "summary": "账号密码登录",
+          "operationId": "loginAdminWithPassword",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/auth/logout",
+          "summary": "退出登录",
+          "operationId": "logoutAdmin",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/auth/refresh",
+          "summary": "刷新 accessToken",
+          "operationId": "refreshAdminAccessToken",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/common/enums",
+          "summary": "获取 admin 枚举",
+          "operationId": "getAdminCommonEnums",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/object-store/uploads/simple",
+          "summary": "申请 Cockpit 通用上传预签名",
+          "operationId": "createAdminV1ObjectStoreUploadSimple",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/menus/tree",
+          "summary": "后台菜单权限树",
+          "operationId": "getAdminSystemMenuTree",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/roles/create",
+          "summary": "后台角色创建",
+          "operationId": "createSystemRole",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/roles/delete",
+          "summary": "后台角色删除",
+          "operationId": "deleteSystemRole",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/roles/detail",
+          "summary": "后台角色详情",
+          "operationId": "getSystemRoleDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/roles/list",
+          "summary": "后台角色列表",
+          "operationId": "listSystemRoles",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/roles/options",
+          "summary": "后台角色选项",
+          "operationId": "listAdminSystemRoleOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/roles/update",
+          "summary": "后台角色更新",
+          "operationId": "updateSystemRole",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/users/create",
+          "summary": "后台用户创建",
+          "operationId": "createSystemUser",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/users/delete",
+          "summary": "后台用户删除",
+          "operationId": "deleteSystemUser",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/users/detail",
+          "summary": "后台用户详情",
+          "operationId": "getSystemUserDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/users/list",
+          "summary": "后台用户列表",
+          "operationId": "listSystemUsers",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/users/reset-password",
+          "summary": "后台用户重置密码",
+          "operationId": "resetSystemUserPassword",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/users/update",
+          "summary": "后台用户更新",
+          "operationId": "updateSystemUser",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/users/info",
+          "summary": "获取当前用户信息",
+          "operationId": "getAdminUserInfo",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/platform/languages",
+          "summary": "平台界面语言切换选项",
+          "operationId": "getAdminPlatformLanguages",
+          "contractStatus": "mock-implementation-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        }
+      ],
+      "unmarked": 17
+    },
+    {
+      "id": "02",
+      "title": "系统配置与错误码试点",
+      "tags": ["系统配置", "模版邮件配置", "错误码配置", "卡类型限制"],
+      "dependencies": ["01"],
+      "files": [
+        "src/features/system-config",
+        "src/features/system-management/error-code-config",
+        "src/features/error-display-rule"
+      ],
+      "work": "先联调 formal 的错误码 list/create/update/delete。追加预授权页固定 errorType=1，扣款页固定 errorType=2，按数字 key 提交。再对齐国家、格式、卡 BIN、费率和邮件模板；草案能力等待上游。",
+      "acceptance": "筛选、编辑回显、提交与刷新回读一致；两类错误码规则不串用，权限、重复配置及非法参数按契约处理。",
+      "status": "待联调",
+      "total": 47,
+      "draft": 13,
+      "implemented": 0,
+      "formal": 4,
+      "testCase": "TC-02",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/countries/timezones",
+          "summary": "国家客服配置时区候选",
+          "operationId": "getCountrySupportTimezones",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/countries/payment-channels",
+          "summary": "国家配置可用支付渠道及账号",
+          "operationId": "getCountryPaymentChannelOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/countries/create",
+          "summary": "新增国家配置",
+          "operationId": "createAdminV1SystemCountry",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/email/template-contents/update",
+          "summary": "更新账单邮件可编辑文案",
+          "operationId": "updateAdminV1EmailTemplateContent",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/email/templates",
+          "summary": "分页查询账单邮件语言内容",
+          "operationId": "listAdminV1EmailTemplates",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/email/templates/categories",
+          "summary": "查询账单邮件分类",
+          "operationId": "listAdminV1EmailTemplateCategories",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/email/templates/locales",
+          "summary": "查询账单邮件实际语言选项",
+          "operationId": "listAdminV1EmailTemplateLocales",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/email/templates/detail",
+          "summary": "查询单条账单邮件语言内容",
+          "operationId": "getAdminV1EmailTemplateDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/address-formats",
+          "summary": "分页查询地址格式配置",
+          "operationId": "listAdminV1SystemAddressFormats",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/areas/create",
+          "summary": "创建子区域",
+          "operationId": "createAdminV1SystemAreas",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/areas/tree",
+          "summary": "查询区域树",
+          "operationId": "getAdminV1SystemAreaTree",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/card-bins",
+          "summary": "分页查询卡 BIN",
+          "operationId": "listAdminV1SystemCardBins",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/card-bins/detail",
+          "summary": "查询卡 BIN 详情",
+          "operationId": "getAdminV1SystemCardBinDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-bins/create",
+          "summary": "创建卡 BIN",
+          "operationId": "createAdminV1SystemCardBin",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-bins/disable",
+          "summary": "禁用卡 BIN",
+          "operationId": "disableAdminV1SystemCardBin",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-bins/enable",
+          "summary": "启用卡 BIN",
+          "operationId": "enableAdminV1SystemCardBin",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-bins/update",
+          "summary": "更新卡 BIN",
+          "operationId": "updateAdminV1SystemCardBin",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-type-restrictions/create",
+          "summary": "创建卡类型限制规则",
+          "operationId": "createSystemCardTypeRestriction",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-type-restrictions/disable",
+          "summary": "禁用卡类型限制规则",
+          "operationId": "disableSystemCardTypeRestriction",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/card-type-restrictions/enable",
+          "summary": "启用卡类型限制规则",
+          "operationId": "enableSystemCardTypeRestriction",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/card-type-restrictions/list",
+          "summary": "卡类型限制规则列表",
+          "operationId": "listSystemCardTypeRestrictions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。",
+            "补齐 ruleNo、disabledAt、createdByName，分别映射已有 rule_no、disabled_time、create_name；本次列表扩展不新增编号生成算法，不改变创建及启停接口的既有写入行为，相关 RPC 映射由 BFF 在接入时核实。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/countries",
+          "summary": "分页查询国家配置",
+          "operationId": "listAdminV1SystemCountries",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/countries/detail",
+          "summary": "查询国家配置详情",
+          "operationId": "getAdminV1SystemCountryDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/countries/options",
+          "summary": "查询国家选项",
+          "operationId": "listAdminV1SystemCountryOptions",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/countries/groups",
+          "summary": "查询区域国家分组",
+          "operationId": "listAdminV1SystemCountryGroups",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/deployment-regions/options",
+          "summary": "查询部署区域选项",
+          "operationId": "listAdminV1SystemDeploymentRegionOptions",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/countries/update",
+          "summary": "更新国家配置",
+          "operationId": "updateAdminV1SystemCountry",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/country-fee-rules",
+          "summary": "分页查询国家费率规则",
+          "operationId": "listAdminV1SystemCountryFeeRules",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/country-fee-rules/create",
+          "summary": "创建国家费率规则",
+          "operationId": "createAdminV1SystemCountryFeeRule",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/country-fee-rules/detail",
+          "summary": "查询国家费率规则详情",
+          "operationId": "getAdminV1SystemCountryFeeRuleDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/country-fee-rules/update",
+          "summary": "更新国家费率规则",
+          "operationId": "updateAdminV1SystemCountryFeeRule",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/currency-formats",
+          "summary": "分页查询货币格式配置",
+          "operationId": "listAdminV1SystemCurrencyFormats",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/error-codes/create",
+          "summary": "新增错误码",
+          "operationId": "postSystemErrorCodesCreate",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/error-codes/delete",
+          "summary": "删除错误码",
+          "operationId": "postSystemErrorCodesDelete",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/error-codes/detail",
+          "summary": "错误码配置详情",
+          "operationId": "getSystemErrorCodeDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/error-codes/list",
+          "summary": "错误码列表",
+          "operationId": "getSystemErrorCodesList",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/error-codes/update",
+          "summary": "编辑错误码",
+          "operationId": "postSystemErrorCodesUpdate",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/error-display-rules/create",
+          "summary": "创建 POS 错误展示规则",
+          "operationId": "createSystemErrorDisplayRule",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/error-display-rules/delete",
+          "summary": "删除 POS 错误展示规则",
+          "operationId": "deleteSystemErrorDisplayRule",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/error-display-rules/list",
+          "summary": "POS 错误展示规则列表",
+          "operationId": "listSystemErrorDisplayRules",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/error-display-rules/update",
+          "summary": "更新 POS 错误展示规则",
+          "operationId": "updateSystemErrorDisplayRule",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/settings/detail",
+          "summary": "查询系统全局设置详情",
+          "operationId": "getAdminV1SystemSettingsDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/settings/update",
+          "summary": "更新系统全局设置",
+          "operationId": "updateAdminV1SystemSettings",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/time-formats",
+          "summary": "分页查询时间格式配置",
+          "operationId": "listAdminV1SystemTimeFormats",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/translations/import-template",
+          "summary": "下载多语言批量导入模板",
+          "operationId": "downloadAdminTranslationImportTemplate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐模板下载 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/regions/options",
+          "summary": "查询国家配置区域选项",
+          "operationId": "listAdminV1SystemRegionOptions",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/languages/options",
+          "summary": "国家默认语言选项",
+          "operationId": "getAdminSystemLanguageOptions",
+          "contractStatus": "bff-config-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        }
+      ],
+      "unmarked": 29
+    },
+    {
+      "id": "03",
+      "title": "商家资料、进件与扩展能力",
+      "tags": [
+        "商家管理",
+        "商家进件",
+        "商户管理",
+        "商家功能配置",
+        "商家 API 凭证",
+        "商家分期计划",
+        "商家质保服务",
+        "商家收费规则"
+      ],
+      "dependencies": ["01", "02"],
+      "files": [
+        "src/features/merchant",
+        "src/features/installment",
+        "src/features/warranty",
+        "src/features/pricing",
+        "src/shared/legacy/merchant"
+      ],
+      "work": "按主资料→商户用户→进件审核→功能配置/凭证→分期/质保/收费规则迁移。核对聚合详情、init-data、ID、商家编号、枚举及 actions。逐项登记 shared/legacy/merchant 的替代关系。",
+      "acceptance": "商家列表、详情、审核及修改回读一致；跨商家访问拒绝；相关详情、列表和统计通过 Vue Query Invalidation 刷新。",
+      "status": "待联调",
+      "total": 51,
+      "draft": 36,
+      "implemented": 6,
+      "formal": 0,
+      "testCase": "TC-03",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/api-credential/enable",
+          "summary": "开启 API 并生成凭证",
+          "operationId": "postMerchantsApiCredentialEnable",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/detail",
+          "summary": "商户详情",
+          "operationId": "getAdminMerchantDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/devices/export",
+          "summary": "导出商家设备列表",
+          "operationId": "exportAdminMerchantDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/email-suppression/detail",
+          "summary": "查询商家登录邮箱抑制状态",
+          "operationId": "getAdminMerchantEmailSuppression",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/email-suppression/remove",
+          "summary": "解除商家登录邮箱抑制",
+          "operationId": "removeAdminMerchantEmailSuppression",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/function-config/activity-limit-devices/list",
+          "summary": "活动限制生效设备列表",
+          "operationId": "getMerchantsFunctionConfigActivityLimitDevicesList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/batch-update-switches",
+          "summary": "批量更新商家功能开关",
+          "operationId": "batchUpdateAdminMerchantFunctionSwitches",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/function-config/detail",
+          "summary": "功能配置详情",
+          "operationId": "getMerchantsFunctionConfigDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-activity-limit",
+          "summary": "更新活动并发限制",
+          "operationId": "postMerchantsFunctionConfigUpdateActivityLimit",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-auto-withdrawal",
+          "summary": "更新自动提现配置",
+          "operationId": "postMerchantsFunctionConfigUpdateAutoWithdrawal",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-independent-account-mode",
+          "summary": "更新独立账户模式",
+          "operationId": "postMerchantsFunctionConfigUpdateIndependentAccountMode",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-platform-account-mode",
+          "summary": "更新平台账户模式",
+          "operationId": "postMerchantsFunctionConfigUpdatePlatformAccountMode",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-pos-sales-mode",
+          "summary": "更新 POS 消费模式",
+          "operationId": "postMerchantsFunctionConfigUpdatePosSalesMode",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-switch",
+          "summary": "更新通用功能开关",
+          "operationId": "postMerchantsFunctionConfigUpdateSwitch",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/function-config/update-withdrawal-limits",
+          "summary": "更新提现限制",
+          "operationId": "postMerchantsFunctionConfigUpdateWithdrawalLimits",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/installment-contracts/check-devices",
+          "summary": "校验待登记合同柜子",
+          "operationId": "postMerchantsInstallmentContractsCheckDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/installment-contracts/create",
+          "summary": "创建分期合同",
+          "operationId": "postMerchantsInstallmentContractsCreate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/installment-contracts/detail",
+          "summary": "分期合同详情",
+          "operationId": "getMerchantsInstallmentContractsDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/installment-contracts/devices/list",
+          "summary": "合同柜子登记列表",
+          "operationId": "getMerchantsInstallmentContractsDevicesList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/installment-contracts/list",
+          "summary": "分期合同列表",
+          "operationId": "getMerchantsInstallmentContractsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/installment-contracts/purchase-items/options",
+          "summary": "采购项目选项",
+          "operationId": "getMerchantsInstallmentContractsPurchaseItemsOptions",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/installment-contracts/save-devices",
+          "summary": "保存合同柜子登记",
+          "operationId": "postMerchantsInstallmentContractsSaveDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/installment-contracts/terminate",
+          "summary": "终止分期合同",
+          "operationId": "postMerchantsInstallmentContractsTerminate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/installment-contracts/update",
+          "summary": "更新分期合同",
+          "operationId": "postMerchantsInstallmentContractsUpdate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "区域 BFF 发版部署后，完成 Global/APISIX 到已部署 Regional 的完整 HTTP 链路与鉴权验收。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/list",
+          "summary": "商户列表查询",
+          "operationId": "listAdminMerchants",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": [
+            "customerVolume、customerBreakthroughStage 独立筛选及列表值已在 Regional 接入；突破阶段最终展示标签使用 TL7000412..TL7000417 按 X-Language 翻译，缺语料回退英文；目标端语料发布及 dev 运行验收待完成。筛选仍映射稳定数字 key，不能忽略条件返回全量数据。",
+            "merchantStatus 接受公共枚举 key 1/2；deviceInstallmentStatus 接受 -1/0/1，保留有效零值，省略或各自不限值表示不限。",
+            "经销商和销售资源选项按当前登录权限及区域读取完整可选集合，独立于当前分页及筛选结果；两组必须包含 0（不限）、-1（未设置），无真实资源或无匹配商家也至少返回两个语义项；资源 ID 和最终 label 来自真实资源，不得用固定空数组占位。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/onboarding-applications/approve",
+          "summary": "入驻审核通过",
+          "operationId": "approveAdminMerchantOnboardingApplication",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/onboarding-applications/detail",
+          "summary": "入驻申请详情",
+          "operationId": "getAdminMerchantOnboardingApplicationDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/onboarding-applications/list",
+          "summary": "入驻申请列表",
+          "operationId": "listAdminMerchantOnboardingApplications",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/onboarding-applications/reject",
+          "summary": "入驻审核驳回",
+          "operationId": "rejectAdminMerchantOnboardingApplication",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/reset-password",
+          "summary": "重置商户登录密码",
+          "operationId": "resetAdminMerchantPassword",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/smtp-email-config/detail",
+          "summary": "查询商家 SMTP 配置",
+          "operationId": "getAdminMerchantSmtpEmailConfig",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/smtp-email-config/save-test",
+          "summary": "保存 SMTP 配置并发送测试邮件",
+          "operationId": "saveAndTestAdminMerchantSmtpEmailConfig",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/smtp-email-config/test",
+          "summary": "测试已保存的 SMTP 配置",
+          "operationId": "testAdminMerchantSmtpEmailConfig",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/support-options/create",
+          "summary": "新增商户列表所属经销商选项",
+          "operationId": "createAdminMerchantSupportOption",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/support/update",
+          "summary": "更新商户列表所属经销商",
+          "operationId": "updateAdminMerchantSupport",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/update",
+          "summary": "更新商户",
+          "operationId": "updateAdminMerchant",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/users/list",
+          "summary": "商户用户列表",
+          "operationId": "listAdminMerchantUsers",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/warranties/create",
+          "summary": "创建质保服务",
+          "operationId": "postMerchantsWarrantiesCreate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/warranties/detail",
+          "summary": "质保服务详情",
+          "operationId": "getMerchantsWarrantiesDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/warranties/cabinet-options",
+          "summary": "可选质保设备",
+          "operationId": "getMerchantsWarrantiesCabinetOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/warranties/list",
+          "summary": "质保服务列表",
+          "operationId": "getMerchantsWarrantiesList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/pricing/charge-rules/assign-devices",
+          "summary": "分配收费规则设备",
+          "operationId": "assignAdminChargeRuleDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端实现 UpdateRuleDevices BFF adapter，并从登录上下文注入 OperatorContext。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/pricing/charge-rules/batch/execute",
+          "summary": "执行批量收费规则导入",
+          "operationId": "executeAdminPricingChargeRuleBatch",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/pricing/charge-rules/batch/validate",
+          "summary": "校验批量收费规则文件",
+          "operationId": "validateAdminPricingChargeRuleBatch",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/pricing/charge-rules/candidate-devices",
+          "summary": "查询收费规则候选设备",
+          "operationId": "listAdminChargeRuleCandidateDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端实现 ChargeRuleService.ListRuleDevices 的 BFF adapter，并按 X-Language 处理展示文案。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/pricing/charge-rules/create",
+          "summary": "创建收费规则",
+          "operationId": "postPricingChargeRulesCreate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "BFF 将 feeRules 映射为 CreateMerchantRule.items；月度固定周期项使用 billCycle=1、collectionType=2，但页面没有 billDay，后端需确认稳定默认出账日。",
+            "Finance/Titan 根据 merchantNo 使用商家固定币种解释 fee，并在 CreateMerchantRuleResponse.currencyCode 返回；前端不得提交或写死币种。",
+            "页面逾期语义对应 OVERDUE_CALC_MODE_OUTSTANDING_AMOUNT=2，但旧接口固定 calc_mode=1，后端需确认兼容方式；BFF 对外不暴露 calcMode 或 gracePeriodDays。",
+            "isDefault=true 时 BFF 在创建成功后调用 SetDefaultRule；后端需确认第二步失败时的错误返回和一致性处理。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/pricing/charge-rules/delete",
+          "summary": "删除收费规则",
+          "operationId": "deleteAdminChargeRule",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端实现 CancelMerchantRule BFF adapter、注入 OperatorContext，并确认页面未传 cancelReason 时使用的标准审计原因。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/pricing/charge-rules/detail",
+          "summary": "收费规则详情",
+          "operationId": "getPricingChargeRulesDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端实现 ChargeRuleService.GetMerchantRuleDetail 的 BFF adapter，并按 X-Timezone、X-Language 处理时间和展示文案。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/pricing/charge-rules/effective-devices",
+          "summary": "已生效设备列表",
+          "operationId": "getPricingChargeRulesEffectiveDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "BFF 按 Demo 语义通过 merchantNo + ruleNo 查询生效设备；如转调 Finance ListRuleDevices，需先解析内部规则主键并确保 selected_only=true 与页面“已生效设备”口径一致。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/pricing/charge-rules/list",
+          "summary": "收费规则列表",
+          "operationId": "getPricingChargeRulesList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端实现 ChargeRuleService.ListMerchantRules 的 BFF adapter，并按 X-Timezone、X-Language 处理时间和展示文案。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/warranties/cabinets/list",
+          "summary": "延保单关联柜子列表",
+          "operationId": "getMerchantsWarrantiesCabinetsList",
+          "contractStatus": "proto-aligned",
+          "status": "待联调",
+          "upstreamRequired": []
+        }
+      ],
+      "unmarked": 8
+    },
+    {
+      "id": "04",
+      "title": "设备监控与设备账户",
+      "tags": ["设备监控", "设备商户号管理"],
+      "dependencies": ["01", "02", "03"],
+      "files": ["src/features/device"],
+      "work": "先列表、详情、信号/温度/离线/异常日志，再语言、冻结、费率、换绑及设备账户。控制动作使用指定测试设备，记录请求、设备反馈、状态查询和审计。",
+      "acceptance": "设备 ID、分页、空日志、在线/离线与轮询退出正确；控制动作有设备反馈及刷新回读，HTTP 200 不独立算成功。",
+      "status": "待联调",
+      "total": 29,
+      "draft": 18,
+      "implemented": 0,
+      "formal": 0,
+      "testCase": "TC-04",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/detail",
+          "summary": "设备详情查询",
+          "operationId": "getAdminDeviceDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/export",
+          "summary": "导出设备监控列表",
+          "operationId": "exportAdminDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/fee-rules/detail",
+          "summary": "设备扣费规则详情",
+          "operationId": "getAdminDeviceFeeRuleDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/fee-rules/logs/list",
+          "summary": "设备扣费规则变更记录",
+          "operationId": "listAdminDeviceFeeRuleLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/fee-rules/testing-charge/update",
+          "summary": "更新测试机收费状态",
+          "operationId": "updateAdminDeviceTestingCharge",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/hardware-change-logs/list",
+          "summary": "设备硬件变更记录",
+          "operationId": "listAdminDeviceHardwareChangeLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/list",
+          "summary": "设备监控列表查询",
+          "operationId": "listAdminDevices",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/merchant-accounts/list",
+          "summary": "设备商户号列表",
+          "operationId": "getDevicesMerchantAccountsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/merchant-accounts/submission",
+          "summary": "提交 Nayax 设备运营信息登记",
+          "operationId": "submitAdminDeviceMerchantAccounts",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/merchant-accounts/submission-check",
+          "summary": "进件前校验",
+          "operationId": "postDevicesMerchantAccountsSubmissionCheck",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/merchant-accounts/supplement-submission",
+          "summary": "补充进件信息",
+          "operationId": "postDevicesMerchantAccountsSupplementSubmission",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/monitoring/offline-logs",
+          "summary": "设备离线日志",
+          "operationId": "listAdminDeviceOfflineLogs",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/monitoring/signal-logs",
+          "summary": "设备信号日志",
+          "operationId": "listAdminDeviceSignalLogs",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/monitoring/summary",
+          "summary": "设备监控汇总",
+          "operationId": "getAdminDeviceMonitoringSummary",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/monitoring/temperature",
+          "summary": "设备当前温度",
+          "operationId": "getAdminDeviceTemperature",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/online-status",
+          "summary": "查询设备在线状态",
+          "operationId": "getAdminDeviceOnlineStatus",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/online-status/batch-query",
+          "summary": "批量查询设备在线状态",
+          "operationId": "batchGetAdminDeviceOnlineStatuses",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/operation-exceptions/list",
+          "summary": "设备操作异常记录",
+          "operationId": "listAdminDeviceOperationExceptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/pre-authorization/change-logs/list",
+          "summary": "设备预授权变更记录",
+          "operationId": "listAdminDevicePreAuthorizationChangeLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/remote-open-door/start",
+          "summary": "发起远程开门",
+          "operationId": "startAdminDeviceRemoteOpenDoor",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/remote-open-door/state",
+          "summary": "远程开门状态",
+          "operationId": "getAdminDeviceRemoteOpenDoorState",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/return",
+          "summary": "设备退机",
+          "operationId": "returnAdminDevice",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端确认首次申请 applyNo 为空与 proto min_len=1 的冲突处理，并实现风险确认字段 reconfirmReturnStatus。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/support-options/create",
+          "summary": "新增设备销售类型选项",
+          "operationId": "createAdminDeviceSupportOption",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/support/update",
+          "summary": "更新设备销售类型",
+          "operationId": "updateAdminDeviceSupport",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/temperature-control-mode/update",
+          "summary": "更新设备温控模式",
+          "operationId": "updateAdminDeviceTemperatureControlMode",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/update",
+          "summary": "设备更新动作",
+          "operationId": "updateAdminDevice",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/ups/cut",
+          "summary": "切断设备 UPS",
+          "operationId": "cutAdminDeviceUps",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/devices/versions/detail",
+          "summary": "设备版本详情",
+          "operationId": "getAdminDeviceVersionDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/devices/versions/upgrade",
+          "summary": "升级设备版本",
+          "operationId": "upgradeAdminDeviceVersion",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        }
+      ],
+      "unmarked": 11
+    },
+    {
+      "id": "05",
+      "title": "订单与活动",
+      "tags": ["订单管理", "活动管理"],
+      "dependencies": ["01", "03", "04"],
+      "files": ["src/features/order", "src/features/activity"],
+      "work": "对齐订单/活动列表、详情、日志、快照和导出。账户类型修改、重推扣款及 Adyen 重试单独验证权限、状态和幂等。导出按当前契约 downloadUrl 处理，不另造异步任务协议。",
+      "acceptance": "相同编号的列表、详情、日志一致，筛选与导出范围一致；扣款仅在明确测试数据及隔离支付环境验证，重复请求不产生重复结果。",
+      "status": "待联调",
+      "total": 13,
+      "draft": 6,
+      "implemented": 0,
+      "formal": 1,
+      "testCase": "TC-05",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/activity-trades/activities/detail",
+          "summary": "活动详情查询",
+          "operationId": "getAdminActivityTradeActivityDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/activity-trades/activities/export",
+          "summary": "申请导出活动列表",
+          "operationId": "exportAdminActivities",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/activity-trades/activities/list",
+          "summary": "活动列表查询",
+          "operationId": "listAdminActivityTradeActivities",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/activity-trades/activities/pre-authorization/snapshot",
+          "summary": "活动预授权快照",
+          "operationId": "getAdminActivityPreAuthorizationSnapshot",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/activity-trades/activities/product-price-change-logs/list",
+          "summary": "活动商品价格变更记录",
+          "operationId": "listAdminActivityProductPriceChangeLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/activity-trades/activities/snapshot",
+          "summary": "活动模板快照",
+          "operationId": "getAdminActivitySnapshot",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/activity-trades/activities/template-change-logs/list",
+          "summary": "活动模板变更记录",
+          "operationId": "listAdminActivityTemplateChangeLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/orders/adyen-retry-deduction",
+          "summary": "重试 Adyen 订单扣款",
+          "operationId": "retryAdminOrderAdyenDeduction",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/orders/change-account-type",
+          "summary": "修改订单账户类型",
+          "operationId": "changeAdminOrderAccountType",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/orders/detail",
+          "summary": "订单详情查询",
+          "operationId": "getAdminOrderDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/orders/export",
+          "summary": "导出订单列表",
+          "operationId": "exportAdminOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/orders/list",
+          "summary": "订单列表查询",
+          "operationId": "listAdminOrders",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/orders/push-deduction",
+          "summary": "订单重推扣款",
+          "operationId": "pushAdminOrderDeduction",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        }
+      ],
+      "unmarked": 6
+    },
+    {
+      "id": "06",
+      "title": "商品、消费用户与会员营销",
+      "tags": ["商品管理", "商品互斥", "消费用户", "点位管理", "会员组管理"],
+      "dependencies": ["01", "03"],
+      "files": [
+        "src/features/product",
+        "src/features/consumer-user",
+        "src/features/user",
+        "src/features/member-marketing",
+        "src/shared/legacy/merchant"
+      ],
+      "work": "商品和互斥组候选/创建/编辑/删除先闭环，再消费用户标签/解绑/异常标记、点位/会员组及成员查询。",
+      "acceptance": "互斥关系和编辑回显一致，写后刷新无旧值；用户、点位、会员组关联正确，空态/越权/标签提交符合契约。",
+      "status": "待联调",
+      "total": 21,
+      "draft": 4,
+      "implemented": 5,
+      "formal": 0,
+      "testCase": "TC-06",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/consumer-users/detail",
+          "summary": "消费用户详情",
+          "operationId": "getConsumerUsersDetail",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/consumer-users/labels",
+          "summary": "消费用户标签列表",
+          "operationId": "getConsumerUserLabels",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/consumer-users/list",
+          "summary": "消费用户列表",
+          "operationId": "getConsumerUsersList",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/consumer-users/set-labels",
+          "summary": "设置用户标签",
+          "operationId": "postConsumerUsersSetLabels",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/consumer-users/unbind-email",
+          "summary": "解绑消费用户邮箱",
+          "operationId": "postConsumerUsersUnbindEmail",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/consumer-users/update-abnormal",
+          "summary": "调整消费用户异常标记",
+          "operationId": "postConsumerUsersUpdateAbnormal",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/member-marketing/locations/detail",
+          "summary": "点位详情及关联会员组",
+          "operationId": "getMemberMarketingLocationsDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/member-marketing/locations/devices/list",
+          "summary": "点位关联设备列表",
+          "operationId": "getMemberMarketingLocationsDevicesList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/member-marketing/locations/list",
+          "summary": "商家点位列表",
+          "operationId": "getMemberMarketingLocationsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/member-marketing/member-groups/detail",
+          "summary": "会员组详情",
+          "operationId": "getMemberMarketingMemberGroupsDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/member-marketing/member-groups/list",
+          "summary": "商家会员组列表",
+          "operationId": "getMemberMarketingMemberGroupsList",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/member-marketing/member-groups/members/list",
+          "summary": "会员组成员列表",
+          "operationId": "getMemberMarketingMemberGroupsMembersList",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/product-mutex-groups/candidate-products",
+          "summary": "商品互斥组候选商品搜索",
+          "operationId": "listAdminProductMutexCandidateProducts",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/product-mutex-groups/create",
+          "summary": "创建商品互斥组",
+          "operationId": "createAdminProductMutexGroup",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/product-mutex-groups/delete",
+          "summary": "删除商品互斥组",
+          "operationId": "deleteAdminProductMutexGroup",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/product-mutex-groups/detail",
+          "summary": "商品互斥组详情",
+          "operationId": "getAdminProductMutexGroupDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/product-mutex-groups/list",
+          "summary": "商品互斥组列表查询",
+          "operationId": "listAdminProductMutexGroups",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/product-mutex-groups/update",
+          "summary": "更新商品互斥组",
+          "operationId": "updateAdminProductMutexGroup",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/products/detail",
+          "summary": "商品详情",
+          "operationId": "getAdminProductDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/products/list",
+          "summary": "商品列表查询",
+          "operationId": "listAdminProducts",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/products/update",
+          "summary": "更新商品",
+          "operationId": "updateAdminProduct",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        }
+      ],
+      "unmarked": 12
+    },
+    {
+      "id": "07",
+      "title": "平台账户优先联调",
+      "tags": ["商家平台账户"],
+      "dependencies": ["01", "03"],
+      "files": ["src/features/accounting", "src/features/merchant", "src/shared/legacy/merchant"],
+      "work": "先核实 5 项已实现待联调接口的 Proto 发布、依赖固定和 US dev 部署。流水固定 UP；两组起止时间成对 RFC3339、左闭右开且不超过 366×24 小时，组合取交集，余额不随筛选改变。提现重试复用 X-Request-Id 与参数，金额按 minorUnit 校验，operatorId 不由前端提交，payoutBindingPending=true 仍算成功。",
+      "acceptance": "流水、筛选项、账户变更和申请账户信息具备真实环境证据；PENDING 加完整支付区间返回成功空页；冻结/验证、金额精度、超时恢复、重复提交及 withdrawalNo 回读通过。",
+      "status": "待联调",
+      "total": 6,
+      "draft": 1,
+      "implemented": 5,
+      "formal": 0,
+      "testCase": "TC-07",
+      "operations": [
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/platform-account/transactions/export",
+          "summary": "导出商家平台账户流水",
+          "operationId": "exportAdminMerchantPlatformTransactions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/platform-account/transactions/list",
+          "summary": "平台账户流水",
+          "operationId": "getMerchantsPlatformAccountTransactionsList",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/platform-account/transactions/options",
+          "summary": "平台流水联动筛选项",
+          "operationId": "getMerchantsPlatformAccountTransactionsOptions",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/platform-account/withdrawal-account-change-logs/list",
+          "summary": "提现账户变更记录",
+          "operationId": "listAdminMerchantWithdrawalAccountChangeLogs",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/merchants/platform-account/withdrawals/apply",
+          "summary": "提交提现申请",
+          "operationId": "postMerchantsPlatformAccountWithdrawalsApply",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/merchants/platform-account/withdrawals/apply-options",
+          "summary": "提现申请账户信息",
+          "operationId": "getMerchantsPlatformAccountWithdrawalsApplyOptions",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        }
+      ],
+      "unmarked": 0
+    },
+    {
+      "id": "08",
+      "title": "账单、收付款与财务统计",
+      "tags": ["付款单", "账单", "收款单", "提现", "利润统计", "收款/服务费统计", "商家余额统计"],
+      "dependencies": ["01", "03", "05", "07"],
+      "files": ["src/features/finance", "src/features/billing"],
+      "work": "先列表/详情/统计，再导入导出、付款完成、退款与提现撤销。逐接口核对金额单位、状态、账单月份、余额和筛选口径。",
+      "acceptance": "金额精度不丢失；小计/总计/导出与列表可对账；导入异常及部分成功按契约呈现；资金动作有测试数据、幂等和账务回读证据。",
+      "status": "待联调",
+      "total": 58,
+      "draft": 32,
+      "implemented": 11,
+      "formal": 2,
+      "testCase": "TC-08",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/account-balance",
+          "summary": "商户账单可用账户余额",
+          "operationId": "getAdminFinanceBillAccountBalance",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "底层采用 Ark AccountLedgerService.BatchGetAccountBalances（实现中）；Titan 批量筛选 provider_type=UP 非关闭账户并富化 currencyCode。",
+            "返回 balance、availableBalance=max(balance,0) 及 accountStatus（1=Normal，2=Frozen）；不得用所有 provider total_balance 合计或冻结扣款授权做业务判断。",
+            "Frozen 账户不得将 balance 或 availableBalance 置 0；无账户不隐式创建。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/algorithm-fees/export",
+          "summary": "导出算法服务费明细",
+          "operationId": "exportAdminBillAlgorithmFees",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/algorithm-fees/list",
+          "summary": "算法服务费明细",
+          "operationId": "listAdminFinanceBillAlgorithmFees",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/discount/items",
+          "summary": "批量查询设备账单可优惠项",
+          "operationId": "listAdminFinanceBillDiscountItems",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/discount/batch",
+          "summary": "提交账单优惠（单笔/批量共用）",
+          "operationId": "batchApplyAdminFinanceBillDiscount",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/confirm",
+          "summary": "确认服务费主账单",
+          "operationId": "confirmAdminFinanceBill",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/detail",
+          "summary": "账单详情",
+          "operationId": "getAdminFinanceBillDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "使用 BillingService.ListBillQueryRows（view=BILL）按 merchant_no、bill_statuses、only_confirmed 分页返回账单行及下钻主键。",
+            "补齐单商家 summary（含 billAmount/lateFeeAmount/receivableAmount/writtenOffRate 及占比）、确认状态与 bill_id 映射。",
+            "orderCount 按 occurrence.id 去重计数算法计费发生记录；无记录返回 \"0\"。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/devices/batch-settle",
+          "summary": "批量结算设备账单",
+          "operationId": "batchSettleAdminFinanceBillDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/devices/detail",
+          "summary": "设备月账单详情",
+          "operationId": "getAdminFinanceBillDeviceDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/devices/export",
+          "summary": "导出设备月账单",
+          "operationId": "exportAdminBillDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/devices/list",
+          "summary": "设备月账单列表",
+          "operationId": "listAdminFinanceBillDevices",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/payments/list",
+          "summary": "商家账单收款记录",
+          "operationId": "listAdminFinanceBillPayments",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/devices/payments/list",
+          "summary": "设备账单收款分摊明细",
+          "operationId": "listAdminFinanceBillDevicePayments",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/devices/receivables/list",
+          "summary": "设备账单应收明细",
+          "operationId": "listAdminFinanceBillDeviceReceivables",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/devices/remark/update",
+          "summary": "更新设备账单备注",
+          "operationId": "updateAdminFinanceBillDeviceRemark",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/export",
+          "summary": "导出账单列表",
+          "operationId": "exportAdminBills",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/list",
+          "summary": "账单列表",
+          "operationId": "listAdminFinanceBills",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "使用 BillingService.ListBillQueryRows（view=MERCHANT）返回商家聚合行、分组 total 及按币种 summaries。",
+            "补齐 merchantName 搜索、orderBy 白名单排序、onlyConfirmed、currencyCode 筛选与 summaries 全量聚合（不受分页影响）。",
+            "orderCount 按 occurrence.id 去重计数算法计费发生记录；无记录返回 \"0\"。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/bill-detail",
+          "summary": "单张主账单详情",
+          "operationId": "getAdminFinanceSingleBillDetail",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/bill-detail/export",
+          "summary": "导出单张主账单",
+          "operationId": "exportAdminBillDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/operation-logs/export",
+          "summary": "导出账单操作记录",
+          "operationId": "exportAdminBillOperationLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/operation-logs/list",
+          "summary": "账单操作日志",
+          "operationId": "listAdminFinanceBillOperationLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/overdue-fees/list",
+          "summary": "账单按日逾期费明细",
+          "operationId": "listAdminFinanceBillOverdueFees",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/overdue/list",
+          "summary": "账单逾期明细",
+          "operationId": "listAdminFinanceBillOverdueItems",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "使用 ListBillQueryRows 或等价 RPC 返回单 bill 逾期待收行；overdueAmount≠lateFeeAmount。",
+            "筛选与 /statistics 对齐，不得丢失原列表范围。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/payments/create",
+          "summary": "创建并确认账单收款",
+          "operationId": "createAdminFinanceBillPayment",
+          "contractStatus": "implemented",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/bills/statistics",
+          "summary": "账单统计",
+          "operationId": "getAdminFinanceBillStatistics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "使用 BillingService.ListBillQueryRows（view=CYCLE 或 MERCHANT）支持 by_cycle/by_merchant 分组、onlyConfirmed、currencyCode 及按币种 summaries。",
+            "by_cycle 与 by_merchant 使用不同 list 元素 schema；by_cycle balanceAmount 返回 null。",
+            "UP 真实余额批量补齐仅限 by_merchant 的 balanceAmount；底层采用 Ark BatchGetAccountBalances（实现中）+ Titan 筛选非关闭 UP 账户；不得用 total_balance 合计或冻结扣款授权做业务判断。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/bills/statistics/export",
+          "summary": "导出账单统计",
+          "operationId": "exportAdminBillStatistics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/collection-statistics/export",
+          "summary": "导出收款统计汇总",
+          "operationId": "exportAdminCollectionStatistics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/collection-statistics/list",
+          "summary": "收款/服务费统计列表",
+          "operationId": "getFinanceCollectionStatisticsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/collection-statistics/merchants/list",
+          "summary": "商家统计明细",
+          "operationId": "getFinanceCollectionStatisticsMerchantsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/merchant-balance-statistics/export",
+          "summary": "导出商家余额统计",
+          "operationId": "exportAdminMerchantBalanceStatistics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/merchant-balance-statistics/list",
+          "summary": "商家余额统计列表",
+          "operationId": "getFinanceMerchantBalanceStatisticsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/profit-statistics/costs/preview",
+          "summary": "预览利润成本分摊",
+          "operationId": "previewAdminProfitCosts",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/profit-statistics/costs/save",
+          "summary": "保存利润成本录入",
+          "operationId": "saveAdminProfitCosts",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/profit-statistics/costs/statuses",
+          "summary": "查询国家成本录入状态",
+          "operationId": "getAdminProfitCostStatuses",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/profit-statistics/detail",
+          "summary": "利润统计明细",
+          "operationId": "getFinanceProfitStatisticsDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/profit-statistics/export",
+          "summary": "导出利润统计",
+          "operationId": "exportAdminProfitStatistics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/profit-statistics/list",
+          "summary": "利润统计列表",
+          "operationId": "getFinanceProfitStatisticsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/profit-statistics/update-cost",
+          "summary": "更新服务成本",
+          "operationId": "postFinanceProfitStatisticsUpdateCost",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/receipts/detail",
+          "summary": "收款单详情",
+          "operationId": "getAdminFinanceReceiptDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/receipts/export",
+          "summary": "申请导出收款单",
+          "operationId": "exportAdminReceipts",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/receipts/list",
+          "summary": "收款单列表查询",
+          "operationId": "listAdminFinanceReceipts",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "Payment ListCollect 承接主列表与 statusStats；按 payment_order_nos 批量查询分摊时使用 ListBillPaymentRecords。",
+            "BILL 类型批量 Finance 补字段；recordEnrichmentStatus 区分 complete/missing/not_applicable；依赖失败不得降级为 missing。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/receipts/refund",
+          "summary": "收款单退款",
+          "operationId": "refundAdminFinanceReceipt",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/receipts/refund/cancel",
+          "summary": "取消收款单退款",
+          "operationId": "cancelAdminReceiptRefund",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/receipts/third-party-records/list",
+          "summary": "第三方支付记录",
+          "operationId": "listAdminReceiptThirdPartyRecords",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/withdrawals/detail",
+          "summary": "提现详情",
+          "operationId": "getAdminFinanceWithdrawalDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/withdrawals/export",
+          "summary": "导出提现记录",
+          "operationId": "exportAdminWithdrawals",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/finance/withdrawals/list",
+          "summary": "提现列表查询",
+          "operationId": "listAdminFinanceWithdrawals",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/finance/withdrawals/revoke",
+          "summary": "提现撤销",
+          "operationId": "revokeAdminFinanceWithdrawal",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/batch-complete",
+          "summary": "批量完成付款单",
+          "operationId": "batchCompleteAdminPaymentOrders",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/complete",
+          "summary": "完成付款单",
+          "operationId": "completeAdminPaymentOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "C1 订单/PAX 实际退款补强尚未实施；MID 管理、设备绑定和 POS SN–MID 导入不自动纳入本任务。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/payments/orders/detail",
+          "summary": "付款单详情",
+          "operationId": "getAdminPaymentOrderDetail",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/export",
+          "summary": "导出付款单",
+          "operationId": "exportAdminPaymentOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/import",
+          "summary": "付款单导入",
+          "operationId": "importAdminPaymentOrders",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/payments/orders/import-records/list",
+          "summary": "付款单导入记录",
+          "operationId": "listAdminPaymentOrderImportRecords",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/import/validate",
+          "summary": "校验付款单导入数据",
+          "operationId": "validateAdminPaymentOrderImport",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/payments/orders/list",
+          "summary": "付款单列表查询",
+          "operationId": "listAdminPaymentOrders",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/refunds/batch",
+          "summary": "批量退款付款单",
+          "operationId": "batchRefundAdminPaymentOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/payments/orders/refunds/mark-paid",
+          "summary": "标记退款付款单已支付",
+          "operationId": "markAdminPaymentRefundPaid",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        }
+      ],
+      "unmarked": 13
+    },
+    {
+      "id": "09",
+      "title": "工单与客服售后",
+      "tags": ["工单管理", "消费者售后", "无视频工单", "异常事件", "商家异常单"],
+      "dependencies": ["01", "03", "04", "05"],
+      "files": [
+        "src/features/work-order",
+        "src/features/customer-service",
+        "src/shared/im-workbench"
+      ],
+      "work": "按列表→详情→领取/转派/处理/备注→关联商家设备订单验证。全部为待上游草案，先核实处理接口和状态机，再分模块验收。",
+      "acceptance": "合法流转、重复领取、状态冲突、拒绝访问和超时均有证据；处理后列表、详情、日志及关联数据同步刷新。",
+      "status": "待联调",
+      "total": 33,
+      "draft": 32,
+      "implemented": 1,
+      "formal": 0,
+      "testCase": "TC-09",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/abnormal-events/detail",
+          "summary": "异常事件详情",
+          "operationId": "getAdminAbnormalEventDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/abnormal-events/list",
+          "summary": "异常事件列表",
+          "operationId": "listAdminAbnormalEvents",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/after-sales/detail",
+          "summary": "消费售后详情",
+          "operationId": "getAdminAfterSalesDetail",
+          "contractStatus": "draft-bff-adaptation-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "PHP 原子层保持只读。区域 BFF 仅调用 Titan 售后；由 Titan 使用当前 PHP 能力，不允许 BFF 直连 PHP、Ark 或数据库。",
+            "现有 Titan RPC 已定义；按本契约适配查询、字段、国际化及错误边界后再验收。本文档更新不代表 BFF、Titan 或 common/enums 已实现或已部署。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/after-sales/list",
+          "summary": "消费售后列表",
+          "operationId": "listAdminAfterSales",
+          "contractStatus": "draft-bff-adaptation-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "PHP 原子层保持只读。区域 BFF 仅调用 Titan 售后；由 Titan 使用当前 PHP 能力，不允许 BFF 直连 PHP、Ark 或数据库。",
+            "现有 Titan RPC 已定义；按本契约适配查询、字段、国际化及错误边界后再验收。本文档更新不代表 BFF、Titan 或 common/enums 已实现或已部署。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/customer-service/after-sales/process",
+          "summary": "处理消费售后",
+          "operationId": "processAdminAfterSales",
+          "contractStatus": "draft-bff-adaptation-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "PHP 原子层保持只读。区域 BFF 仅调用 Titan 售后；由 Titan 使用当前 PHP 能力，不允许 BFF 直连 PHP、Ark 或数据库。",
+            "现有 Titan RPC 已定义；按本契约适配查询、字段、国际化及错误边界后再验收。本文档更新不代表 BFF、Titan 或 common/enums 已实现或已部署。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/after-sales/process-log",
+          "summary": "消费售后处理日志",
+          "operationId": "listAdminAfterSalesProcessLogs",
+          "contractStatus": "draft-bff-adaptation-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "PHP 原子层保持只读。区域 BFF 仅调用 Titan 售后；由 Titan 使用当前 PHP 能力，不允许 BFF 直连 PHP、Ark 或数据库。",
+            "现有 Titan RPC 已定义；按本契约适配查询、字段、国际化及错误边界后再验收。本文档更新不代表 BFF、Titan 或 common/enums 已实现或已部署。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/merchant-abnormal-orders/detail",
+          "summary": "商家异常单详情",
+          "operationId": "getAdminMerchantAbnormalOrderDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前 GetAbnormalOrderRequest 仍要求 merchant_no；BFF 必须按 abnormalNo 解析并注入，不允许前端传入；regionCode 未传时的区域定位策略需后端确认。",
+            "currencySymbol 和状态/异常类型中文文案由 BFF 根据 currencyCode、X-Language 和公共枚举补齐。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/merchant-abnormal-orders/list",
+          "summary": "商家异常单列表",
+          "operationId": "listAdminMerchantAbnormalOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前 ListAbnormalOrdersRequest 强制 merchant_no 且仅有 keyword，无法支持区域下跨商家查询及页面全部独立筛选；需扩展 RPC 或由 BFF adapter 聚合。",
+            "regionCode 未传时由 BFF 根据登录上下文确定默认或可访问区域范围，具体查询策略需后端确认。",
+            "当前 proto 列表项缺 merchantNo、merchantName、bankCardNo 和 waitingDuration，后端需补齐来源。",
+            "waitTimeRange 选项来自 common/enums 的 merchantAbnormalOrderWaitTimeRange，稳定编码 6/12/24 已按旧 searchData.wait_time 核实；列表筛选经 Regional→Titan ActivityTrade.wait_time_range_hours→Ark customer_workorder 既有字段执行；6/12/24 均为累计小时阈值，待处理与已关闭工单按列表 waitingDuration 的时间来源筛选，边界包含；旧接口的待处理分段规则不适用于本列表。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/merchant-abnormal-orders/logs/list",
+          "summary": "商家异常单日志",
+          "operationId": "listAdminMerchantAbnormalOrderLogs",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前 VideoWorkorderService 没有异常单日志 RPC；需补 RPC 或由 BFF legacy adapter 承接旧 /console/exception_order/:abnormalNo/logs。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/merchant-abnormal-orders/products/list",
+          "summary": "异常单可选商品列表",
+          "operationId": "listAdminMerchantAbnormalOrderProducts",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前 ListAbnormalOrderProductsRequest 仍要求 merchant_no；BFF 必须按 abnormalNo 解析并注入，不允许前端传入；regionCode 未传时的区域定位策略需后端确认。",
+            "当前 proto 商品列表项缺 supportingImageUrls、currencyCode 和 currencySymbol；后端需从商品/商家币种配置聚合。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/customer-service/merchant-abnormal-orders/submit",
+          "summary": "提交商家异常单处理",
+          "operationId": "submitAdminMerchantAbnormalOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "BFF 按 regionCode+abnormalNo 解析并注入 proto merchant_no，按当前登录人注入 operator_id。",
+            "noPurchase=true 时 items 必须为空；noPurchase=false 时 items 至少一项且 quantity 大于 0。",
+            "SubmitAbnormalOrderRequest.is_to_template 和 SubmitAbnormalOrderData.template_result 已在 proto commit 501e107 中删除并 reserved，禁止重新复用。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/customer-service/no-video-work-orders/add-remark",
+          "summary": "新增无视频工单备注",
+          "operationId": "addAdminNoVideoWorkOrderRemark",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/no-video-work-orders/detail",
+          "summary": "无视频工单详情",
+          "operationId": "getAdminNoVideoWorkOrderDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/customer-service/no-video-work-orders/export",
+          "summary": "导出无视频工单",
+          "operationId": "exportAdminNoVideoWorkOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/no-video-work-orders/flow",
+          "summary": "无视频工单处理流",
+          "operationId": "listAdminNoVideoWorkOrderFlow",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/no-video-work-orders/list",
+          "summary": "无视频工单列表",
+          "operationId": "listAdminNoVideoWorkOrders",
+          "contractStatus": "implemented-pending-deploy-verification",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/customer-service/no-video-work-orders/metrics/list",
+          "summary": "无视频服务指标明细",
+          "operationId": "listAdminNoVideoServiceMetrics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/claim",
+          "summary": "认领售后工单",
+          "operationId": "claimAdminWorkOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/close",
+          "summary": "关闭售后工单",
+          "operationId": "closeAdminWorkOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/create",
+          "summary": "创建售后工单",
+          "operationId": "createAdminWorkOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/work-orders/detail",
+          "summary": "售后工单详情",
+          "operationId": "getAdminWorkOrderDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/devices/check",
+          "summary": "校验工单设备",
+          "operationId": "checkAdminWorkOrderDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/export",
+          "summary": "导出售后工单",
+          "operationId": "exportAdminWorkOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/work-orders/init-data",
+          "summary": "售后工单初始化数据",
+          "operationId": "getAdminWorkOrderInitData",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/work-orders/list",
+          "summary": "售后工单列表",
+          "operationId": "listAdminWorkOrders",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/merchant-association/submit",
+          "summary": "提交工单商户关联",
+          "operationId": "submitAdminWorkOrderMerchantAssociation",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/merchant-binding/update",
+          "summary": "绑定工单商户",
+          "operationId": "updateAdminWorkOrderMerchantBinding",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/notifications/send",
+          "summary": "发送工单通知",
+          "operationId": "sendAdminWorkOrderNotification",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/shipping-records/delete",
+          "summary": "删除物流记录",
+          "operationId": "deleteAdminWorkOrderShippingRecord",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/work-orders/shipping-records/list",
+          "summary": "物流记录列表",
+          "operationId": "listAdminWorkOrderShippingRecords",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/shipping-records/save",
+          "summary": "保存物流记录",
+          "operationId": "saveAdminWorkOrderShippingRecord",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/transfer",
+          "summary": "转派售后工单",
+          "operationId": "transferAdminWorkOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["BFF 按旧接口映射实现并部署；不以新增 proto 为前置。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/work-orders/update",
+          "summary": "更新售后工单",
+          "operationId": "updateAdminWorkOrder",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        }
+      ],
+      "unmarked": 0
+    },
+    {
+      "id": "10",
+      "title": "数据监控与订单探针",
+      "tags": ["数据监控", "订单探针"],
+      "dependencies": ["01", "04", "05", "08"],
+      "files": ["src/features/data-monitoring", "src/features/operations-diagnostics"],
+      "work": "按概览、下钻、算法识别、视频上传、离线版本、分期指标及探针批次拆分。核对统计范围、分页、导出、探针执行/重跑和结果。",
+      "acceptance": "统计与下钻同口径可对账；空页不替代真实数据覆盖；探针运行、结果、失败恢复有服务端证据，轮询结束后不继续请求。",
+      "status": "待联调",
+      "total": 44,
+      "draft": 44,
+      "implemented": 0,
+      "formal": 0,
+      "testCase": "TC-10",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/algorithm-recognition/list",
+          "summary": "算法识别日统计列表",
+          "operationId": "listAdminAlgorithmRecognitionDailyMetrics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/algorithm-recognition/options",
+          "summary": "算法识别筛选选项",
+          "operationId": "getAdminAlgorithmRecognitionOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/host-errors/list",
+          "summary": "HOST ERR 设备日报",
+          "operationId": "listAdminHostErrorDailyMetrics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/host-errors/pos-versions/options",
+          "summary": "HOST ERR POS 版本选项",
+          "operationId": "getAdminHostErrorPosVersionOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/installment-metrics/export",
+          "summary": "导出分期核心指标",
+          "operationId": "exportAdminInstallmentMetrics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/installment-metrics/list",
+          "summary": "分期指标列表",
+          "operationId": "getDataMonitoringInstallmentMetricsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/metric-drilldowns/list",
+          "summary": "指标下钻列表",
+          "operationId": "getDataMonitoringMetricDrilldownsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/offline-tests/create",
+          "summary": "批量创建离线测试记录",
+          "operationId": "createAdminOfflineTests",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/offline-tests/delete",
+          "summary": "删除离线测试记录",
+          "operationId": "deleteAdminOfflineTest",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/offline-tests/detail",
+          "summary": "离线测试窗口明细",
+          "operationId": "listAdminOfflineTestDetails",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/offline-tests/list",
+          "summary": "离线测试记录列表",
+          "operationId": "listAdminOfflineTests",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/offline-tests/update",
+          "summary": "更新离线测试记录",
+          "operationId": "updateAdminOfflineTest",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/order-transactions/processing/list",
+          "summary": "支付确认中订单活动明细",
+          "operationId": "listAdminProcessingOrderTransactions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/order-transactions/statuses/list",
+          "summary": "订单交易状态明细",
+          "operationId": "listAdminOrderTransactionStatuses",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/overdue-workbench/export",
+          "summary": "导出分期逾期工作台",
+          "operationId": "exportAdminInstallmentOverdueWorkbench",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/overdue-workbench/list",
+          "summary": "分期逾期工作台",
+          "operationId": "getDataMonitoringOverdueWorkbenchList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/overdue-workbench/save-remark",
+          "summary": "保存分期客户备注",
+          "operationId": "postDataMonitoringOverdueWorkbenchSaveRemark",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/data-monitoring/overview/export",
+          "summary": "导出数据监控指标",
+          "operationId": "exportAdminDataMonitoringOverview",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "后端补齐当前导出场景的 proto/RPC，并确认上游文件地址字段到 downloadUrl 的映射。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/overview/list",
+          "summary": "看板指标列表",
+          "operationId": "getDataMonitoringOverviewList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/version-releases/overview",
+          "summary": "设备版本升级监控",
+          "operationId": "getAdminDeviceVersionReleaseOverview",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/abnormal/list",
+          "summary": "异常视频上报明细",
+          "operationId": "listAdminAbnormalVideoUploads",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/backlog-tickets/list",
+          "summary": "积压无视频工单明细",
+          "operationId": "listAdminVideoBacklogTickets",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/daily",
+          "summary": "视频上传日趋势",
+          "operationId": "listAdminVideoUploadDailyMetrics",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/details",
+          "summary": "视频上传指标明细",
+          "operationId": "listAdminVideoUploadDetails",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/no-video-activities/list",
+          "summary": "未上传视频活动明细",
+          "operationId": "listAdminNoVideoActivities",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/no-video-activities/summary",
+          "summary": "未上传视频活动汇总",
+          "operationId": "getAdminNoVideoActivitySummary",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/realtime",
+          "summary": "视频上传实时概览",
+          "operationId": "getAdminVideoUploadRealtime",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/data-monitoring/video-uploads/time-distribution",
+          "summary": "视频上传耗时分布",
+          "operationId": "getAdminVideoUploadTimeDistribution",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/batches/list",
+          "summary": "订单探针批次列表",
+          "operationId": "listAdminOrderProbeBatches",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/batches/options",
+          "summary": "订单探针批次选项",
+          "operationId": "getAdminOrderProbeBatchOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/compare",
+          "summary": "订单探针批次对比",
+          "operationId": "compareAdminOrderProbeBatches",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/dashboard",
+          "summary": "订单探针仪表盘",
+          "operationId": "getAdminOrderProbeDashboard",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/devices/list",
+          "summary": "订单探针设备列表",
+          "operationId": "listAdminOrderProbeDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/host-errors/dashboard",
+          "summary": "订单探针 HOST ERR 概览",
+          "operationId": "getAdminOrderProbeHostErrorDashboard",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/host-errors/devices/list",
+          "summary": "订单探针 HOST ERR 设备列表",
+          "operationId": "listAdminOrderProbeHostErrorDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/host-errors/triggers/detail",
+          "summary": "订单探针 HOST ERR 触发详情",
+          "operationId": "getAdminOrderProbeHostErrorTriggerDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/host-errors/triggers/list",
+          "summary": "订单探针 HOST ERR 触发记录",
+          "operationId": "listAdminOrderProbeHostErrorTriggers",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/overview",
+          "summary": "订单探针概览",
+          "operationId": "getAdminOrderProbeOverview",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/pos-versions/options",
+          "summary": "订单探针 POS 版本选项",
+          "operationId": "getAdminOrderProbePosVersionOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/problem-runs/list",
+          "summary": "订单探针问题运行列表",
+          "operationId": "listAdminOrderProbeProblemRuns",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/runs/attempts/list",
+          "summary": "订单探针尝试记录",
+          "operationId": "listAdminOrderProbeRunAttempts",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/runs/detail",
+          "summary": "订单探针运行详情",
+          "operationId": "getAdminOrderProbeRunDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/order-probes/runs/list",
+          "summary": "订单探针运行列表",
+          "operationId": "listAdminOrderProbeRuns",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/order-probes/trigger",
+          "summary": "手动触发订单探针",
+          "operationId": "triggerAdminOrderProbe",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        }
+      ],
+      "unmarked": 0
+    },
+    {
+      "id": "11",
+      "title": "运营内容、通知与工作台",
+      "tags": [
+        "APP 通知配置",
+        "通知公告",
+        "视频教程",
+        "系统版本管理",
+        "验证码运营",
+        "POS 消息配置",
+        "工作台"
+      ],
+      "dependencies": ["01", "02", "03", "04"],
+      "files": [
+        "src/features/content",
+        "src/features/system-management/notification-config",
+        "src/features/system-management/version",
+        "src/features/operate",
+        "src/features/workbench"
+      ],
+      "work": "先公告与 APP 通知，再视频、版本、验证码、POS 消息及工作台草案。核对发布范围、生效时间、启停、版本取消、有效期和应用收藏。",
+      "acceptance": "详情回显和启停回读一致；指定商家范围与权限正确；版本下发仅指定测试设备，工作台收藏刷新后保留。",
+      "status": "待联调",
+      "total": 45,
+      "draft": 16,
+      "implemented": 5,
+      "formal": 11,
+      "testCase": "TC-11",
+      "operations": [
+        {
+          "method": "GET",
+          "path": "/admin/v1/app-notify/options",
+          "summary": "查询 APP 通知配置选项",
+          "operationId": "listAdminV1AppNotifyOptions",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/app-notify/configs",
+          "summary": "分页查询 APP 通知配置",
+          "operationId": "listAdminV1AppNotifyConfigs",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/app-notify/configs/create",
+          "summary": "创建 APP 通知配置",
+          "operationId": "createAdminV1AppNotifyConfig",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/app-notify/configs/detail",
+          "summary": "查询 APP 通知配置详情",
+          "operationId": "getAdminV1AppNotifyConfigDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/app-notify/configs/disable",
+          "summary": "禁用 APP 通知配置",
+          "operationId": "disableAdminV1AppNotifyConfig",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/app-notify/configs/enable",
+          "summary": "启用 APP 通知配置",
+          "operationId": "enableAdminV1AppNotifyConfig",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/app-notify/configs/update",
+          "summary": "更新 APP 通知配置",
+          "operationId": "updateAdminV1AppNotifyConfig",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/notifications/announcements",
+          "summary": "分页查询 App 公告",
+          "operationId": "listAdminV1NotificationAnnouncements",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/notifications/announcements/create",
+          "summary": "创建 App 公告",
+          "operationId": "createAdminV1NotificationAnnouncement",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/notifications/announcements/detail",
+          "summary": "查询 App 公告详情",
+          "operationId": "getAdminV1NotificationAnnouncementDetail",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/notifications/announcements/disable",
+          "summary": "禁用 App 公告",
+          "operationId": "disableAdminV1NotificationAnnouncement",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/notifications/announcements/merchant-selector",
+          "summary": "查询 App 公告指定商家选择器",
+          "operationId": "listAdminV1NotificationAnnouncementMerchantSelector",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/notifications/announcements/update",
+          "summary": "更新 App 公告",
+          "operationId": "updateAdminV1NotificationAnnouncement",
+          "contractStatus": "未标记",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/operation/verification-codes/extend-expiry",
+          "summary": "延长验证码有效期",
+          "operationId": "postOperationVerificationCodesExtendExpiry",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/operation/verification-codes/list",
+          "summary": "验证码列表",
+          "operationId": "getOperationVerificationCodesList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/activity-fail-node-messages/create",
+          "summary": "创建活动失败节点消息",
+          "operationId": "createSystemActivityFailNodeMessage",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/activity-fail-node-messages/delete",
+          "summary": "删除活动失败节点消息",
+          "operationId": "deleteSystemActivityFailNodeMessage",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/activity-fail-node-messages/options",
+          "summary": "活动节点失败提示筛选项初始化",
+          "operationId": "getSystemActivityFailNodeMessageOptions",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/activity-fail-node-messages/detail",
+          "summary": "活动节点失败提示详情",
+          "operationId": "getSystemActivityFailNodeMessageDetail",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/activity-fail-node-messages/list",
+          "summary": "活动节点失败提示列表",
+          "operationId": "listSystemActivityFailNodeMessages",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/activity-fail-node-messages/publish",
+          "summary": "配置并发布活动节点失败提示",
+          "operationId": "publishSystemActivityFailNodeMessage",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/activity-fail-node-messages/update",
+          "summary": "更新活动失败节点消息",
+          "operationId": "updateSystemActivityFailNodeMessage",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/pos-messages/detail",
+          "summary": "POS 消息详情",
+          "operationId": "getSystemPosMessagesDetail",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/pos-messages/list",
+          "summary": "POS 消息列表",
+          "operationId": "getSystemPosMessagesList",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/pos-messages/publish",
+          "summary": "发布 POS 消息",
+          "operationId": "postSystemPosMessagesPublish",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/pos-messages/update",
+          "summary": "更新 POS 消息",
+          "operationId": "postSystemPosMessagesUpdate",
+          "contractStatus": "formal",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/version-release-plans/cancel",
+          "summary": "取消发布计划",
+          "operationId": "postSystemVersionReleasePlansCancel",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/version-release-plans/create",
+          "summary": "新增发布计划",
+          "operationId": "postSystemVersionReleasePlansCreate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/version-release-plans/detail",
+          "summary": "发布计划详情",
+          "operationId": "getSystemVersionReleasePlansDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/version-release-plans/devices",
+          "summary": "发布计划设备列表",
+          "operationId": "getSystemVersionReleasePlansDevices",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/version-release-plans/list",
+          "summary": "发布计划列表",
+          "operationId": "getSystemVersionReleasePlansList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/version-release-plans/update",
+          "summary": "编辑发布计划",
+          "operationId": "postSystemVersionReleasePlansUpdate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/versions/create",
+          "summary": "新增版本",
+          "operationId": "postSystemVersionsCreate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/versions/detail",
+          "summary": "版本详情",
+          "operationId": "getSystemVersionsDetail",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/versions/list",
+          "summary": "版本列表",
+          "operationId": "getSystemVersionsList",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/system/versions/options",
+          "summary": "版本相关资源选项",
+          "operationId": "getSystemVersionsOptions",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/system/versions/update",
+          "summary": "编辑版本",
+          "operationId": "postSystemVersionsUpdate",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": [
+            "当前无对应稳定 proto/RPC；后端按已在用旧接口实现 legacy adapter，并在补齐 proto 后复核字段。"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/video-tutorials/create",
+          "summary": "新增视频教程",
+          "operationId": "postVideoTutorialsCreate",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/video-tutorials/detail",
+          "summary": "视频教程详情",
+          "operationId": "getVideoTutorialsDetail",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/video-tutorials/list",
+          "summary": "视频教程列表",
+          "operationId": "getVideoTutorialsList",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/video-tutorials/update",
+          "summary": "编辑视频教程",
+          "operationId": "postVideoTutorialsUpdate",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/video-tutorials/update-status",
+          "summary": "上架 / 下架",
+          "operationId": "postVideoTutorialsUpdateStatus",
+          "contractStatus": "implemented-integration-pending",
+          "status": "待联调",
+          "upstreamRequired": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/v1/workbench/applications/favorites/update",
+          "summary": "更新工作台收藏应用",
+          "operationId": "updateAdminWorkbenchApplicationFavorites",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/workbench/im/session",
+          "summary": "获取 IM 工作台会话",
+          "operationId": "getAdminWorkbenchImSession",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        },
+        {
+          "method": "GET",
+          "path": "/admin/v1/workbench/overview",
+          "summary": "工作台概览",
+          "operationId": "getAdminWorkbenchOverview",
+          "contractStatus": "draft-upstream-pending",
+          "status": "待联调",
+          "upstreamRequired": ["后端补齐对应 proto/RPC，或确认由 BFF legacy adapter 承接。"]
+        }
+      ],
+      "unmarked": 13
+    }
+  ],
+  "risks": [
+    "契约来自当前 dev 提交；draft、formal 或 implemented 标记均不能替代目标环境真实验收。",
+    "接口通过只覆盖审核证据列明的场景；页面、权限边界、跨页数据和设备操作按各自证据验收。",
+    "旧工作簿中不在当前契约的路径或待定义项保留原始资料与审核记录，不混入当前接口目录。",
+    "公共枚举、硬件日志、批量在线状态和上传读取链路仍有未闭合问题，按最新复测记录处理。"
+  ],
+  "completion": [
+    "368 个当前契约操作逐项登记通过、阻塞或经确认不适用；草案保留阻塞原因、负责人和解除条件。",
+    "每项保留 method/path、脱敏参数、响应、traceId、页面证据及写后回读；mock 或单测不能代替环境验证。",
+    "业务 composable、mapper 和 Mutation Invalidation 有针对性测试；lint、typecheck 与 dev 构建通过。",
+    "全链路回归登录→菜单→商家→设备→订单→财务/工单；P0 用例全部有通过证据，Owner 审核后验收。"
+  ],
+  "total": 368,
+  "tagCount": 47,
+  "draft": 204,
+  "implemented": 33,
+  "formal": 19,
+  "unmarked": 109
+}

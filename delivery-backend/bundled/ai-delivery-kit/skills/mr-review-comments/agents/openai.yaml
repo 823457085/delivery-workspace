@@ -1,0 +1,4 @@
+interface:
+  display_name: 'MR 评审评论'
+  short_description: '评审完成后，将确认的结论逐条发布到 GitLab 或云效 MR 并回读验证'
+  default_prompt: '使用 $mr-review-comments 将已完成的评审结论逐条发布到指定 MR。'

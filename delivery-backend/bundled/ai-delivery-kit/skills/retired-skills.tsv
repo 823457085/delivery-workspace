@@ -1,0 +1,7 @@
+# legacy_name	replacement_name
+test-api-automation-run	test-automation-run
+test-ui-automation-run	test-automation-run
+test-automation-heal	test-automation-run
+test-automation-bug-record	test-automation-run
+test-plan-coverage-review	test-design-review
+test-cases-coverage-review	test-design-review

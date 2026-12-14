@@ -1,0 +1,26 @@
+# skill	targets	role	summary
+delivery-gate-docs	codex,cursor	all	AI Delivery Kit 总入口，覆盖 PRD、Gate、AI Delivery Hub Work Item 和交付文档。
+bug-root-cause-analysis	codex,cursor	all	线上 BUG 与事故的代码、需求、发布、数据根因分析及预防闭环；输出五块结论式结构。
+frontend-tech-solution	codex,cursor	dev	前端技术方案产物包生成、审核、输入完整性检查和 AI Coding 准出建议。
+server-api-integration-doc	codex,cursor	dev	编写或修订服务端交付给前端的 HTTP 接口联调文档，区分新增与修改，说明字段、兼容性和请求响应示例。
+prd-prototype-challenge	codex,cursor	dev,qa	R1a/R1b PRD 与原型挑刺，生成 dev-prd-review 或 qa-prd-review。
+tech-design-coverage-review	codex,cursor	dev	G2a 技术方案对 PRD 覆盖度审核。
+test-design-review	codex,cursor	qa	G2b 方案与用例分阶段覆盖审核，支持 G5 回归用例抽查。
+test-cases-generate	codex,cursor	qa	根据 PRD、test-plan、tech-design 生成 test-cases.md 工作稿（S2b，含自动化评分/意图）。
+test-automation-run	codex,cursor	qa	G3 后 S4a 的 API、UI、Hybrid 自动化执行、失败诊断、缺陷登记和执行结果回填。
+self-test-coverage-check	codex,cursor	dev,qa	G3 开发自测报告对 P0 测试用例覆盖度检查。
+dev-self-test-judgment	codex,cursor	dev,qa	根据 PRD 和/或技术方案判定研发自闭环、研测协作或测试全验。
+codex-cursor-handoff	codex,cursor	dev	开发工程师本地协作 skill：Codex 规划、Cursor 执行、Codex 验收；Cursor-default workspace 中代码修改默认走该分工。
+git-branch-name	codex,cursor	dev	根据 Jira 任务或中文需求提炼英文简述，推荐并校验需求、缺陷的个人或汇总分支名。
+mr-title	codex,cursor	dev	为普通开发、缺陷修复和分支晋级 MR 生成并核验体现实际交付内容的标题。
+draft-mr-workflow	codex,cursor	dev	创建任务分支时立即推送并建立或复用草稿 MR，提测时沿用该 MR 邀请评审。
+independent-diff-review	codex,cursor	dev	独立审查已完成的代码差异和验收证据，核对异步失败、重试耗尽及业务恢复路径。
+mr-review-comments	codex	dev	按授权将 GitLab 或云效 Codeup MR 的评审结论逐条发布，支持行内评论、去重和回读核验。
+async-delivery-reliability	codex,cursor	dev	设计和评估 CDC、Outbox、队列、Webhook、通知及异步远程配置的投递边界、切换、观测和恢复。
+safe-promotion-merge	codex	all	安全推进已提交代码到共享环境/集成/发布分支：确认 source->target、使用干净 promotion worktree、验证 merge 方向和测试后再 push。
+long-running-project-handoff	codex,cursor	all	长任务工作记忆维护：沉淀 next-thread brief、session state 和验收清单，避免上下文压缩丢失。
+ai-delivery-local-bridge-diagnostics	codex,cursor	dev	诊断 AI Delivery Hub、Local Bridge、Codex MCP、AI 修订任务和 Draft Revision 链路问题。
+confluence-markdown-publish	codex,cursor	all	将 Markdown/交付产物通过 Confluence Markdown 宏发布或归档，保留 Mermaid、表格和代码块。
+jira-task-compliance	codex,cursor	all	创建、修订或审核 Jira 需求、开发、测试、发版任务，并校验 Wiki 格式、Fix Version、负责人、真实关联和三天拆分。
+go-service-code-review	codex,cursor	dev	按 Raytheon Go 服务工程规范审查 DDD、Bootstrap、Nacos、Docker、测试和部署就绪度。
+codebase-improve	codex,cursor	dev	顾问式存量代码库全景体检、Vet 二次复核去误报，生成带漂移检查与 STOP 熔断的自包含改造计划。

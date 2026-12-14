@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "localDate": "",
+  "scannedAt": "",
+  "schedule": "工作日 17:00（Asia/Shanghai）",
+  "expectedTitle": "团队例会",
+  "assignee": {
+    "name": "本机用户",
+    "userKeys": []
+  },
+  "source": {
+    "pageId": "",
+    "title": "团队例会",
+    "url": "",
+    "version": 1
+  },
+  "sectionTitle": "今日日报",
+  "todayTasks": [],
+  "tomorrowTasks": [],
+  "warnings": []
+}
