@@ -19,15 +19,22 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
   const [filterMode, setFilterMode] = useState<'all' | 'dirty' | 'ahead'>('all')
   const [selectedPath, setSelectedPath] = useState('')
   const [snapshot, setSnapshot] = useState<GitSnapshotInfo | null>(null)
+  const [selectedFile, setSelectedFile] = useState<{ path: string; staged: boolean } | null>(null)
   const [diffText, setDiffText] = useState('')
+  const [diffLoading, setDiffLoading] = useState(false)
   const [mrs, setMrs] = useState<MergeRequestInfo[]>([])
+  const [mrRemote, setMrRemote] = useState('')
+  const [mrState, setMrState] = useState<'opened' | 'merged' | 'closed'>('opened')
+  const [mrLoading, setMrLoading] = useState(false)
+  const [mrError, setMrError] = useState('')
   const [detailTab, setDetailTab] = useState<'overview' | 'diff' | 'mr'>('overview')
-  const [detailLoading, setDetailLoading] = useState(false)
+  const [busyAction, setBusyAction] = useState('')
 
-  const loadProjects = useCallback(async () => {
+  const loadProjects = useCallback(async (forceRefresh = false) => {
     setLoading(true)
     try {
-      const res = await deliveryGet<{ projects?: LocalProjectItem[] }>('/api/source/projects')
+      const url = forceRefresh ? '/api/source/projects?refresh=true' : '/api/source/projects'
+      const res = await deliveryGet<{ projects?: LocalProjectItem[] }>(url)
       const list = res.projects ?? []
       setProjects(list)
       setSelectedPath((prev) => prev || list[0]?.path || '')
@@ -39,7 +46,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
   }, [])
 
   useEffect(() => {
-    void loadProjects()
+    void loadProjects(false)
   }, [loadProjects, liveTick])
 
   const filtered = useMemo(() => {
@@ -69,47 +76,175 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     [filtered, projects, selectedPath]
   )
 
+  const loadSnapshot = useCallback(async (repoPath: string) => {
+    try {
+      const snap = await deliveryGet<GitSnapshotInfo>(
+        `/api/projects/git/snapshot?path=${encodeURIComponent(repoPath)}`
+      )
+      setSnapshot(snap)
+      const firstFile = snap.files?.[0]
+      setSelectedFile((prev) => {
+        if (prev && snap.files?.some((f) => f.path === prev.path)) {
+          return prev
+        }
+        return firstFile
+          ? { path: firstFile.path, staged: Boolean(firstFile.staged && !firstFile.unstaged) }
+          : null
+      })
+      const firstRemote = snap.remotes?.[0]?.name || ''
+      setMrRemote((prev) =>
+        prev && snap.remotes?.some((r) => r.name === prev) ? prev : firstRemote
+      )
+      return snap
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '读取 Git 状态快照失败')
+      setSnapshot(null)
+      return null
+    }
+  }, [])
+
   useEffect(() => {
     if (!selected) {
       setSnapshot(null)
+      setSelectedFile(null)
       setDiffText('')
       setMrs([])
       return
     }
+    setSelectedFile(null)
+    setDiffText('')
+    setMrs([])
+    void loadSnapshot(selected.path)
+  }, [selected, loadSnapshot])
+
+  useEffect(() => {
+    if (!selected || !selectedFile) {
+      setDiffText('')
+      return
+    }
     let cancelled = false
-    setDetailLoading(true)
-    const encoded = encodeURIComponent(selected.path)
-    void Promise.allSettled([
-      deliveryGet<GitSnapshotInfo>(`/api/projects/git/snapshot?path=${encoded}`),
-      deliveryGet<{ diff?: string; text?: string }>(`/api/projects/git/diff?path=${encoded}`),
-      deliveryMutate<{ items?: MergeRequestInfo[]; mergeRequests?: MergeRequestInfo[] }>(
-        '/api/projects/git/merge-request/list',
-        { body: { path: selected.path }, confirmed: false }
-      )
-    ]).then(([snapRes, diffRes, mrRes]) => {
-      if (cancelled) {
-        return
-      }
-      if (snapRes.status === 'fulfilled') {
-        setSnapshot(snapRes.value)
-      }
-      if (diffRes.status === 'fulfilled') {
-        const raw = diffRes.value
-        setDiffText(typeof raw === 'string' ? raw : raw.diff || raw.text || '')
-      } else {
-        setDiffText('')
-      }
-      if (mrRes.status === 'fulfilled') {
-        setMrs(mrRes.value.items ?? mrRes.value.mergeRequests ?? [])
-      } else {
-        setMrs([])
-      }
-      setDetailLoading(false)
+    setDiffLoading(true)
+    const params = new URLSearchParams({
+      path: selected.path,
+      file: selectedFile.path,
+      staged: String(selectedFile.staged)
     })
+    void deliveryGet<{ patch?: string }>(`/api/projects/git/diff?${params.toString()}`)
+      .then((res) => {
+        if (!cancelled) {
+          setDiffText(res.patch || '')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDiffText('')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setDiffLoading(false)
+        }
+      })
     return () => {
       cancelled = true
     }
-  }, [selected])
+  }, [selected, selectedFile])
+
+  const loadMrs = useCallback(async () => {
+    if (!selected || !mrRemote) {
+      setMrs([])
+      setMrError('')
+      return
+    }
+    setMrLoading(true)
+    setMrError('')
+    try {
+      const res = await deliveryMutate<{ requests?: MergeRequestInfo[] }>(
+        '/api/projects/git/merge-request/list',
+        { body: { path: selected.path, remote: mrRemote, state: mrState }, confirmed: true }
+      )
+      setMrs(res.requests ?? [])
+    } catch (error) {
+      setMrs([])
+      setMrError(error instanceof Error ? error.message : '读取 Merge Request 失败')
+    } finally {
+      setMrLoading(false)
+    }
+  }, [selected, mrRemote, mrState])
+
+  useEffect(() => {
+    void loadMrs()
+  }, [loadMrs])
+
+  const runGitAction = async (
+    action: string,
+    extra: Record<string, unknown> = {}
+  ): Promise<boolean> => {
+    if (!selected) {
+      return false
+    }
+    setBusyAction(action)
+    try {
+      const res = await deliveryMutate<{ snapshot?: GitSnapshotInfo; message?: string }>(
+        '/api/projects/git/action',
+        {
+          body: {
+            path: selected.path,
+            revision: snapshot?.revision,
+            action,
+            ...extra
+          },
+          confirmed: true
+        }
+      )
+      if (res.snapshot) {
+        setSnapshot(res.snapshot)
+      } else {
+        await loadSnapshot(selected.path)
+      }
+      await loadProjects(true)
+      toast.success(res.message || `Git ${action} 已完成`)
+      return true
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : `Git ${action} 失败`)
+      return false
+    } finally {
+      setBusyAction('')
+    }
+  }
+
+  const handleCommitAssist = async (): Promise<string | null> => {
+    if (!selected) {
+      return null
+    }
+    setBusyAction('commit-assist')
+    try {
+      const res = await deliveryMutate<{ subject?: string; body?: string; message?: string }>(
+        '/api/projects/git/action',
+        { body: { path: selected.path, action: 'commit-assist' }, confirmed: true }
+      )
+      return res.message || [res.subject, res.body].filter(Boolean).join('\n\n') || null
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'AI 生成提交说明失败')
+      return null
+    } finally {
+      setBusyAction('')
+    }
+  }
+
+  const handleOpenExternalTool = async (tool: 'cursor' | 'terminal'): Promise<void> => {
+    if (!selected) {
+      return
+    }
+    try {
+      await deliveryMutate(`/api/workspace/${tool}`, {
+        body: { path: selected.path },
+        confirmed: true
+      })
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : `打开 ${tool} 失败`)
+    }
+  }
 
   const dirtyCount = projects.filter((p) => !p.clean).length
 
@@ -117,13 +252,13 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="本地项目与 Git / MR"
-        subtitle={`共发现 ${projects.length} 个本机仓库（${dirtyCount} 个有未提交改动），一键挂载至隔离 Worktree`}
-        onRefresh={() => void loadProjects()}
+        subtitle={`共发现 ${projects.length} 个本机仓库（${dirtyCount} 个有未提交改动），支持暂存、提交、分支切换、推拉与 MR 管理`}
+        onRefresh={() => void loadProjects(true)}
         refreshing={loading}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="flex w-[340px] shrink-0 flex-col border-r border-border bg-background">
+        <div className="flex w-[320px] shrink-0 flex-col border-r border-border bg-background">
           <div className="flex flex-col gap-2 border-b border-border p-3">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -159,7 +294,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
             </div>
           </div>
 
-          <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto divide-y divide-border/60">
+          <div className="scrollbar-sleek min-h-0 flex-1 divide-y divide-border/60 overflow-y-auto">
             {loading && projects.length === 0 ? (
               <DeliveryEmpty loading title="扫描本地 Git 仓库..." />
             ) : filtered.length === 0 ? (
@@ -209,11 +344,24 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
           <ProjectGitInspector
             selected={selected}
             snapshot={snapshot}
+            selectedFile={selectedFile}
             diffText={diffText}
+            diffLoading={diffLoading}
             mrs={mrs}
+            mrRemote={mrRemote}
+            mrState={mrState}
+            mrLoading={mrLoading}
+            mrError={mrError}
             detailTab={detailTab}
-            detailLoading={detailLoading}
+            busyAction={busyAction}
             onDetailTabChange={setDetailTab}
+            onSelectFile={setSelectedFile}
+            onChangeMrRemote={setMrRemote}
+            onChangeMrState={setMrState}
+            onRefreshMrs={() => void loadMrs()}
+            onRunGitAction={runGitAction}
+            onCommitAssist={handleCommitAssist}
+            onOpenExternalTool={(tool) => void handleOpenExternalTool(tool)}
           />
         </div>
       </div>

@@ -1,61 +1,62 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Copy, Network, Play, Search, Sparkles } from 'lucide-react'
+import { Copy, Download, Network, Plus, Settings, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { cn } from '@/lib/class-names'
 import { deliveryGet, deliveryMutate } from '../lib/delivery-client'
 import { copyToClipboard, launchOrcaAgentTask } from '../lib/orca-bridge'
 import {
   DeliveryEmpty,
-  DeliverySectionCard,
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
+import { InterfaceContractCard } from './interface-center/InterfaceContractCard'
+import {
+  ApifoxConnectModal,
+  CreateInterfaceProjectModal
+} from './interface-center/InterfaceCenterModals'
+import {
+  InterfaceDebuggerPane,
+  type ApiOperationDetail
+} from './interface-center/InterfaceDebuggerPane'
+import {
+  InterfaceOperationSidebar,
+  type ApiOperation,
+  type ApiProject
+} from './interface-center/InterfaceOperationSidebar'
 
-type ApiEndpoint = {
-  id: string
-  name?: string
-  title?: string
-  method: string
-  path: string
-  group?: string
-  tag?: string
-  status?: string
-  summary?: string
-  description?: string
-}
-
-type InterfaceProject = {
-  id: string
-  name: string
-  description?: string
-  baseUrl?: string
-  endpoints?: ApiEndpoint[]
-  apis?: ApiEndpoint[]
-  endpointCount?: number
-}
+type ApiProjectDetailRes = { project: ApiProject; operations: ApiOperation[] }
 
 export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.JSX.Element {
   const [loading, setLoading] = useState(true)
-  const [projects, setProjects] = useState<InterfaceProject[]>([])
+  const [projects, setProjects] = useState<ApiProject[]>([])
   const [selectedProjId, setSelectedProjId] = useState('')
-  const [detail, setDetail] = useState<InterfaceProject | null>(null)
+  const [projectDetail, setProjectDetail] = useState<ApiProjectDetailRes | null>(null)
+  const [selectedTag, setSelectedTag] = useState('ALL')
+  const [methodFilter, setMethodFilter] = useState('ALL')
   const [query, setQuery] = useState('')
-  const [selectedEp, setSelectedEp] = useState<ApiEndpoint | null>(null)
-  const [debugUrl, setDebugUrl] = useState('')
-  const [debugBody, setDebugBody] = useState('{}')
-  const [debugResp, setDebugResp] = useState('')
-  const [debugging, setDebugging] = useState(false)
+  const [selectedOp, setSelectedOp] = useState<ApiOperation | null>(null)
+  const [opDetail, setOpDetail] = useState<ApiOperationDetail | null>(null)
+  const [opLoading, setOpLoading] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [apifoxOpen, setApifoxOpen] = useState(false)
+  const [apifoxConnected, setApifoxConnected] = useState(false)
+  const [modalSaving, setModalSaving] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await deliveryGet<{ projects?: InterfaceProject[] }>('/api/interface-center')
+      const [res, apifox] = await Promise.all([
+        deliveryGet<{ projects?: ApiProject[] }>('/api/interface-center'),
+        deliveryGet<{ connected?: boolean }>('/api/interface-center/apifox').catch(() => ({
+          connected: false
+        }))
+      ])
       const list = res.projects ?? []
       setProjects(list)
-      setSelectedProjId((prev) => prev || list[0]?.id || '')
+      setApifoxConnected(Boolean(apifox.connected))
+      setSelectedProjId((prev) =>
+        prev && list.some((p) => p.id === prev) ? prev : list[0]?.id || ''
+      )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '读取接口联调中心失败')
     } finally {
@@ -69,66 +70,105 @@ export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.J
 
   useEffect(() => {
     if (!selectedProjId) {
+      setProjectDetail(null)
+      setSelectedOp(null)
       return
     }
     let cancelled = false
-    void deliveryGet<InterfaceProject>(
+    void deliveryGet<ApiProjectDetailRes>(
       `/api/interface-center/projects/${encodeURIComponent(selectedProjId)}`
     )
       .then((res) => {
         if (!cancelled) {
-          setDetail(res)
-          const eps = res.endpoints ?? res.apis ?? []
-          setSelectedEp(eps[0] ?? null)
+          setProjectDetail(res)
+          setSelectedTag('ALL')
+          setMethodFilter('ALL')
+          setSelectedOp(res.operations?.[0] ?? null)
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (!cancelled) {
-          const fallback = projects.find((p) => p.id === selectedProjId) ?? null
-          setDetail(fallback)
-          setSelectedEp(null)
+          toast.error(error instanceof Error ? error.message : '读取项目接口列表失败')
+          setProjectDetail(null)
+          setSelectedOp(null)
         }
       })
     return () => {
       cancelled = true
     }
-  }, [projects, selectedProjId])
+  }, [selectedProjId])
 
-  const endpoints = useMemo(() => {
-    const raw = detail?.endpoints ?? detail?.apis ?? []
-    const q = query.trim().toLowerCase()
-    if (!q) {
-      return raw
-    }
-    return raw.filter(
-      (ep) =>
-        ep.path.toLowerCase().includes(q) ||
-        (ep.name || ep.title || '').toLowerCase().includes(q) ||
-        ep.method.toLowerCase().includes(q)
-    )
-  }, [detail, query])
-
-  const handleDebugSend = async (): Promise<void> => {
-    if (!selectedEp) {
+  useEffect(() => {
+    if (!selectedProjId || !selectedOp) {
+      setOpDetail(null)
       return
     }
-    setDebugging(true)
-    setDebugResp('')
-    try {
-      const res = await deliveryMutate<unknown>('/api/interface-center/debug', {
-        body: {
-          projectId: selectedProjId,
-          endpointId: selectedEp.id,
-          method: selectedEp.method,
-          url: debugUrl.trim() || `${detail?.baseUrl || ''}${selectedEp.path}`,
-          body: debugBody
+    let cancelled = false
+    setOpLoading(true)
+    void deliveryGet<ApiOperationDetail>(
+      `/api/interface-center/projects/${encodeURIComponent(selectedProjId)}/operation?key=${encodeURIComponent(selectedOp.key)}`
+    )
+      .then((res) => {
+        if (!cancelled) {
+          setOpDetail(res)
         }
       })
-      setDebugResp(typeof res === 'string' ? res : JSON.stringify(res, null, 2))
+      .catch(() => {
+        if (!cancelled) {
+          setOpDetail(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setOpLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedProjId, selectedOp])
+
+  const operations = useMemo(() => {
+    const raw = projectDetail?.operations ?? []
+    const q = query.trim().toLowerCase()
+    return raw.filter((op) => {
+      if (selectedTag !== 'ALL' && !op.tags.includes(selectedTag)) {
+        return false
+      }
+      if (methodFilter !== 'ALL' && op.method.toUpperCase() !== methodFilter) {
+        return false
+      }
+      if (!q) {
+        return true
+      }
+      return (
+        op.path.toLowerCase().includes(q) ||
+        op.summary.toLowerCase().includes(q) ||
+        op.method.toLowerCase().includes(q) ||
+        op.tags.some((t) => t.toLowerCase().includes(q))
+      )
+    })
+  }, [projectDetail, selectedTag, methodFilter, query])
+
+  const handleExportOpenApi = async (): Promise<void> => {
+    if (!selectedProjId) {
+      return
+    }
+    try {
+      const doc = await deliveryGet<unknown>(
+        `/api/interface-center/projects/${encodeURIComponent(selectedProjId)}/export`
+      )
+      const text = typeof doc === 'string' ? doc : JSON.stringify(doc, null, 2)
+      const blob = new Blob([text], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${projectDetail?.project.name || selectedProjId}-openapi.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success('已导出 OpenAPI 文档')
     } catch (error) {
-      setDebugResp(error instanceof Error ? error.message : '调试请求失败')
-    } finally {
-      setDebugging(false)
+      toast.error(error instanceof Error ? error.message : '导出失败')
     }
   }
 
@@ -136,108 +176,88 @@ export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.J
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="接口联调中心"
-        subtitle={`共 ${projects.length} 个 OpenAPI / BFF / Apifox 接口项目，支持检索、在线联调与 AI 代码生成`}
+        subtitle={`共 ${projects.length} 个 OpenAPI / BFF / Apifox 接口项目，支持契约解析、在线联调与 AI 代码生成`}
         onRefresh={() => void load()}
         refreshing={loading}
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 text-2xs"
+              onClick={() => setApifoxOpen(true)}
+            >
+              <Settings className="size-3" />
+              Apifox {apifoxConnected ? '✓' : ''}
+            </Button>
+            {selectedProjId ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 text-2xs"
+                onClick={() => void handleExportOpenApi()}
+              >
+                <Download className="size-3" />
+                导出 OpenAPI
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 gap-1 text-2xs"
+              onClick={() => setCreateOpen(true)}
+            >
+              <Plus className="size-3.5" />
+              新建项目
+            </Button>
+          </>
+        }
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Project list */}
-        <div className="flex w-[240px] shrink-0 flex-col border-r border-border bg-background">
-          <div className="border-b border-border px-3 py-2 text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
-            接口项目 ({projects.length})
-          </div>
-          <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto divide-y divide-border/60">
-            {projects.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setSelectedProjId(p.id)}
-                className={cn(
-                  'flex w-full flex-col gap-0.5 px-3 py-2.5 text-left transition-colors',
-                  selectedProjId === p.id ? 'bg-accent' : 'hover:bg-accent/40'
-                )}
-              >
-                <span className="truncate text-[13px] font-medium text-foreground">{p.name}</span>
-                {p.description ? (
-                  <span className="line-clamp-2 text-3xs text-muted-foreground">
-                    {p.description}
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
-        </div>
+        <InterfaceOperationSidebar
+          projects={projects}
+          selectedProjId={selectedProjId}
+          groups={projectDetail?.project.groups ?? []}
+          operations={operations}
+          selectedOpKey={selectedOp?.key}
+          selectedTag={selectedTag}
+          methodFilter={methodFilter}
+          query={query}
+          loading={loading}
+          onSelectProject={setSelectedProjId}
+          onChangeQuery={setQuery}
+          onChangeMethod={setMethodFilter}
+          onChangeTag={setSelectedTag}
+          onSelectOp={setSelectedOp}
+        />
 
-        {/* Endpoint list */}
-        <div className="flex w-[320px] shrink-0 flex-col border-r border-border bg-background">
-          <div className="border-b border-border p-2.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜路径 / 名称 / Method..."
-                className="h-7 pl-8 text-2xs"
-              />
-            </div>
-          </div>
-          <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto divide-y divide-border/60">
-            {endpoints.length === 0 ? (
-              <DeliveryEmpty title={loading ? '加载接口清单...' : '暂无接口条目'} />
-            ) : (
-              endpoints.map((ep) => (
-                <button
-                  key={ep.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedEp(ep)
-                    setDebugUrl(`${detail?.baseUrl || ''}${ep.path}`)
-                    setDebugResp('')
-                  }}
-                  className={cn(
-                    'flex w-full flex-col gap-1 px-3 py-2 text-left transition-colors',
-                    selectedEp?.id === ep.id ? 'bg-accent' : 'hover:bg-accent/40'
-                  )}
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded border border-border px-1 py-px font-mono text-3xs font-semibold text-foreground">
-                      {ep.method}
-                    </span>
-                    <span className="truncate font-mono text-2xs text-foreground">{ep.path}</span>
-                  </div>
-                  <span className="truncate text-3xs text-muted-foreground">
-                    {ep.name || ep.title || ep.summary || '未命名接口'}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Endpoint detail + debugger */}
         <div className="scrollbar-sleek min-w-0 flex-1 overflow-y-auto p-5">
-          {!selectedEp ? (
+          {!selectedOp ? (
             <DeliveryEmpty
-              title={detail?.name || '选择一个接口查看契约与联调'}
-              description={detail?.description}
+              title={projectDetail?.project.name || '选择一个接口查看 OpenAPI 契约与在线联调'}
+              description={projectDetail?.project.description}
             />
           ) : (
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Network className="size-4 text-muted-foreground" />
                     <span className="rounded border border-border px-1.5 py-0.5 font-mono text-2xs font-semibold">
-                      {selectedEp.method}
+                      {selectedOp.method.toUpperCase()}
                     </span>
                     <span className="truncate font-mono text-[13px] font-semibold text-foreground">
-                      {selectedEp.path}
+                      {selectedOp.path}
                     </span>
-                    {selectedEp.status ? <DeliveryStatusPill label={selectedEp.status} /> : null}
+                    {selectedOp.deprecated ? (
+                      <DeliveryStatusPill label="已废弃" tone="warning" />
+                    ) : null}
                   </div>
                   <p className="mt-1 text-2xs text-muted-foreground">
-                    {selectedEp.name || selectedEp.title || selectedEp.summary}
+                    {selectedOp.summary || selectedOp.description}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -247,13 +267,13 @@ export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.J
                     className="h-7 gap-1 text-2xs"
                     onClick={() =>
                       void launchOrcaAgentTask({
-                        name: `api-${selectedEp.method.toLowerCase()}`,
-                        prompt: `对接并联调接口 ${selectedEp.method} ${selectedEp.path}（${selectedEp.name || selectedEp.title || ''}），所属项目：${detail?.name || ''}`
+                        name: `api-${selectedOp.method.toLowerCase()}`,
+                        prompt: `对接并联调接口 ${selectedOp.method.toUpperCase()} ${selectedOp.path}（${selectedOp.summary}），所属项目：${projectDetail?.project.name || ''}`
                       })
                     }
                   >
                     <Sparkles className="size-3.5" />
-                    AI 对接此接口
+                    AI 对接
                   </Button>
                   <Button
                     type="button"
@@ -262,7 +282,7 @@ export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.J
                     className="h-7 gap-1 text-2xs"
                     onClick={() =>
                       void copyToClipboard(
-                        `curl -X ${selectedEp.method} '${debugUrl || selectedEp.path}'`,
+                        `curl -X ${selectedOp.method.toUpperCase()} '${selectedOp.path}'`,
                         '已复制 cURL'
                       )
                     }
@@ -273,45 +293,83 @@ export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.J
                 </div>
               </div>
 
-              <DeliverySectionCard title="在线接口调试">
-                <div className="flex flex-col gap-2.5 p-3.5">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      value={debugUrl}
-                      onChange={(e) => setDebugUrl(e.target.value)}
-                      placeholder="完整请求 URL"
-                      className="h-8 font-mono text-2xs"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-8 shrink-0 gap-1 text-2xs"
-                      disabled={debugging}
-                      onClick={() => void handleDebugSend()}
-                    >
-                      <Play className="size-3.5" />
-                      {debugging ? '发送中...' : '发送请求'}
-                    </Button>
-                  </div>
-                  {selectedEp.method !== 'GET' ? (
-                    <Textarea
-                      value={debugBody}
-                      onChange={(e) => setDebugBody(e.target.value)}
-                      className="min-h-[90px] font-mono text-2xs"
-                      placeholder='{"key": "value"}'
-                    />
-                  ) : null}
-                  {debugResp ? (
-                    <pre className="scrollbar-sleek max-h-[300px] overflow-auto rounded-md border border-border bg-background p-3 font-mono text-2xs text-foreground">
-                      {debugResp}
-                    </pre>
-                  ) : null}
-                </div>
-              </DeliverySectionCard>
+              <InterfaceContractCard loading={opLoading} detail={opDetail} />
+
+              <InterfaceDebuggerPane
+                projectId={selectedProjId}
+                operation={selectedOp}
+                detail={opDetail}
+              />
             </div>
           )}
         </div>
       </div>
+
+      {createOpen ? (
+        <CreateInterfaceProjectModal
+          saving={modalSaving}
+          onClose={() => setCreateOpen(false)}
+          onSubmit={async (payload) => {
+            setModalSaving(true)
+            try {
+              const created = await deliveryMutate<ApiProject>('/api/interface-center/projects', {
+                body: payload,
+                confirmed: true
+              })
+              setCreateOpen(false)
+              toast.success('接口项目已创建')
+              await load()
+              if (created?.id) {
+                setSelectedProjId(created.id)
+              }
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : '创建项目失败')
+            } finally {
+              setModalSaving(false)
+            }
+          }}
+        />
+      ) : null}
+
+      {apifoxOpen ? (
+        <ApifoxConnectModal
+          connected={apifoxConnected}
+          saving={modalSaving}
+          onClose={() => setApifoxOpen(false)}
+          onConnect={async (token) => {
+            setModalSaving(true)
+            try {
+              await deliveryMutate('/api/interface-center/apifox/connect', {
+                body: { token },
+                confirmed: true
+              })
+              setApifoxOpen(false)
+              toast.success('Apifox 已连接')
+              await load()
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : '连接 Apifox 失败')
+            } finally {
+              setModalSaving(false)
+            }
+          }}
+          onDisconnect={async () => {
+            setModalSaving(true)
+            try {
+              await deliveryMutate('/api/interface-center/apifox/disconnect', {
+                body: {},
+                confirmed: true
+              })
+              setApifoxOpen(false)
+              toast.success('已断开 Apifox 连接')
+              await load()
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : '断开失败')
+            } finally {
+              setModalSaving(false)
+            }
+          }}
+        />
+      ) : null}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { ArrowUpRight, ExternalLink, Layers, Sparkles, Users, Zap } from 'lucide-react'
+import { ArrowUpRight, ExternalLink, Layers, Sparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { deliveryGet, deliveryMutate, openDeliveryExternalUrl } from '../lib/delivery-client'
@@ -12,8 +12,14 @@ import {
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
-import { TodaySideColumn, type TodayPortEntry, type TodayTodoItem } from './TodaySideColumn'
+import {
+  TodaySideColumn,
+  type TodayPortEntry,
+  type TodayTodoItem,
+  type TodoPriority
+} from './TodaySideColumn'
 import { CommandCenterQuotaStrip } from './CommandCenterQuotaStrip'
+import { TodayRoomsCard, type TodayGroupRoomSummary } from './today/TodayRoomsCard'
 import type { DeliveryModuleId } from '../../../../../shared/delivery/delivery-ipc-types'
 
 type JiraIssueItem = {
@@ -29,12 +35,8 @@ type JiraIssueItem = {
   endDate?: string | null
 }
 
-type GroupRoomSummary = {
-  id: string
-  title: string
-  workspacePath?: string
-  state?: string
-  paused?: boolean
+function isDoneCategory(category?: string): boolean {
+  return category === '完成' || category === 'Done'
 }
 
 export function TodayView({
@@ -46,21 +48,30 @@ export function TodayView({
 }): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [todos, setTodos] = useState<TodayTodoItem[]>([])
+  const [todoSourceNote, setTodoSourceNote] = useState('')
   const [issues, setIssues] = useState<JiraIssueItem[]>([])
-  const [rooms, setRooms] = useState<GroupRoomSummary[]>([])
+  const [rooms, setRooms] = useState<TodayGroupRoomSummary[]>([])
   const [ports, setPorts] = useState<TodayPortEntry[]>([])
   const [projectCount, setProjectCount] = useState(0)
   const [sessionCount, setSessionCount] = useState(0)
   const [newTodoTitle, setNewTodoTitle] = useState('')
+  const [newTodoDueDate, setNewTodoDueDate] = useState('')
+  const [newTodoPriority, setNewTodoPriority] = useState<TodoPriority>('normal')
   const [savingTodo, setSavingTodo] = useState(false)
   const [multiModelOpen, setMultiModelOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     const [todoRes, issueRes, roomRes, portRes, projRes, rtRes] = await Promise.allSettled([
-      deliveryGet<{ items?: TodayTodoItem[] }>('/api/workspace-todos'),
-      deliveryGet<{ issues?: JiraIssueItem[] }>('/api/source/issues'),
-      deliveryGet<{ rooms?: GroupRoomSummary[] }>('/api/agent-runtimes/group-chat'),
+      deliveryGet<{
+        items?: TodayTodoItem[]
+        source?: { mode?: string }
+        warning?: string
+      }>('/api/workspace-todos'),
+      deliveryGet<{ issues?: JiraIssueItem[] }>(
+        '/api/source/issues?allTime=true&includeSubtasks=true&includeDone=false&maxResults=200'
+      ),
+      deliveryGet<{ rooms?: TodayGroupRoomSummary[] }>('/api/agent-runtimes/group-chat'),
       deliveryGet<{ ports?: TodayPortEntry[] }>('/api/ports'),
       deliveryGet<{ projects?: unknown[] }>('/api/source/projects'),
       deliveryGet<{ runs?: { conversationId?: string; id: string }[] }>(
@@ -69,6 +80,13 @@ export function TodayView({
     ])
     if (todoRes.status === 'fulfilled') {
       setTodos(todoRes.value.items ?? [])
+      setTodoSourceNote(
+        todoRes.value.warning
+          ? '同步告警'
+          : todoRes.value.source?.mode === 'taskflow'
+            ? 'TaskFlow'
+            : ''
+      )
     }
     if (issueRes.status === 'fulfilled') {
       setIssues(issueRes.value.issues ?? [])
@@ -102,9 +120,18 @@ export function TodayView({
     setSavingTodo(true)
     try {
       await deliveryMutate('/api/workspace-todos', {
-        body: { title, status: 'todo', priority: 'normal' }
+        body: {
+          title,
+          details: '',
+          dueDate: newTodoDueDate || '',
+          priority: newTodoPriority,
+          status: 'todo'
+        },
+        confirmed: true
       })
       setNewTodoTitle('')
+      setNewTodoDueDate('')
+      setNewTodoPriority('normal')
       toast.success('已添加今日待办')
       await load()
     } catch (error) {
@@ -114,20 +141,33 @@ export function TodayView({
     }
   }
 
-  const handleToggleTodo = async (item: TodayTodoItem): Promise<void> => {
+  const handleUpdateTodo = async (
+    item: TodayTodoItem,
+    patch: Partial<TodayTodoItem>
+  ): Promise<void> => {
+    const merged = { ...item, ...patch }
     try {
+      // Strictly pick schema-allowed fields (never spread createdAt / updatedAt)
       await deliveryMutate('/api/workspace-todos', {
-        body: { ...item, status: item.status === 'done' ? 'todo' : 'done' }
+        body: {
+          id: merged.id,
+          title: merged.title,
+          details: merged.details ?? '',
+          dueDate: merged.dueDate ?? '',
+          priority: merged.priority === 'high' ? 'high' : 'normal',
+          status: merged.status === 'doing' || merged.status === 'done' ? merged.status : 'todo'
+        },
+        confirmed: true
       })
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '更新失败')
+      toast.error(error instanceof Error ? error.message : '更新待办失败')
     }
   }
 
   const handleDeleteTodo = async (id: string): Promise<void> => {
     try {
-      await deliveryMutate('/api/workspace-todos/delete', { body: { id } })
+      await deliveryMutate('/api/workspace-todos/delete', { body: { id }, confirmed: true })
       toast.success('已删除待办')
       await load()
     } catch (error) {
@@ -184,7 +224,7 @@ export function TodayView({
         items={[
           { label: '待办事项', value: pendingTodos, hint: `共 ${todos.length} 项` },
           {
-            label: 'Jira 关注任务',
+            label: 'Jira 进行中',
             value: issues.length,
             hint: '进入任务与交付',
             onClick: () => onNavigate('tasks-hub')
@@ -223,7 +263,7 @@ export function TodayView({
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           <div className="flex flex-col gap-4 xl:col-span-7">
             <DeliverySectionCard
-              title="今日 Jira 任务"
+              title="活跃 Jira 任务"
               meta={`${issues.length}`}
               actions={
                 <Button
@@ -242,12 +282,12 @@ export function TodayView({
                 <DeliveryEmpty loading title="正在读取 Jira 任务..." />
               ) : issues.length === 0 ? (
                 <DeliveryEmpty
-                  title="当前没有待处理的 Jira 任务"
+                  title="当前没有未完成的 Jira 任务"
                   description="可在设置与集成中检查 Jira 鉴权配置，或直接进入工作区开发"
                 />
               ) : (
                 <div className="divide-y divide-border/70">
-                  {issues.map((issue) => (
+                  {issues.slice(0, 12).map((issue) => (
                     <div
                       key={issue.key}
                       className="flex items-start justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/50"
@@ -259,7 +299,7 @@ export function TodayView({
                           </span>
                           <DeliveryStatusPill
                             label={issue.status}
-                            tone={issue.statusCategory === '完成' ? 'success' : 'active'}
+                            tone={isDoneCategory(issue.statusCategory) ? 'success' : 'active'}
                           />
                           {issue.priority ? (
                             <span className="font-mono text-3xs text-muted-foreground">
@@ -315,74 +355,23 @@ export function TodayView({
               )}
             </DeliverySectionCard>
 
-            <DeliverySectionCard
-              title="最近团队协作室"
-              meta={`${rooms.length}`}
-              actions={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 gap-1 px-2 text-3xs"
-                  onClick={() => onNavigate('team-chat')}
-                >
-                  进入团队群聊
-                  <ArrowUpRight className="size-3" />
-                </Button>
-              }
-            >
-              {rooms.length === 0 ? (
-                <DeliveryEmpty title="暂无团队群聊记录" />
-              ) : (
-                <div className="divide-y divide-border/70">
-                  {rooms.map((room) => (
-                    <button
-                      key={room.id}
-                      type="button"
-                      onClick={() => onNavigate('team-chat')}
-                      className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-accent/50"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <Users className="size-3.5 shrink-0 text-muted-foreground" />
-                          <span className="truncate text-[13px] font-medium text-foreground">
-                            {room.title}
-                          </span>
-                        </div>
-                        {room.workspacePath ? (
-                          <p className="mt-0.5 truncate font-mono text-3xs text-muted-foreground">
-                            {room.workspacePath}
-                          </p>
-                        ) : null}
-                      </div>
-                      <DeliveryStatusPill
-                        label={room.paused ? '已暂停' : room.state || 'idle'}
-                        tone={
-                          room.state === 'running'
-                            ? 'active'
-                            : room.state === 'completed'
-                              ? 'success'
-                              : room.state === 'failed'
-                                ? 'danger'
-                                : 'neutral'
-                        }
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </DeliverySectionCard>
+            <TodayRoomsCard rooms={rooms} onNavigate={onNavigate} />
           </div>
 
           <TodaySideColumn
             todos={todos}
             pendingTodos={pendingTodos}
+            todoSourceNote={todoSourceNote}
             ports={ports}
             newTodoTitle={newTodoTitle}
+            newTodoDueDate={newTodoDueDate}
+            newTodoPriority={newTodoPriority}
             savingTodo={savingTodo}
             onNewTodoTitleChange={setNewTodoTitle}
+            onNewTodoDueDateChange={setNewTodoDueDate}
+            onNewTodoPriorityChange={setNewTodoPriority}
             onAddTodo={(e) => void handleAddTodo(e)}
-            onToggleTodo={(item) => void handleToggleTodo(item)}
+            onUpdateTodo={(item, patch) => void handleUpdateTodo(item, patch)}
             onDeleteTodo={(id) => void handleDeleteTodo(id)}
             onNavigate={onNavigate}
           />

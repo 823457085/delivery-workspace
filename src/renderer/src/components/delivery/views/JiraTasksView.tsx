@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { BarChart3, Calendar, ExternalLink, List, RefreshCw, Search, Sparkles } from 'lucide-react'
+import { BarChart3, Calendar, List, Search, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { T3Select } from '@/components/ui/T3Select'
 import { cn } from '@/lib/class-names'
-import { deliveryGet, deliveryMutate, openDeliveryExternalUrl } from '../lib/delivery-client'
+import { deliveryGet } from '../lib/delivery-client'
 import { launchOrcaAgentTask } from '../lib/orca-bridge'
 import {
   DeliveryEmpty,
@@ -14,31 +14,16 @@ import {
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
+import { JiraIssueDetailPane, type JiraListIssue } from './jira/JiraIssueDetailPane'
 
-type JiraIssue = {
-  key: string
-  url: string
-  summary: string
-  description?: string
-  status: string
-  statusCategory: string
-  issueType: string
-  priority: string
-  project: string
-  projectName: string
-  assignee: string
-  reporter?: string
-  fixVersions?: string[]
-  startDate?: string | null
-  endDate?: string | null
-  dueDate?: string | null
-  subtasks?: { key: string; summary?: string; status: string; statusCategory: string }[]
+function isDoneIssue(issue: JiraListIssue): boolean {
+  return issue.statusCategory === '完成' || issue.statusCategory === 'Done'
 }
 
 export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Element {
   const [loading, setLoading] = useState(true)
-  const [refreshingRemote, setRefreshingRemote] = useState(false)
-  const [issues, setIssues] = useState<JiraIssue[]>([])
+  const [issues, setIssues] = useState<JiraListIssue[]>([])
+  const [includeDone, setIncludeDone] = useState(false)
   const [mode, setMode] = useState<'list' | 'calendar' | 'stats'>('list')
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -47,33 +32,30 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await deliveryGet<{ issues?: JiraIssue[] }>('/api/source/issues')
+      const qs = new URLSearchParams({
+        allTime: 'true',
+        includeSubtasks: 'true',
+        includeDone: String(includeDone),
+        maxResults: '500'
+      })
+      const res = await deliveryGet<{ issues?: JiraListIssue[] }>(
+        `/api/source/issues?${qs.toString()}`
+      )
       const list = res.issues ?? []
       setIssues(list)
-      setSelectedKey((prev) => prev || list[0]?.key || '')
+      setSelectedKey((prev) =>
+        prev && list.some((i) => i.key === prev) ? prev : list[0]?.key || ''
+      )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '读取 Jira 任务失败')
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [includeDone])
 
   useEffect(() => {
     void load()
   }, [load, liveTick])
-
-  const handleSyncRemote = async (): Promise<void> => {
-    setRefreshingRemote(true)
-    try {
-      await deliveryMutate('/api/source/refresh', { body: {} })
-      toast.success('已同步远端 Jira 任务')
-      await load()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '同步远端 Jira 失败')
-    } finally {
-      setRefreshingRemote(false)
-    }
-  }
 
   const statuses = useMemo(
     () => Array.from(new Set(issues.map((i) => i.status).filter(Boolean))),
@@ -133,25 +115,22 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="Jira 任务 · 日历与统计"
-        subtitle={`当前共 ${issues.length} 个任务，支持列表、排期视图与统计分析，一键带入 AI 工作区开工`}
+        subtitle={`当前共 ${issues.length} 个任务，支持实时状态流转、评论互动、排期时间轴与统计分析`}
         onRefresh={() => void load()}
         refreshing={loading}
         actions={
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="h-7 gap-1.5 text-2xs"
-            disabled={refreshingRemote}
-            onClick={() => void handleSyncRemote()}
-          >
-            <RefreshCw className={cn('size-3.5', refreshingRemote && 'animate-spin')} />
-            同步远端 Jira
-          </Button>
+          <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2 py-1 text-2xs text-muted-foreground hover:text-foreground">
+            <input
+              type="checkbox"
+              checked={includeDone}
+              onChange={(e) => setIncludeDone(e.target.checked)}
+              className="size-3 accent-foreground"
+            />
+            包含已完成
+          </label>
         }
       />
 
-      {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-2">
         <div className="flex items-center gap-1">
           {(
@@ -232,17 +211,27 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
                     {issue.endDate ? ` → ${issue.endDate}` : ''}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedKey(issue.key)
+                        setMode('list')
+                      }}
+                      className="flex items-center gap-2 text-left hover:underline"
+                    >
                       <span className="font-mono text-2xs font-semibold text-foreground">
                         {issue.key}
                       </span>
                       <span className="truncate text-[13px] font-medium text-foreground">
                         {issue.summary}
                       </span>
-                    </div>
+                    </button>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <DeliveryStatusPill label={issue.status} />
+                    <DeliveryStatusPill
+                      label={issue.status}
+                      tone={isDoneIssue(issue) ? 'success' : 'active'}
+                    />
                     <Button
                       type="button"
                       variant="secondary"
@@ -270,7 +259,7 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
       ) : (
         <div className="flex min-h-0 flex-1 overflow-hidden">
           <div className="flex w-[360px] shrink-0 flex-col border-r border-border bg-background">
-            <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto divide-y divide-border/60">
+            <div className="scrollbar-sleek min-h-0 flex-1 divide-y divide-border/60 overflow-y-auto">
               {loading && issues.length === 0 ? (
                 <DeliveryEmpty loading title="读取 Jira 任务..." />
               ) : filtered.length === 0 ? (
@@ -292,7 +281,7 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
                       </span>
                       <DeliveryStatusPill
                         label={issue.status}
-                        tone={issue.statusCategory === '完成' ? 'success' : 'active'}
+                        tone={isDoneIssue(issue) ? 'success' : 'active'}
                       />
                     </div>
                     <p className="line-clamp-2 text-[13px] font-medium text-foreground">
@@ -312,101 +301,7 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
             {!selected ? (
               <DeliveryEmpty title="选择一个 Jira 任务查看完整上下文" />
             ) : (
-              <div className="mx-auto flex max-w-4xl flex-col gap-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-2xs font-semibold text-foreground">
-                        {selected.key}
-                      </span>
-                      <DeliveryStatusPill label={selected.status} tone="active" />
-                      <span className="text-3xs text-muted-foreground">
-                        {selected.issueType} · {selected.priority}
-                      </span>
-                    </div>
-                    <h2 className="mt-1 text-[15px] font-semibold text-foreground">
-                      {selected.summary}
-                    </h2>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-7 gap-1.5 text-2xs"
-                      onClick={() =>
-                        void launchOrcaAgentTask({
-                          name: selected.key.toLowerCase(),
-                          prompt: `实现 Jira 任务 ${selected.key}：${selected.summary}\n链接：${selected.url}\n\n${selected.description || ''}`,
-                          jiraKey: selected.key,
-                          jiraTitle: selected.summary,
-                          jiraUrl: selected.url
-                        })
-                      }
-                    >
-                      <Sparkles className="size-3.5" />
-                      用 Orca Agent 开工
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="h-7 gap-1 text-2xs"
-                      onClick={() => void openDeliveryExternalUrl(selected.url)}
-                    >
-                      <ExternalLink className="size-3.5" />
-                      打开 Jira
-                    </Button>
-                  </div>
-                </div>
-
-                <DeliverySectionCard title="任务元数据">
-                  <DeliveryKeyValueRow label="所属项目" value={selected.projectName} />
-                  <DeliveryKeyValueRow label="经办人" value={selected.assignee || '未指派'} />
-                  <DeliveryKeyValueRow
-                    label="排期"
-                    value={
-                      selected.startDate || selected.endDate
-                        ? `${selected.startDate || '?'} → ${selected.endDate || '?'}`
-                        : '未设置'
-                    }
-                    mono
-                  />
-                  <DeliveryKeyValueRow
-                    label="版本"
-                    value={selected.fixVersions?.join(', ') || '—'}
-                    mono
-                  />
-                </DeliverySectionCard>
-
-                {selected.subtasks && selected.subtasks.length > 0 ? (
-                  <DeliverySectionCard title="子任务" meta={`${selected.subtasks.length}`}>
-                    <div className="divide-y divide-border/60">
-                      {selected.subtasks.map((st) => (
-                        <div
-                          key={st.key}
-                          className="flex items-center justify-between gap-2 px-3.5 py-2 text-2xs"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="font-mono font-semibold text-foreground">
-                              {st.key}
-                            </span>
-                            <span className="truncate text-foreground">{st.summary}</span>
-                          </div>
-                          <DeliveryStatusPill label={st.status} />
-                        </div>
-                      ))}
-                    </div>
-                  </DeliverySectionCard>
-                ) : null}
-
-                {selected.description ? (
-                  <DeliverySectionCard title="详细描述">
-                    <pre className="whitespace-pre-wrap p-3.5 font-sans text-2xs leading-relaxed text-foreground">
-                      {selected.description}
-                    </pre>
-                  </DeliverySectionCard>
-                ) : null}
-              </div>
+              <JiraIssueDetailPane issue={selected} onMutated={load} />
             )}
           </div>
         </div>

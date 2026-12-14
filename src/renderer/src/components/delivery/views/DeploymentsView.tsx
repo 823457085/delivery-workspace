@@ -1,289 +1,379 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { ExternalLink, Play, Rocket, ShieldCheck } from 'lucide-react'
-import { toast } from 'sonner'
+import React from 'react'
+import { Plus, Settings, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
-import { deliveryGet, deliveryMutate, openDeliveryExternalUrl } from '../lib/delivery-client'
 import {
   DeliveryEmpty,
   DeliveryMetricStrip,
-  DeliverySectionCard,
-  DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
-
-type DeploymentProject = {
-  id: string
-  name: string
-  repository?: string
-  branches?: string[]
-}
-
-type DeploymentBinding = {
-  id: string
-  projectId: string
-  environment: string
-  jobFullName: string
-}
-
-type DeploymentRun = {
-  id: string
-  projectName: string
-  environment: string
-  jobFullName: string
-  status: string
-  provider?: string
-  buildNumber?: number
-  buildUrl?: string
-  createdAt?: string
-  error?: string
-}
-
-type DeploymentSnapshot = {
-  config?: { baseUrl?: string; username?: string; hasToken?: boolean }
-  yunxiao?: { hasToken?: boolean }
-  projects?: DeploymentProject[]
-  bindings?: DeploymentBinding[]
-  runs?: DeploymentRun[]
-}
+import {
+  JenkinsBindingModal,
+  JenkinsSettingsModal,
+  ManualDeploymentModal,
+  YunxiaoSettingsModal
+} from './deployments/DeploymentConfigModals'
+import { JenkinsDeployModal, YunxiaoDeployModal } from './deployments/DeploymentDeployModals'
+import { CloudEnvCard, JenkinsEnvCard } from './deployments/DeploymentEnvCard'
+import { DeploymentProjectSidebar } from './deployments/DeploymentProjectSidebar'
+import { DeploymentRunConsole } from './deployments/DeploymentRunConsole'
+import { buildJenkinsJobUrl, isRunPollable } from './deployments/deployments-types'
+import { useDeploymentsController } from './deployments/useDeploymentsController'
 
 export function DeploymentsView({ liveTick }: { liveTick: number }): React.JSX.Element {
-  const [loading, setLoading] = useState(true)
-  const [data, setData] = useState<DeploymentSnapshot>({})
-  const [tab, setTab] = useState<'bindings' | 'runs'>('bindings')
-  const [triggeringId, setTriggeringId] = useState<string | null>(null)
+  const c = useDeploymentsController(liveTick)
+  const totalCloudEnvs = c.nativeProjects.reduce((sum, p) => sum + p.environments.length, 0)
+  const totalJenkinsEnvs = c.dashboard?.bindings.length ?? 0
+  const activeRuns = (c.dashboard?.runs ?? []).filter(isRunPollable).length
+  const configuredJenkins = Boolean(c.dashboard?.config.hasToken)
+  const configuredCloud = Boolean(c.dashboard?.yunxiao?.hasToken)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await deliveryGet<DeploymentSnapshot>('/api/deployments')
-      setData(res)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '读取部署数据失败')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load, liveTick])
-
-  const projectsById = new Map((data.projects ?? []).map((p) => [p.id, p]))
-  const bindings = data.bindings ?? []
-  const runs = data.runs ?? []
-
-  const handleCheckConnection = async (): Promise<void> => {
-    try {
-      const res = await deliveryMutate<{ message?: string; ok?: boolean }>(
-        '/api/deployments/connection/check',
-        { body: {} }
-      )
-      toast.success(res.message || 'Jenkins 连接正常')
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '连接检测失败')
-    }
-  }
-
-  const handleTrigger = async (binding: DeploymentBinding): Promise<void> => {
-    const project = projectsById.get(binding.projectId)
-    const confirmed = window.confirm(
-      `确认触发部署？\n项目：${project?.name || binding.projectId}\n环境：${binding.environment}\n任务：${binding.jobFullName}`
-    )
-    if (!confirmed) {
-      return
-    }
-    setTriggeringId(binding.id)
-    try {
-      await deliveryMutate('/api/deployments/runs', {
-        body: { bindingId: binding.id, parameters: {} },
-        confirmed: true
-      })
-      toast.success(`已触发 ${binding.environment} 部署任务`)
-      setTab('runs')
-      await load()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '触发部署失败')
-    } finally {
-      setTriggeringId(null)
-    }
-  }
+  const selectedCloudBindings = c.selectedProject
+    ? (c.nativeMap.get(c.selectedProject.id)?.environments ?? [])
+    : []
+  const selectedJenkinsBindings = c.selectedProject ? c.bindingsFor(c.selectedProject.id) : []
+  const visibleCloudBindings = c.providerFilter === 'jenkins' ? [] : selectedCloudBindings
+  const visibleJenkinsBindings = c.providerFilter === 'yunxiao' ? [] : selectedJenkinsBindings
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
-        title="项目部署 · Jenkins & 云效"
+        title="部署发布 · 云效 & Jenkins"
         subtitle={
-          data.config?.baseUrl
-            ? `Jenkins: ${data.config.baseUrl} · 云效 Token: ${data.yunxiao?.hasToken ? '已配置' : '未配置'}`
-            : '统一管理 Jenkins 与云效构建流水线、绑定关系与发版记录'
+          c.dashboard?.config.baseUrl
+            ? `Jenkins: ${c.dashboard.config.baseUrl} · 云效 Token: ${configuredCloud ? '已配置' : '未配置'}`
+            : '统一发起云效与 Jenkins 多环境发布，支持参数配置与实时结构化日志检索'
         }
-        onRefresh={() => void load()}
-        refreshing={loading}
+        onRefresh={() => void c.load()}
+        refreshing={c.loading}
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 gap-1.5 text-2xs"
-            onClick={() => void handleCheckConnection()}
-          >
-            <ShieldCheck className="size-3.5" />
-            检测 Jenkins 连通性
-          </Button>
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 text-2xs"
+              onClick={() => {
+                c.setCloudTarget(null)
+                c.setCloudSettingsOpen(true)
+              }}
+            >
+              <Settings className="size-3" />
+              云效设置
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 text-2xs"
+              disabled={!configuredJenkins || c.checkingConn}
+              onClick={() => void c.handleCheckConnection()}
+            >
+              <ShieldCheck className="size-3" />
+              {c.checkingConn ? '检测中...' : '检查 Jenkins'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1 text-2xs"
+              onClick={() => {
+                c.setJenkinsForm({
+                  baseUrl: c.dashboard?.config.baseUrl || 'https://jenkins.hahabianli.com',
+                  username: c.dashboard?.config.username || '',
+                  token: ''
+                })
+                c.setJenkinsSettingsOpen(true)
+              }}
+            >
+              <Settings className="size-3" />
+              Jenkins 设置
+            </Button>
+          </>
         }
       />
 
       <DeliveryMetricStrip
         items={[
-          { label: '关联项目', value: data.projects?.length ?? 0 },
-          { label: '已绑定流水线', value: bindings.length, onClick: () => setTab('bindings') },
-          { label: '历史构建', value: runs.length, onClick: () => setTab('runs') },
           {
-            label: '成功构建',
-            value: runs.filter((r) => r.status === 'success').length
+            label: '已接入部署项目',
+            value: c.allProjects.filter((p) => c.isConfiguredProject(p.id)).length,
+            hint: `共 ${c.allProjects.length} 个候选仓库`
+          },
+          {
+            label: '多环境发布入口',
+            value: totalCloudEnvs + totalJenkinsEnvs,
+            hint: `云效 ${totalCloudEnvs} · Jenkins ${totalJenkinsEnvs}`
+          },
+          {
+            label: '运行 / 排队中',
+            value: activeRuns,
+            hint: `历史记录 ${c.dashboard?.runs.length ?? 0} 条`
+          },
+          {
+            label: '平台凭据状态',
+            value:
+              configuredJenkins && configuredCloud
+                ? '双平台就绪'
+                : configuredJenkins
+                  ? 'Jenkins 就绪'
+                  : configuredCloud
+                    ? '云效就绪'
+                    : '待配置',
+            hint: `${configuredJenkins ? 'Jenkins ✓' : 'Jenkins 未配'} · ${configuredCloud ? '云效 ✓' : '云效未配'}`
           }
         ]}
       />
 
-      <div className="flex items-center gap-1 border-b border-border px-5 py-1.5">
-        <button
-          type="button"
-          onClick={() => setTab('bindings')}
-          className={cn(
-            'rounded-md px-2.5 py-1 text-2xs font-medium',
-            tab === 'bindings'
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent/50'
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[236px_minmax(0,1fr)]">
+        <DeploymentProjectSidebar
+          projects={c.visibleProjects}
+          selectedProjectId={c.selectedProjectId}
+          search={c.search}
+          loading={c.loading}
+          nativeMap={c.nativeMap}
+          bindingsFor={c.bindingsFor}
+          onChangeSearch={c.setSearch}
+          onSelectProject={c.setSelectedProjectId}
+        />
+
+        <main className="scrollbar-sleek flex min-h-0 flex-col gap-4 overflow-y-auto p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+            <div className="min-w-0">
+              <h2 className="text-[15px] font-semibold text-foreground">
+                {c.selectedProject?.name || '项目部署'}
+              </h2>
+              <p className="mt-0.5 truncate font-mono text-2xs text-muted-foreground">
+                {c.selectedProject?.repository || '从左侧选择一个项目，查看部署环境与实时构建日志'}
+              </p>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 gap-1 text-2xs"
+              disabled={c.allProjects.length === 0}
+              onClick={() => {
+                c.setManualForm({
+                  projectId: c.selectedProject?.id || c.allProjects[0]?.id || '',
+                  environment: '',
+                  url: ''
+                })
+                c.setManualOpen(true)
+              }}
+            >
+              <Plus className="size-3.5" />
+              添加部署
+            </Button>
+          </div>
+
+          {!c.selectedProject ? (
+            <DeliveryEmpty loading={c.loading} title="请选择左侧项目或点击右上角添加部署" />
+          ) : (
+            <>
+              <section className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-xs font-semibold text-foreground">
+                      部署环境 ({selectedCloudBindings.length + selectedJenkinsBindings.length})
+                    </h3>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => c.setProviderFilter('all')}
+                        className={cn(
+                          'h-6 rounded-md border px-2 text-3xs',
+                          c.providerFilter === 'all'
+                            ? 'border-foreground/30 bg-accent text-foreground'
+                            : 'border-border/70 text-muted-foreground hover:bg-accent/40'
+                        )}
+                      >
+                        全部 {selectedCloudBindings.length + selectedJenkinsBindings.length}
+                      </button>
+                      {selectedCloudBindings.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => c.setProviderFilter('yunxiao')}
+                          className={cn(
+                            'h-6 rounded-md border px-2 text-3xs',
+                            c.providerFilter === 'yunxiao'
+                              ? 'border-foreground/30 bg-accent text-foreground'
+                              : 'border-border/70 text-muted-foreground hover:bg-accent/40'
+                          )}
+                        >
+                          云效 {selectedCloudBindings.length}
+                        </button>
+                      ) : null}
+                      {selectedJenkinsBindings.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => c.setProviderFilter('jenkins')}
+                          className={cn(
+                            'h-6 rounded-md border px-2 text-3xs',
+                            c.providerFilter === 'jenkins'
+                              ? 'border-foreground/30 bg-accent text-foreground'
+                              : 'border-border/70 text-muted-foreground hover:bg-accent/40'
+                          )}
+                        >
+                          Jenkins {selectedJenkinsBindings.length}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-2xs text-muted-foreground hover:text-foreground"
+                    onClick={() => void c.openJenkinsBindingEditor(c.selectedProject!)}
+                  >
+                    + 从 Jenkins 选择任务
+                  </Button>
+                </div>
+
+                {visibleCloudBindings.length + visibleJenkinsBindings.length === 0 ? (
+                  <DeliveryEmpty title="当前筛选下暂无部署环境" />
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {visibleCloudBindings.map((binding) => (
+                      <CloudEnvCard
+                        key={binding.url}
+                        binding={binding}
+                        latestRun={c.latestRunForBinding(binding.url)}
+                        busy={c.preparingCloudUrl === binding.url}
+                        copied={c.copiedKey === binding.url}
+                        onDeploy={() => void c.handlePrepareCloud(c.selectedProject!, binding)}
+                        onInspectLog={(run) => c.setSelectedRun(run)}
+                        onCopy={() => void c.handleCopy(binding.url, binding.url, '云效流水线地址')}
+                      />
+                    ))}
+                    {visibleJenkinsBindings.map((binding) => (
+                      <JenkinsEnvCard
+                        key={binding.id}
+                        binding={binding}
+                        baseUrl={c.dashboard?.config.baseUrl}
+                        latestRun={c.latestRunForBinding(binding.id)}
+                        busy={c.preparingBindingId === binding.id}
+                        copied={c.copiedKey === binding.id}
+                        onDeploy={() => void c.handlePrepareJenkins(binding)}
+                        onInspectLog={(run) => c.setSelectedRun(run)}
+                        onCopy={() =>
+                          void c.handleCopy(
+                            buildJenkinsJobUrl(c.dashboard?.config.baseUrl, binding.jobFullName),
+                            binding.id,
+                            'Jenkins 任务地址'
+                          )
+                        }
+                        onEdit={() => void c.openJenkinsBindingEditor(c.selectedProject!, binding)}
+                        onDelete={() => void c.handleDeleteBinding(binding)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              <DeploymentRunConsole
+                projectName={c.selectedProject.name}
+                runs={c.projectRuns}
+                selectedRun={c.selectedRun}
+                onSelectRun={c.setSelectedRun}
+                onRunUpdated={(updated) => {
+                  c.setSelectedRun((prev) => (prev?.id === updated.id ? updated : prev))
+                  c.setDashboard((prev) =>
+                    prev
+                      ? { ...prev, runs: prev.runs.map((r) => (r.id === updated.id ? updated : r)) }
+                      : prev
+                  )
+                }}
+                onRefreshDashboard={c.load}
+              />
+            </>
           )}
-        >
-          已绑定部署任务 ({bindings.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('runs')}
-          className={cn(
-            'rounded-md px-2.5 py-1 text-2xs font-medium',
-            tab === 'runs'
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent/50'
-          )}
-        >
-          发版记录 ({runs.length})
-        </button>
+        </main>
       </div>
 
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto p-5">
-        {tab === 'bindings' ? (
-          bindings.length === 0 ? (
-            <DeliveryEmpty loading={loading} title="暂无已绑定的 Jenkins / 云效流水线" />
-          ) : (
-            <DeliverySectionCard title="流水线绑定清单" meta={`${bindings.length}`}>
-              <div className="divide-y divide-border/70">
-                {bindings.map((binding) => {
-                  const project = projectsById.get(binding.projectId)
-                  return (
-                    <div
-                      key={binding.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-accent/40"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <Rocket className="size-3.5 shrink-0 text-muted-foreground" />
-                          <span className="truncate text-[13px] font-medium text-foreground">
-                            {project?.name || binding.projectId}
-                          </span>
-                          <span className="rounded border border-border px-1.5 py-0.5 font-mono text-3xs uppercase text-muted-foreground">
-                            {binding.environment}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate font-mono text-3xs text-muted-foreground">
-                          {binding.jobFullName}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        className="h-7 gap-1.5 text-2xs"
-                        disabled={triggeringId === binding.id}
-                        onClick={() => void handleTrigger(binding)}
-                      >
-                        <Play className="size-3" />
-                        {triggeringId === binding.id ? '触发中...' : '触发构建'}
-                      </Button>
-                    </div>
-                  )
-                })}
-              </div>
-            </DeliverySectionCard>
-          )
-        ) : runs.length === 0 ? (
-          <DeliveryEmpty title="暂无发版构建记录" />
-        ) : (
-          <DeliverySectionCard title="最近发版记录" meta={`${runs.length}`}>
-            <div className="divide-y divide-border/70">
-              {runs.map((run) => (
-                <div
-                  key={run.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-accent/40"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13px] font-medium text-foreground">
-                        {run.projectName}
-                      </span>
-                      <span className="rounded border border-border px-1.5 py-0.5 font-mono text-3xs text-muted-foreground">
-                        {run.environment}
-                      </span>
-                      {run.provider ? (
-                        <span className="font-mono text-3xs text-muted-foreground">
-                          [{run.provider}]
-                        </span>
-                      ) : null}
-                      {run.buildNumber ? (
-                        <span className="font-mono text-3xs text-muted-foreground">
-                          #{run.buildNumber}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 truncate font-mono text-3xs text-muted-foreground">
-                      {run.jobFullName}
-                      {run.createdAt ? ` · ${new Date(run.createdAt).toLocaleString('zh-CN')}` : ''}
-                    </p>
-                    {run.error ? (
-                      <p className="mt-1 font-mono text-3xs text-destructive">{run.error}</p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <DeliveryStatusPill
-                      label={run.status}
-                      tone={
-                        run.status === 'success'
-                          ? 'success'
-                          : run.status === 'failed'
-                            ? 'danger'
-                            : run.status === 'running' || run.status === 'queued'
-                              ? 'active'
-                              : 'neutral'
-                      }
-                    />
-                    {run.buildUrl ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => void openDeliveryExternalUrl(run.buildUrl!)}
-                      >
-                        <ExternalLink className="size-3.5" />
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </DeliverySectionCard>
-        )}
-      </div>
+      {c.deployTarget ? (
+        <JenkinsDeployModal
+          projectName={
+            c.allProjects.find((p) => p.id === c.deployTarget!.binding.projectId)?.name ||
+            c.deployTarget.binding.projectId
+          }
+          binding={c.deployTarget.binding}
+          job={c.deployTarget.job}
+          parameters={c.deployParams}
+          onChangeParam={(name, val) => c.setDeployParams((prev) => ({ ...prev, [name]: val }))}
+          unknownPrevious={c.latestRunForBinding(c.deployTarget.binding.id)?.status === 'unknown'}
+          acknowledgeUnknown={c.deployAckUnknown}
+          onChangeAcknowledge={c.setDeployAckUnknown}
+          submitting={c.submittingJenkins}
+          onClose={() => c.setDeployTarget(null)}
+          onSubmit={() => void c.handleSubmitJenkinsDeploy()}
+        />
+      ) : null}
+
+      {c.cloudTarget?.pipeline ? (
+        <YunxiaoDeployModal
+          project={c.cloudTarget.project}
+          binding={c.cloudTarget.binding}
+          pipeline={c.cloudTarget.pipeline}
+          branches={c.cloudBranches}
+          onChangeBranch={(repo, branch) =>
+            c.setCloudBranches((prev) => ({ ...prev, [repo]: branch }))
+          }
+          unknownPrevious={c.latestRunForBinding(c.cloudTarget.binding.url)?.status === 'unknown'}
+          acknowledgeUnknown={c.cloudAckUnknown}
+          onChangeAcknowledge={c.setCloudAckUnknown}
+          submitting={c.submittingCloud}
+          onClose={() => c.setCloudTarget(null)}
+          onSubmit={() => void c.handleSubmitCloudDeploy()}
+        />
+      ) : null}
+
+      {c.manualOpen ? (
+        <ManualDeploymentModal
+          projects={c.allProjects}
+          form={c.manualForm}
+          onChange={c.setManualForm}
+          saving={c.savingManual}
+          onClose={() => c.setManualOpen(false)}
+          onSubmit={() => void c.handleSaveManual()}
+        />
+      ) : null}
+
+      {c.bindingOpen ? (
+        <JenkinsBindingModal
+          projects={c.dashboard?.projects ?? []}
+          jobs={c.jobs}
+          jobsLoading={c.jobsLoading}
+          form={c.bindingForm}
+          onChange={c.setBindingForm}
+          onRefreshJobs={() => void c.readJobs()}
+          saving={c.savingBinding}
+          onClose={() => c.setBindingOpen(false)}
+          onSubmit={() => void c.handleSaveBinding()}
+        />
+      ) : null}
+
+      {c.jenkinsSettingsOpen ? (
+        <JenkinsSettingsModal
+          configured={configuredJenkins}
+          form={c.jenkinsForm}
+          onChange={c.setJenkinsForm}
+          saving={c.savingJenkinsSettings}
+          onClose={() => c.setJenkinsSettingsOpen(false)}
+          onSubmit={() => void c.handleSaveJenkinsSettings()}
+        />
+      ) : null}
+
+      {c.cloudSettingsOpen ? (
+        <YunxiaoSettingsModal
+          configured={configuredCloud}
+          token={c.cloudToken}
+          onChangeToken={c.setCloudToken}
+          saving={c.savingCloudSettings}
+          onClose={() => c.setCloudSettingsOpen(false)}
+          onSubmit={() => void c.handleSaveCloudSettings()}
+        />
+      ) : null}
     </div>
   )
 }

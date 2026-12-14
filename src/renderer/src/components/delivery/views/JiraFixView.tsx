@@ -1,25 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Bug,
-  ExternalLink,
-  FileText,
-  FolderOpen,
-  Layers,
-  RefreshCw,
-  Search,
-  Sparkles
-} from 'lucide-react'
+import { Bug, ExternalLink, FileText, FolderOpen, Layers, RefreshCw, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/class-names'
+import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
 import {
   deliveryGet,
   deliveryMutate,
   openDeliveryExternalUrl,
   openDeliveryLocalPath
 } from '../lib/delivery-client'
-import { launchOrcaAgentTask, openProjectInOrcaWorkspace } from '../lib/orca-bridge'
+import { openProjectInOrcaWorkspace } from '../lib/orca-bridge'
 import {
   DeliveryEmpty,
   DeliveryKeyValueRow,
@@ -27,6 +19,8 @@ import {
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
+import { JiraFixHandoffModal } from './jira/JiraFixHandoffModal'
+import { JiraFixResolveBanner, type ResolvedJiraFix } from './jira/JiraFixResolveBanner'
 
 type JiraFixRecord = {
   id: string
@@ -35,6 +29,7 @@ type JiraFixRecord = {
   runId?: string
   error?: string
   status?: string
+  runStatus?: string
   createdAt?: string
   issue?: {
     key: string
@@ -46,26 +41,14 @@ type JiraFixRecord = {
     assignee?: string
     description?: string
   }
-  config?: {
-    repositoryPath?: string
+  input?: {
+    issueKey?: string
+    repository?: string
+    parentDirectory?: string
     baseBranch?: string
-    featureBranch?: string
+    branch?: string
+    notes?: string
   }
-}
-
-type ResolvedJiraFix = {
-  issue?: {
-    key: string
-    summary: string
-    url?: string
-    status?: string
-    priority?: string
-    projectName?: string
-    description?: string
-  }
-  suggestedBranch?: string
-  repositoryPath?: string
-  baseBranch?: string
 }
 
 export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Element {
@@ -75,7 +58,11 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
   const [issueInput, setIssueInput] = useState('')
   const [resolving, setResolving] = useState(false)
   const [resolved, setResolved] = useState<ResolvedJiraFix | null>(null)
-  const [handoffDraft, setHandoffDraft] = useState<string>('')
+  const [selectedRepo, setSelectedRepo] = useState('')
+  const [baseBranch, setBaseBranch] = useState('master')
+  const [fixBranch, setFixBranch] = useState('')
+  const [startingFix, setStartingFix] = useState(false)
+  const [handoffRecordId, setHandoffRecordId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -83,7 +70,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
       const res = await deliveryGet<{ records?: JiraFixRecord[] }>('/api/agent-runtimes/jira-fix')
       const list = res.records ?? []
       setRecords(list)
-      setSelectedId((prev) => prev || list[0]?.id || '')
+      setSelectedId((prev) => (prev && list.some((r) => r.id === prev) ? prev : list[0]?.id || ''))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '读取 Jira 修复记录失败')
     } finally {
@@ -100,6 +87,14 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
     [records, selectedId]
   )
 
+  const allResolvedRepos = useMemo(() => {
+    if (!resolved) {
+      return []
+    }
+    const list = [...(resolved.candidates ?? []), ...(resolved.projects ?? [])]
+    return [...new Map(list.map((p) => [p.repository, p])).values()]
+  }, [resolved])
+
   const handleResolve = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault()
     const key = issueInput.trim()
@@ -113,6 +108,10 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
         confirmed: true
       })
       setResolved(data)
+      const first = data.candidates?.[0] ?? data.projects?.[0]
+      setSelectedRepo(first?.repository || '')
+      setBaseBranch(first?.baseBranch || 'master')
+      setFixBranch(`feature/${(data.issue?.key || key).toLowerCase()}`)
       toast.success(`已解析 Jira 缺陷：${data.issue?.key || key}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '解析 Jira 失败')
@@ -121,26 +120,68 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
     }
   }
 
-  const handleGenerateHandoff = async (id: string): Promise<void> => {
+  const handleStartPersistedFix = async (): Promise<void> => {
+    if (!resolved?.issue || startingFix) {
+      return
+    }
+    const proj = allResolvedRepos.find((p) => p.repository === selectedRepo)
+    if (!proj) {
+      toast.error('请先选择目标代码仓库')
+      return
+    }
+    setStartingFix(true)
     try {
-      const res = await deliveryMutate<{ comment?: string; draft?: string; text?: string }>(
-        `/api/agent-runtimes/jira-fix/${id}/handoff/draft`,
-        { body: {} }
-      )
-      setHandoffDraft(res.comment || res.draft || res.text || JSON.stringify(res, null, 2))
-      toast.success('已生成 Jira 交接草稿')
+      const rec = await deliveryMutate<JiraFixRecord>('/api/agent-runtimes/jira-fix', {
+        body: {
+          requestId: createNonSecureContextUuid(),
+          authorization: 'clone-and-fix-jira',
+          input: {
+            issueKey: resolved.issue.key,
+            repository: proj.repository,
+            parentDirectory: proj.parentDirectory,
+            baseBranch: baseBranch.trim() || proj.baseBranch || 'master',
+            branch: fixBranch.trim() || `feature/${resolved.issue.key.toLowerCase()}`,
+            notes: '',
+            rememberProject: true
+          }
+        },
+        confirmed: true
+      })
+      toast.success(`已创建修复台账并启动隔离工作区修复：${resolved.issue.key}`)
+      setResolved(null)
+      await load()
+      if (rec?.id) {
+        setSelectedId(rec.id)
+      }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '生成交接草稿失败')
+      toast.error(error instanceof Error ? error.message : '发起 Jira 修复失败')
+    } finally {
+      setStartingFix(false)
     }
   }
 
-  const handleReconcile = async (id: string): Promise<void> => {
+  const handleReconcile = async (rec: JiraFixRecord): Promise<void> => {
+    if (rec.status !== 'uncertain') {
+      toast.info('当前记录状态明确，无需人工核对')
+      return
+    }
+    const started = window.confirm(
+      '该修复记录启动结果待核对：\n点击「确定」标记为已启动，点击「取消」标记为未启动。'
+    )
     try {
-      await deliveryMutate(`/api/agent-runtimes/jira-fix/${id}/reconcile`, { body: {} })
-      toast.success('已同步修复状态')
+      await deliveryMutate(`/api/agent-runtimes/jira-fix/${encodeURIComponent(rec.id)}/reconcile`, {
+        body: {
+          outcome: started ? 'started' : 'not_started',
+          ...(rec.runId ? { runId: rec.runId } : {}),
+          note: '',
+          authorization: 'reconcile-uncertain-jira-fix'
+        },
+        confirmed: true
+      })
+      toast.success('已完成状态核对')
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '同步失败')
+      toast.error(error instanceof Error ? error.message : '核对失败')
     }
   }
 
@@ -148,12 +189,11 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="Jira 缺陷修复"
-        subtitle="输入 Jira Key 或链接自动解析缺陷与仓库配置，直接用隔离 Worktree 修复并生成交接草稿"
+        subtitle="输入 Jira Key 自动匹配仓库与基准分支，写入修复台账并支持四段评论提测交接"
         onRefresh={() => void load()}
         refreshing={loading}
       />
 
-      {/* Quick Jira Key Resolver Bar */}
       <form
         onSubmit={(e) => void handleResolve(e)}
         className="flex flex-wrap items-center gap-2 border-b border-border bg-card/50 px-5 py-2.5"
@@ -169,48 +209,29 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
         </div>
         <Button type="submit" size="sm" className="h-8 gap-1.5 text-2xs" disabled={resolving}>
           <Bug className="size-3.5" />
-          {resolving ? '解析中...' : '解析缺陷并准备修复'}
+          {resolving ? '解析中...' : '解析缺陷'}
         </Button>
       </form>
 
       {resolved?.issue ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-accent/35 px-5 py-2.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-2xs font-semibold text-foreground">
-                {resolved.issue.key}
-              </span>
-              {resolved.issue.status ? <DeliveryStatusPill label={resolved.issue.status} /> : null}
-              <span className="truncate text-[13px] font-medium text-foreground">
-                {resolved.issue.summary}
-              </span>
-            </div>
-            {resolved.repositoryPath ? (
-              <p className="mt-0.5 truncate font-mono text-3xs text-muted-foreground">
-                匹配仓库：{resolved.repositoryPath} · 基准分支：{resolved.baseBranch || 'default'}
-              </p>
-            ) : null}
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            className="h-7 gap-1.5 text-2xs"
-            onClick={() =>
-              void launchOrcaAgentTask({
-                name: resolved.issue!.key.toLowerCase(),
-                prompt: `修复 Jira 缺陷 ${resolved.issue!.key}：${resolved.issue!.summary}\n链接：${resolved.issue!.url || ''}\n\n${resolved.issue!.description || ''}`,
-                repoPath: resolved.repositoryPath,
-                baseBranch: resolved.baseBranch,
-                jiraKey: resolved.issue!.key,
-                jiraTitle: resolved.issue!.summary,
-                jiraUrl: resolved.issue!.url
-              })
+        <JiraFixResolveBanner
+          resolved={resolved}
+          repos={allResolvedRepos}
+          selectedRepo={selectedRepo}
+          baseBranch={baseBranch}
+          fixBranch={fixBranch}
+          starting={startingFix}
+          onSelectRepo={(repo) => {
+            setSelectedRepo(repo)
+            const match = allResolvedRepos.find((p) => p.repository === repo)
+            if (match?.baseBranch) {
+              setBaseBranch(match.baseBranch)
             }
-          >
-            <Sparkles className="size-3.5" />
-            立即在隔离 Worktree 修复
-          </Button>
-        </div>
+          }}
+          onChangeBaseBranch={setBaseBranch}
+          onChangeFixBranch={setFixBranch}
+          onStartPersisted={() => void handleStartPersistedFix()}
+        />
       ) : null}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -218,39 +239,38 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
           <div className="border-b border-border px-3 py-2 text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
             修复工作区记录 ({records.length})
           </div>
-          <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto divide-y divide-border/60">
+          <div className="scrollbar-sleek min-h-0 flex-1 divide-y divide-border/60 overflow-y-auto">
             {loading && records.length === 0 ? (
               <DeliveryEmpty loading title="加载修复记录..." />
             ) : records.length === 0 ? (
               <DeliveryEmpty title="暂无 Jira 修复记录" />
             ) : (
               records.map((rec) => {
-                const active = selected?.id === rec.id
+                const effStatus = rec.runStatus || rec.status || 'started'
                 return (
                   <button
                     key={rec.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedId(rec.id)
-                      setHandoffDraft('')
-                    }}
+                    onClick={() => setSelectedId(rec.id)}
                     className={cn(
                       'flex w-full flex-col gap-1 px-3 py-2.5 text-left transition-colors',
-                      active ? 'bg-accent' : 'hover:bg-accent/40'
+                      selected?.id === rec.id ? 'bg-accent' : 'hover:bg-accent/40'
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-2xs font-semibold text-foreground">
-                        {rec.issue?.key || rec.id.slice(0, 8)}
+                        {rec.issue?.key || rec.input?.issueKey || rec.id.slice(0, 8)}
                       </span>
                       <DeliveryStatusPill
-                        label={rec.status || 'started'}
+                        label={effStatus}
                         tone={
-                          rec.status === 'completed'
+                          effStatus === 'completed'
                             ? 'success'
-                            : rec.status === 'failed'
+                            : effStatus === 'failed'
                               ? 'danger'
-                              : 'active'
+                              : effStatus === 'uncertain'
+                                ? 'warning'
+                                : 'active'
                         }
                       />
                     </div>
@@ -258,7 +278,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                       {rec.issue?.summary || '无标题'}
                     </p>
                     <p className="truncate font-mono text-3xs text-muted-foreground">
-                      {rec.workspacePath?.split('/').pop()}
+                      {rec.input?.branch || rec.workspacePath?.split('/').pop()}
                     </p>
                   </button>
                 )
@@ -276,14 +296,11 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-2xs font-semibold text-foreground">
-                      {selected.issue?.key}
+                      {selected.issue?.key || selected.input?.issueKey}
                     </span>
-                    <DeliveryStatusPill label={selected.status || 'started'} tone="active" />
-                    {selected.issue?.priority ? (
-                      <span className="font-mono text-3xs text-muted-foreground">
-                        {selected.issue.priority}
-                      </span>
-                    ) : null}
+                    <DeliveryStatusPill
+                      label={selected.runStatus || selected.status || 'started'}
+                    />
                   </div>
                   <h2 className="mt-1 text-[15px] font-semibold text-foreground">
                     {selected.issue?.summary}
@@ -303,7 +320,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                       }
                     >
                       <Layers className="size-3.5" />
-                      在工作区打开 Worktree
+                      打开 Worktree
                     </Button>
                   ) : null}
                   <Button
@@ -311,21 +328,23 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                     variant="secondary"
                     size="sm"
                     className="h-7 gap-1 text-2xs"
-                    onClick={() => void handleGenerateHandoff(selected.id)}
+                    onClick={() => setHandoffRecordId(selected.id)}
                   >
                     <FileText className="size-3.5" />
-                    生成交接草稿
+                    提测交接 / 写评论
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 gap-1 text-2xs"
-                    onClick={() => void handleReconcile(selected.id)}
-                  >
-                    <RefreshCw className="size-3.5" />
-                    对账状态
-                  </Button>
+                  {selected.status === 'uncertain' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 border-amber-500/40 text-2xs text-amber-400"
+                      onClick={() => void handleReconcile(selected)}
+                    >
+                      <RefreshCw className="size-3.5" />
+                      核对待确认状态
+                    </Button>
+                  ) : null}
                   {selected.workspacePath ? (
                     <Button
                       type="button"
@@ -355,18 +374,18 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                   value={selected.workspacePath || '—'}
                   mono
                 />
+                <DeliveryKeyValueRow
+                  label="代码仓库"
+                  value={selected.input?.repository || '—'}
+                  mono
+                />
+                <DeliveryKeyValueRow
+                  label="分支 / 基准"
+                  value={`${selected.input?.branch || '—'} ← ${selected.input?.baseBranch || '—'}`}
+                  mono
+                />
                 <DeliveryKeyValueRow label="Head SHA" value={selected.headSha || '—'} mono />
-                <DeliveryKeyValueRow label="所属项目" value={selected.issue?.projectName || '—'} />
-                <DeliveryKeyValueRow label="经办人" value={selected.issue?.assignee || '—'} />
               </DeliverySectionCard>
-
-              {handoffDraft ? (
-                <DeliverySectionCard title="生成的 Jira 交接草稿">
-                  <pre className="whitespace-pre-wrap p-3.5 font-mono text-2xs leading-relaxed text-foreground">
-                    {handoffDraft}
-                  </pre>
-                </DeliverySectionCard>
-              ) : null}
 
               {selected.issue?.description ? (
                 <DeliverySectionCard title="缺陷描述">
@@ -379,6 +398,14 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
           )}
         </div>
       </div>
+
+      {handoffRecordId ? (
+        <JiraFixHandoffModal
+          recordId={handoffRecordId}
+          onClose={() => setHandoffRecordId(null)}
+          onDone={load}
+        />
+      ) : null}
     </div>
   )
 }

@@ -16,6 +16,7 @@ import {
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
+import { DeliveryGovernanceCards } from './settings/DeliveryGovernanceCards'
 import type { DeliveryConnectionStatus } from '../../../../../shared/delivery/delivery-ipc-types'
 
 type BrowserConnectionState = {
@@ -30,9 +31,12 @@ type BrowserConnectionState = {
 }
 
 type ReportsDashboard = {
-  settings?: { confirmedGroupName?: string; policies?: Record<string, unknown> }
+  settings?: {
+    confirmedGroupName?: string
+    policies?: { id: string; name: string; enabled: boolean }[]
+  }
   scheduler?: { online?: boolean; note?: string }
-  history?: { id?: string; title?: string; createdAt?: string; status?: string }[]
+  history?: { id?: string; policyName?: string; attemptedAt?: string; status?: string }[]
 }
 
 type CursorAccountsSnapshot = {
@@ -73,7 +77,7 @@ export function DeliverySettingsView({
       deliveryGet<BrowserConnectionState>('/api/browser/connection'),
       deliveryGet<ReportsDashboard>('/api/workspace-reports'),
       deliveryGet<CursorAccountsSnapshot>('/api/agent-runtimes/cursor-accounts'),
-      deliveryGet<RuntimeListSnapshot>('/api/agent-runtimes?status=0')
+      deliveryGet<RuntimeListSnapshot>('/api/agent-runtimes/status')
     ])
     if (brRes.status === 'fulfilled') {
       setBrowser(brRes.value)
@@ -362,6 +366,8 @@ export function DeliverySettingsView({
               </Button>
             </div>
           </DeliverySectionCard>
+
+          <DeliveryGovernanceCards />
         </div>
       </div>
     </div>

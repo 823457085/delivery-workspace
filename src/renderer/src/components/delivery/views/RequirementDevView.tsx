@@ -1,42 +1,48 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink, FolderOpen, Layers, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import { Download, FolderOpen, Layers, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
-import {
-  deliveryGet,
-  deliveryMutate,
-  openDeliveryExternalUrl,
-  openDeliveryLocalPath
-} from '../lib/delivery-client'
+import { deliveryGet, deliveryMutate, openDeliveryLocalPath } from '../lib/delivery-client'
 import { launchOrcaAgentTask, openProjectInOrcaWorkspace } from '../lib/orca-bridge'
 import {
   DeliveryEmpty,
-  DeliveryKeyValueRow,
-  DeliverySectionCard,
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
 import { RequirementCreateForm } from './RequirementCreateForm'
+import { RequirementMetaCard } from './requirement/RequirementMetaCard'
+import { RequirementStageProgressCard } from './requirement/RequirementStageProgressCard'
 
+type StageEntry = { status: string; evidence?: string }
 type RequirementRecord = {
   id: string
   workspacePath?: string
   headSha?: string
+  runId?: string
   error?: string
   createdAt?: string
   status?: string
+  runStatus?: string
+  progress?: {
+    revision: number
+    issueKeys?: string[]
+    stages?: Record<string, StageEntry>
+  }
   input?: {
     title?: string
     issueKey?: string
     prdUrl?: string
     requirement?: string
     project?: string
+    fixVersion?: string
+    assignee?: string
     startDate?: string
     endDate?: string
     repository?: string
+    parentDirectory?: string
     branch?: string
-    baseBranch?: string
+    confluenceParentUrl?: string
   }
 }
 
@@ -54,7 +60,7 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
       )
       const list = res.records ?? []
       setRecords(list)
-      setSelectedId((prev) => prev || list[0]?.id || '')
+      setSelectedId((prev) => (prev && list.some((r) => r.id === prev) ? prev : list[0]?.id || ''))
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '读取需求开发记录失败')
     } finally {
@@ -71,23 +77,74 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
     [records, selectedId]
   )
 
-  const handleReconcile = async (id: string): Promise<void> => {
+  const handleReconcile = async (rec: RequirementRecord): Promise<void> => {
+    if (rec.status !== 'uncertain') {
+      toast.info('当前记录状态明确，无需核对')
+      return
+    }
+    const started = window.confirm(
+      '该需求记录状态待核对：\n点击「确定」标为已启动，点击「取消」标为未启动。'
+    )
     try {
-      await deliveryMutate(`/api/agent-runtimes/requirement-development/${id}/reconcile`, {
-        body: {}
-      })
+      await deliveryMutate(
+        `/api/agent-runtimes/requirement-development/${encodeURIComponent(rec.id)}/reconcile`,
+        {
+          body: {
+            outcome: started ? 'started' : 'not_started',
+            ...(rec.runId ? { runId: rec.runId } : {}),
+            note: '',
+            authorization: 'reconcile-uncertain-requirement'
+          },
+          confirmed: true
+        }
+      )
       toast.success('已同步最新执行状态')
       await load()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : '同步状态失败')
+      toast.error(error instanceof Error ? error.message : '核对状态失败')
     }
   }
 
-  const handleDelete = async (id: string): Promise<void> => {
+  const handleImportProgress = async (rec: RequirementRecord): Promise<void> => {
+    if (!rec.runId) {
+      toast.info('当前记录尚未关联 Agent Run，无法导入阶段报告')
+      return
+    }
     try {
-      await deliveryMutate(`/api/agent-runtimes/requirement-development/${id}/delete`, {
-        body: {}
-      })
+      await deliveryMutate(
+        `/api/agent-runtimes/requirement-development/${encodeURIComponent(rec.id)}/progress/import`,
+        {
+          body: {
+            runId: rec.runId,
+            expectedRevision: rec.progress?.revision ?? 0,
+            authorization: 'import-requirement-progress'
+          },
+          confirmed: true
+        }
+      )
+      toast.success('已从最新 Agent 交付报告导入 6 阶段进度')
+      await load()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : '导入阶段进度失败')
+    }
+  }
+
+  const handleDelete = async (rec: RequirementRecord): Promise<void> => {
+    if (
+      ['preparing', 'starting'].includes(rec.status || '') ||
+      ['queued', 'running'].includes(rec.runStatus || '')
+    ) {
+      toast.error('当前需求正在运行中，请待结束后再删除')
+      return
+    }
+    if (!window.confirm(`确认删除需求开发记录「${rec.input?.title || rec.id}」？`)) {
+      return
+    }
+    try {
+      await deliveryMutate(
+        `/api/agent-runtimes/requirement-development/${encodeURIComponent(rec.id)}/delete`,
+        { body: {}, confirmed: true }
+      )
       toast.success('已删除需求记录')
       setSelectedId('')
       await load()
@@ -100,7 +157,7 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="需求开发"
-        subtitle="阶段化需求开发台账、交付进度对账，并支持一键切入隔离 Worktree 与 Agent 实施"
+        subtitle="6 阶段需求开发台账、交付报告进度导入与隔离 feature Worktree 管理"
         onRefresh={() => void load()}
         refreshing={loading}
         actions={
@@ -121,48 +178,53 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
           <div className="border-b border-border px-3 py-2 text-3xs font-semibold uppercase tracking-wider text-muted-foreground">
             需求开发记录 ({records.length})
           </div>
-          <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto divide-y divide-border/60">
+          <div className="scrollbar-sleek min-h-0 flex-1 divide-y divide-border/60 overflow-y-auto">
             {loading && records.length === 0 ? (
               <DeliveryEmpty loading title="读取需求记录..." />
             ) : records.length === 0 ? (
               <DeliveryEmpty title="暂无需求开发记录" />
             ) : (
-              records.map((rec) => (
-                <button
-                  key={rec.id}
-                  type="button"
-                  onClick={() => {
-                    setCreating(false)
-                    setSelectedId(rec.id)
-                  }}
-                  className={cn(
-                    'flex w-full flex-col gap-1 px-3 py-2.5 text-left transition-colors',
-                    !creating && selected?.id === rec.id ? 'bg-accent' : 'hover:bg-accent/40'
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-3xs font-semibold text-foreground">
-                      {rec.input?.issueKey || rec.input?.project || 'REQ'}
-                    </span>
-                    <DeliveryStatusPill
-                      label={rec.status || 'unknown'}
-                      tone={
-                        rec.status === 'completed'
-                          ? 'success'
-                          : rec.status === 'failed'
-                            ? 'danger'
-                            : 'active'
-                      }
-                    />
-                  </div>
-                  <p className="line-clamp-2 text-[13px] font-medium text-foreground">
-                    {rec.input?.title || rec.id}
-                  </p>
-                  <p className="truncate font-mono text-3xs text-muted-foreground">
-                    {rec.workspacePath?.split('/').pop() || rec.createdAt?.slice(0, 10)}
-                  </p>
-                </button>
-              ))
+              records.map((rec) => {
+                const effStatus = rec.runStatus || rec.status || 'started'
+                return (
+                  <button
+                    key={rec.id}
+                    type="button"
+                    onClick={() => {
+                      setCreating(false)
+                      setSelectedId(rec.id)
+                    }}
+                    className={cn(
+                      'flex w-full flex-col gap-1 px-3 py-2.5 text-left transition-colors',
+                      !creating && selected?.id === rec.id ? 'bg-accent' : 'hover:bg-accent/40'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-3xs font-semibold text-foreground">
+                        {rec.input?.issueKey || rec.input?.project || 'REQ'}
+                      </span>
+                      <DeliveryStatusPill
+                        label={effStatus}
+                        tone={
+                          effStatus === 'completed'
+                            ? 'success'
+                            : effStatus === 'failed'
+                              ? 'danger'
+                              : effStatus === 'uncertain'
+                                ? 'warning'
+                                : 'active'
+                        }
+                      />
+                    </div>
+                    <p className="line-clamp-2 text-[13px] font-medium text-foreground">
+                      {rec.input?.title || rec.id}
+                    </p>
+                    <p className="truncate font-mono text-3xs text-muted-foreground">
+                      {rec.input?.branch || rec.workspacePath?.split('/').pop()}
+                    </p>
+                  </button>
+                )
+              })
             )}
           </div>
         </div>
@@ -171,7 +233,14 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
           {creating ? (
             <RequirementCreateForm
               onCancel={() => setCreating(false)}
-              onDone={() => setCreating(false)}
+              onDone={(createdId) => {
+                setCreating(false)
+                void load().then(() => {
+                  if (createdId) {
+                    setSelectedId(createdId)
+                  }
+                })
+              }}
             />
           ) : !selected ? (
             <DeliveryEmpty title="选择一条需求开发记录查看详情" />
@@ -186,14 +255,7 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                       </span>
                     ) : null}
                     <DeliveryStatusPill
-                      label={selected.status || 'started'}
-                      tone={
-                        selected.status === 'completed'
-                          ? 'success'
-                          : selected.status === 'failed'
-                            ? 'danger'
-                            : 'active'
-                      }
+                      label={selected.runStatus || selected.status || 'started'}
                     />
                   </div>
                   <h2 className="mt-1 text-[15px] font-semibold text-foreground">
@@ -214,7 +276,7 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                       }
                     >
                       <Layers className="size-3.5" />
-                      在工作区打开 Worktree
+                      打开 Worktree
                     </Button>
                   ) : null}
                   <Button
@@ -233,18 +295,32 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                     }
                   >
                     <Sparkles className="size-3.5" />
-                    启动 Agent 接续
+                    Agent 接续
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-7 gap-1 text-2xs"
-                    onClick={() => void handleReconcile(selected.id)}
-                  >
-                    <RefreshCw className="size-3.5" />
-                    刷新对账
-                  </Button>
+                  {selected.runId ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 text-2xs"
+                      onClick={() => void handleImportProgress(selected)}
+                    >
+                      <Download className="size-3.5" />
+                      导入进度
+                    </Button>
+                  ) : null}
+                  {selected.status === 'uncertain' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 border-amber-500/40 text-2xs text-amber-400"
+                      onClick={() => void handleReconcile(selected)}
+                    >
+                      <RefreshCw className="size-3.5" />
+                      核对状态
+                    </Button>
+                  ) : null}
                   {selected.workspacePath ? (
                     <Button
                       type="button"
@@ -260,10 +336,10 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    onClick={() => void handleDelete(selected.id)}
+                    onClick={() => void handleDelete(selected)}
                     title="删除记录"
                   >
-                    <Trash2 className="size-3.5 text-muted-foreground" />
+                    <Trash2 className="size-3.5 text-muted-foreground hover:text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -274,55 +350,18 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                 </div>
               ) : null}
 
-              <DeliverySectionCard title="执行上下文与隔离边界">
-                <DeliveryKeyValueRow
-                  label="工作区目录"
-                  value={selected.workspacePath || '未分配'}
-                  mono
+              {selected.progress?.stages ? (
+                <RequirementStageProgressCard
+                  revision={selected.progress.revision}
+                  stages={selected.progress.stages}
                 />
-                <DeliveryKeyValueRow
-                  label="目标仓库"
-                  value={selected.input?.repository || '—'}
-                  mono
-                />
-                <DeliveryKeyValueRow
-                  label="分支 / Head SHA"
-                  value={`${selected.input?.branch || selected.input?.baseBranch || '—'} · ${selected.headSha?.slice(0, 10) || '—'}`}
-                  mono
-                />
-                <DeliveryKeyValueRow
-                  label="计划排期"
-                  value={
-                    selected.input?.startDate || selected.input?.endDate
-                      ? `${selected.input?.startDate || '?'} → ${selected.input?.endDate || '?'}`
-                      : '未设置'
-                  }
-                  mono
-                />
-                {selected.input?.prdUrl ? (
-                  <DeliveryKeyValueRow
-                    label="PRD 链接"
-                    value={
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 underline hover:text-foreground"
-                        onClick={() => void openDeliveryExternalUrl(selected.input!.prdUrl!)}
-                      >
-                        打开文档
-                        <ExternalLink className="size-3" />
-                      </button>
-                    }
-                  />
-                ) : null}
-              </DeliverySectionCard>
-
-              {selected.input?.requirement ? (
-                <DeliverySectionCard title="需求原文">
-                  <pre className="whitespace-pre-wrap p-3.5 font-sans text-2xs leading-relaxed text-foreground">
-                    {selected.input.requirement}
-                  </pre>
-                </DeliverySectionCard>
               ) : null}
+
+              <RequirementMetaCard
+                workspacePath={selected.workspacePath}
+                headSha={selected.headSha}
+                input={selected.input}
+              />
             </div>
           )}
         </div>
