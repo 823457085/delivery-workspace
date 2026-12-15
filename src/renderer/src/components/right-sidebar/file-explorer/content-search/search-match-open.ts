@@ -16,6 +16,7 @@ export function openMatchResult(params: {
   resultOwner: FileSearchResultOwner | null
   fileResult: SearchFileResult
   match: SearchMatch
+  placementWorkspaceId?: string | null
   openFile: (
     file: {
       filePath: string
@@ -25,7 +26,10 @@ export function openMatchResult(params: {
       mode: 'edit'
       runtimeEnvironmentId: string | null
     },
-    options: { suppressActiveRuntimeFallback: boolean }
+    options: {
+      placementWorkspaceId?: string
+      suppressActiveRuntimeFallback: boolean
+    }
   ) => string
   setMarkdownViewMode: (fileId: string, mode: 'source') => void
   setPendingEditorReveal: (
@@ -44,6 +48,7 @@ export function openMatchResult(params: {
     resultOwner,
     fileResult,
     match,
+    placementWorkspaceId,
     openFile,
     setMarkdownViewMode,
     setPendingEditorReveal,
@@ -66,6 +71,9 @@ export function openMatchResult(params: {
       mode: 'edit'
     },
     {
+      ...(placementWorkspaceId && placementWorkspaceId !== resultOwner.worktreeId
+        ? { placementWorkspaceId }
+        : {}),
       suppressActiveRuntimeFallback: resultOwner.runtimeEnvironmentId === null
     }
   )

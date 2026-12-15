@@ -19,3 +19,14 @@ export const useActiveWorktree = () => {
       : null
   )
 }
+
+export const useInspectedOrActiveWorktree = (inspectedWorktreeId?: string | null) =>
+  useAppStore((s) => {
+    const id = inspectedWorktreeId ?? s.activeWorktreeId
+    return id
+      ? (s.getKnownWorktreeById(
+          id,
+          inspectedWorktreeId ? undefined : (s.activeWorkspaceExecutionHostId ?? undefined)
+        ) ?? null)
+      : null
+  })

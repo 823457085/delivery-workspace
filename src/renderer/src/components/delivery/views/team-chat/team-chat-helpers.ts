@@ -24,27 +24,39 @@ export const TEAM_CAPABILITY_LABELS: Record<string, string> = {
 export const TEAM_QUICK_PROMPTS = [
   {
     code: '01',
-    tag: '全面体检',
-    label: '代码体检与排优',
-    detail: '只看不改，找出项目隐患并按收益优先级排序',
+    tag: '轻量快修',
+    label: 'Bug 根因排查与最小修复',
+    detail: '快速定位根因、做最小必要修复并由独立模型复核',
+    memberIds: ['engineer', 'reviewer'] as string[],
     prompt:
-      '请先只读摸底当前项目（读取 README、AGENTS.md、ADR/DESIGN.md 与构建测试脚本），围绕正确性、安全、性能、测试缺口与技术债做证据化体检；亲自复核每处 file:line、剔除刻意折中（by-design）后，按收益÷工时杠杆率输出排序清单供我选择，本轮先不要修改源码。'
+      '请先基于当前工作区定位以下问题的根因（附精确 file:line 证据），给出最小必要改动方案并直接修复，随后由审查岗位独立核对 diff 与回归风险：\n问题描述：'
   },
   {
     code: '02',
     tag: '改动自检',
-    label: '增量改动自检',
-    detail: '检查最近未合并改动，提前识别上线风险',
+    label: '增量改动上线前自检',
+    detail: '只读审查当前未合并改动与直接调用方风险',
+    memberIds: ['reviewer'] as string[],
     prompt:
       '请仅针对当前工作区最近的未合并/分支增量改动及直接调用方做上线前审查，区分“本次新引入问题”与“历史存量问题”，给出精确 file:line 证据与验证建议，本轮先不直接改代码。'
   },
   {
     code: '03',
-    tag: '详细方案',
-    label: '先出改造计划',
-    detail: '先列清步骤、文件边界与验证门禁再动手',
+    tag: '先出方案',
+    label: '先出改造计划再动手',
+    detail: '列出文件边界、示范文件与验证门禁，确认后实施',
+    memberIds: [] as string[],
     prompt:
       '请针对我接下来指定的模块输出一份面向零上下文执行模型的自包含改造计划：包含现状代码片段（file:line）、可模仿的示范文件、允许与禁改文件边界、每步可执行的验证门禁命令及 STOP 熔断条件，确认后再进入实施。'
+  },
+  {
+    code: '04',
+    tag: '全面体检',
+    label: '代码体检与排优清单',
+    detail: '只看不改，排查隐患并按收益÷工时优先级排序',
+    memberIds: ['analyst', 'reviewer'] as string[],
+    prompt:
+      '请先只读摸底当前项目（读取 README、AGENTS.md、ADR/DESIGN.md 与构建测试脚本），围绕正确性、安全、性能、测试缺口与技术债做证据化体检；亲自复核每处 file:line、剔除刻意折中（by-design）后，按收益÷工时杠杆率输出排序清单供我选择，本轮先不要修改源码。'
   }
 ] as const
 

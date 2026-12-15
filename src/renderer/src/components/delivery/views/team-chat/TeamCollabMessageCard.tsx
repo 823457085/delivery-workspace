@@ -1,5 +1,5 @@
 import React from 'react'
-import { HelpCircle, MessageSquareReply, User } from 'lucide-react'
+import { AtSign, HelpCircle, MessageSquareReply, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { DeliveryStatusPill } from '../../components/DeliveryPrimitives'
@@ -11,11 +11,13 @@ import type { QuestionReplyTarget } from './team-chat-types'
 export function TeamCollabMessageCard({
   item,
   selectedQuestion,
-  onReplyQuestion
+  onReplyQuestion,
+  onMentionMember
 }: {
   item: StreamChatItem
   selectedQuestion: boolean
   onReplyQuestion: (target: QuestionReplyTarget) => void
+  onMentionMember?: (member: { id: string; name: string }) => void
 }): React.JSX.Element {
   const isUser = item.message.role === 'user'
   const isQuestion = item.message.kind === 'question'
@@ -108,6 +110,19 @@ export function TeamCollabMessageCard({
             <span className="text-3xs text-muted-foreground">
               点击后在下方输入框填写意见即可继续推进
             </span>
+          </div>
+        ) : !isUser && !item.message.hostGenerated && item.roleId && onMentionMember ? (
+          <div className="mt-2 flex items-center gap-1 pt-0.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-6 gap-1 px-2 text-3xs text-muted-foreground"
+              onClick={() => onMentionMember({ id: item.roleId!, name: item.authorName })}
+            >
+              <AtSign className="size-3" />
+              @Ta 追问
+            </Button>
           </div>
         ) : null}
       </div>

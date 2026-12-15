@@ -47,13 +47,16 @@ export function InterfaceCenterView({ liveTick }: { liveTick: number }): React.J
     try {
       const [res, apifox] = await Promise.all([
         deliveryGet<{ projects?: ApiProject[] }>('/api/interface-center'),
-        deliveryGet<{ connected?: boolean }>('/api/interface-center/apifox').catch(() => ({
+        deliveryGet<{ configured?: boolean; connected?: boolean }>(
+          '/api/interface-center/apifox'
+        ).catch(() => ({
+          configured: false,
           connected: false
         }))
       ])
       const list = res.projects ?? []
       setProjects(list)
-      setApifoxConnected(Boolean(apifox.connected))
+      setApifoxConnected(Boolean(apifox.configured ?? apifox.connected))
       setSelectedProjId((prev) =>
         prev && list.some((p) => p.id === prev) ? prev : list[0]?.id || ''
       )

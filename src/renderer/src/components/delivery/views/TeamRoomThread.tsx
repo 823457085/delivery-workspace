@@ -1,32 +1,35 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { FolderOpen, PanelRight, Pause, Play, Settings2, Trash2, User } from 'lucide-react'
+import { User } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
-import { openProjectInOrcaWorkspace } from '../lib/orca-bridge'
-import { DeliveryEmpty, DeliveryStatusPill } from '../components/DeliveryPrimitives'
+import { DeliveryEmpty } from '../components/DeliveryPrimitives'
 import {
   formatCollaborationState,
   formatShortTime,
   formatTurnState,
-  isTaskActive,
-  workspaceFolderName
+  isTaskActive
 } from './team-chat/team-chat-helpers'
 import { buildCollaborationChatStream } from './team-chat/team-chat-stream'
 import { TeamTurnCard } from './team-chat/TeamTurnCard'
 import { TeamCollabMessageCard } from './team-chat/TeamCollabMessageCard'
+import { TeamPipelineBar } from './team-chat/TeamPipelineBar'
+import { TeamTaskActionBanner } from './team-chat/TeamTaskActionBanner'
+import { TeamRoomHeader } from './team-chat/TeamRoomHeader'
 import type {
   QuestionReplyTarget,
   TeamAccessMode,
   TeamCollaborationEnvelope,
+  TeamPlanDecisionAction,
   TeamRoomDetail,
-  TeamRun
+  TeamRun,
+  TeamTaskDecisionAction
 } from './team-chat/team-chat-types'
 
 export function TeamRoomThread({
   teamName,
   detail,
   loading,
+  submittingAction,
   accessMode,
   detailsOpen,
   activeQuestionId,
@@ -34,11 +37,15 @@ export function TeamRoomThread({
   onInspectRun,
   onOpenTeamSettings,
   onReplyQuestion,
+  onMentionMember,
+  onPlanAction,
+  onTaskDecision,
   onRoomAction
 }: {
   teamName: string
   detail: TeamRoomDetail | null
   loading: boolean
+  submittingAction?: boolean
   accessMode: TeamAccessMode
   detailsOpen: boolean
   activeQuestionId?: string
@@ -46,6 +53,9 @@ export function TeamRoomThread({
   onInspectRun: (runId: string) => void
   onOpenTeamSettings: () => void
   onReplyQuestion: (target: QuestionReplyTarget) => void
+  onMentionMember: (member: { id: string; name: string }) => void
+  onPlanAction: (taskId: string, planRevision: number, action: TeamPlanDecisionAction) => void
+  onTaskDecision: (taskId: string, action: TeamTaskDecisionAction, nodeId?: string) => void
   onRoomAction: (
     roomId: string,
     endpoint: 'action' | 'retry' | 'fallback' | 'delete',
@@ -56,6 +66,8 @@ export function TeamRoomThread({
   const [collapsedTurns, setCollapsedTurns] = useState<Set<string>>(() => new Set())
   const [copiedKey, setCopiedKey] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
+  const nearBottomRef = useRef(true)
+  const lastRoomIdRef = useRef('')
 
   const room = detail?.room
   const detailRuns = detail?.runs
@@ -76,6 +88,7 @@ export function TeamRoomThread({
   }, [detail?.collaboration, detail?.collaborations])
 
   const activeTask = detail?.collaboration?.task ?? collaborations.at(-1)?.task
+  const latestRound = room?.rounds?.at(-1)
 
   const spokenRoles = useMemo(() => {
     const counts = new Map<string, { id: string; name: string; count: number }>()
@@ -93,11 +106,17 @@ export function TeamRoomThread({
   useEffect(() => {
     setRoleFilter('all')
     setCollapsedTurns(new Set())
+    nearBottomRef.current = true
   }, [room?.id])
 
   useEffect(() => {
     const el = scrollRef.current
-    if (el && room?.id) {
+    if (!el || !room?.id) {
+      return
+    }
+    const switchedRoom = lastRoomIdRef.current !== room.id
+    lastRoomIdRef.current = room.id
+    if (switchedRoom || nearBottomRef.current) {
       requestAnimationFrame(() => {
         el.scrollTop = el.scrollHeight
       })
@@ -115,10 +134,17 @@ export function TeamRoomThread({
 
   const headerStatus = activeTask
     ? formatCollaborationState(activeTask.state)
-    : formatTurnState(room.rounds?.at(-1)?.state)
+    : formatTurnState(latestRound?.state)
   const roomIsActive =
     Boolean(activeTask && isTaskActive(activeTask.state)) ||
-    ['queued', 'running'].includes(room.rounds?.at(-1)?.state || '')
+    ['queued', 'running'].includes(latestRound?.state || '')
+  const canContinue = Boolean(
+    !roomIsActive &&
+    room.paused &&
+    latestRound &&
+    !['completed', 'cancelled'].includes(latestRound.state || '')
+  )
+  const canRerun = Boolean(!roomIsActive && room.workspacePath && latestRound?.automatic?.taskId)
 
   const copyMarkdown = async (key: string, text: string): Promise<void> => {
     try {
@@ -143,84 +169,39 @@ export function TeamRoomThread({
     })
   }
 
+  const handleScroll = (): void => {
+    const el = scrollRef.current
+    if (!el) {
+      return
+    }
+    nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/30 px-4 py-2.5">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="shrink-0 text-2xs font-semibold text-muted-foreground">{teamName}</span>
-          <span className="text-muted-foreground/50">/</span>
-          <h2
-            className="min-w-0 truncate text-[13px] font-semibold text-foreground"
-            title={room.title}
-          >
-            {room.title}
-          </h2>
-          <DeliveryStatusPill label={headerStatus.label} tone={headerStatus.tone} />
-        </div>
+      <TeamRoomHeader
+        teamName={teamName}
+        room={room}
+        statusLabel={headerStatus.label}
+        statusTone={headerStatus.tone}
+        roomIsActive={roomIsActive}
+        canContinue={canContinue}
+        canRerun={canRerun}
+        latestRoundId={latestRound?.id}
+        submittingAction={submittingAction}
+        accessMode={accessMode}
+        detailsOpen={detailsOpen}
+        onToggleDetails={onToggleDetails}
+        onOpenTeamSettings={onOpenTeamSettings}
+        onRoomAction={onRoomAction}
+      />
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {room.workspacePath ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1 px-2 text-3xs"
-              title={room.workspacePath}
-              onClick={() => void openProjectInOrcaWorkspace(room.workspacePath!)}
-            >
-              <FolderOpen className="size-3.5" />
-              <span className="max-w-[140px] truncate">
-                {workspaceFolderName(room.workspacePath)}
-              </span>
-            </Button>
-          ) : null}
-          {roomIsActive ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="h-7 gap-1 px-2 text-3xs"
-              onClick={() =>
-                onRoomAction(room.id, 'action', {
-                  action: room.paused ? 'continue' : 'pause',
-                  accessMode
-                })
-              }
-            >
-              {room.paused ? <Play className="size-3" /> : <Pause className="size-3" />}
-              {room.paused ? '继续执行' : '暂停'}
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant={detailsOpen ? 'secondary' : 'ghost'}
-            size="sm"
-            className="h-7 gap-1 px-2 text-3xs"
-            onClick={onToggleDetails}
-          >
-            <PanelRight className="size-3.5" />
-            执行详情
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={onOpenTeamSettings}
-            title="团队岗位与模型设置"
-          >
-            <Settings2 className="size-3.5 text-muted-foreground" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => onRoomAction(room.id, 'delete')}
-            title="删除群聊"
-          >
-            <Trash2 className="size-3.5 text-muted-foreground" />
-          </Button>
-        </div>
-      </header>
+      <TeamPipelineBar
+        task={activeTask}
+        latestTurns={latestRound?.turns}
+        runsById={runsById}
+        onInspectRun={onInspectRun}
+      />
 
       {spokenRoles.length > 1 ? (
         <div className="flex items-center gap-1.5 border-b border-border/70 bg-background px-4 py-1.5">
@@ -254,17 +235,24 @@ export function TeamRoomThread({
         </div>
       ) : null}
 
-      <div ref={scrollRef} className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-5 py-5">
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-5 py-5"
+      >
         <div className="mx-auto flex max-w-4xl flex-col gap-5">
           {(room.rounds ?? []).map((round) => {
             const turns = (round.turns ?? []).filter(
               (t) => roleFilter === 'all' || t.member?.id === roleFilter
             )
-            const collabItems = buildCollaborationChatStream(
-              collaborations,
-              detailRuns ?? [],
-              round.automatic?.taskId
-            )
+            const collabItems = round.automatic?.taskId
+              ? buildCollaborationChatStream(
+                  collaborations,
+                  detailRuns ?? [],
+                  round.automatic.taskId
+                )
+              : []
+            const isLatestRound = round.id === latestRound?.id
 
             return (
               <div key={round.id} className="flex flex-col gap-3.5">
@@ -291,29 +279,6 @@ export function TeamRoomThread({
                   </div>
                 ) : null}
 
-                {(round.turns ?? []).length > 1 ? (
-                  <div className="ml-10 flex flex-wrap items-center gap-1.5 rounded-lg border border-border/70 bg-card/40 px-3 py-2">
-                    <span className="mr-1 text-3xs font-medium text-muted-foreground">
-                      团队接力
-                    </span>
-                    {(round.turns ?? []).map((t, idx) => {
-                      const st = formatTurnState(t.status || t.state)
-                      return (
-                        <span
-                          key={t.id}
-                          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-0.5 text-3xs"
-                        >
-                          <span className="font-mono text-[10px] text-muted-foreground">
-                            {idx + 1}
-                          </span>
-                          <span className="font-medium text-foreground">{t.member?.name}</span>
-                          <span className="text-muted-foreground">· {st.label}</span>
-                        </span>
-                      )
-                    })}
-                  </div>
-                ) : null}
-
                 {turns.map((turn) => (
                   <TeamTurnCard
                     key={turn.id}
@@ -324,9 +289,12 @@ export function TeamRoomThread({
                     collapsed={collapsedTurns.has(turn.id)}
                     copied={copiedKey === `turn:${turn.id}`}
                     hasFollowUpItems={collabItems.length > 0}
+                    isLatestRound={isLatestRound}
+                    submittingAction={submittingAction}
                     onToggleCollapse={() => toggleTurn(turn.id)}
                     onCopy={(md) => void copyMarkdown(`turn:${turn.id}`, md)}
                     onInspectRun={onInspectRun}
+                    onMentionMember={onMentionMember}
                     onRoomAction={onRoomAction}
                   />
                 ))}
@@ -337,11 +305,19 @@ export function TeamRoomThread({
                     item={item}
                     selectedQuestion={activeQuestionId === item.message.id}
                     onReplyQuestion={onReplyQuestion}
+                    onMentionMember={onMentionMember}
                   />
                 ))}
               </div>
             )
           })}
+
+          <TeamTaskActionBanner
+            task={activeTask}
+            submitting={Boolean(submittingAction)}
+            onPlanAction={onPlanAction}
+            onTaskDecision={onTaskDecision}
+          />
         </div>
       </div>
     </div>

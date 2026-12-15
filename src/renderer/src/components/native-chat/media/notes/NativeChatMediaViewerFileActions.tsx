@@ -64,7 +64,10 @@ export function NativeChatMediaViewerFileActions({
           null
         )
       )
-      toast.success(t('components.native-chat.notes.copied', 'Copied as PNG'))
+      toast.success(t('components.native-chat.notes.copied', 'Copied as PNG'), {
+        id: 'clipboard-copied',
+        duration: 1500
+      })
     } catch (error) {
       toast.error(imageCopyFailedMessage(), {
         description: clipboardImageCopyErrorDescription(error)

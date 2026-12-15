@@ -110,8 +110,10 @@ export function TodaySideColumn({
                 type="button"
                 onClick={() => setTodoTab(id)}
                 className={cn(
-                  'rounded px-1.5 py-0.5 text-3xs',
-                  todoTab === id ? 'bg-accent text-foreground' : 'text-muted-foreground'
+                  'rounded px-1.5 py-0.5 text-3xs transition-colors',
+                  todoTab === id
+                    ? 'bg-accent text-foreground'
+                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
                 )}
               >
                 {label}
@@ -129,7 +131,7 @@ export function TodaySideColumn({
               value={newTodoTitle}
               onChange={(e) => onNewTodoTitleChange(e.target.value)}
               placeholder="输入待办事项，按回车保存..."
-              className="h-7 flex-1 text-2xs"
+              className="h-7 flex-1 text-2xs md:text-2xs"
             />
             <Button
               type="submit"
@@ -146,7 +148,7 @@ export function TodaySideColumn({
               type="date"
               value={newTodoDueDate}
               onChange={(e) => onNewTodoDueDateChange(e.target.value)}
-              className="h-6 rounded border border-border/70 bg-background px-1.5 font-mono text-3xs text-muted-foreground outline-none"
+              className="h-6 rounded-md border border-input bg-transparent px-1.5 font-mono text-3xs text-muted-foreground outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
             />
             <button
               type="button"
@@ -154,10 +156,10 @@ export function TodaySideColumn({
                 onNewTodoPriorityChange(newTodoPriority === 'high' ? 'normal' : 'high')
               }
               className={cn(
-                'inline-flex h-6 items-center gap-1 rounded border px-2 text-3xs',
+                'inline-flex h-6 items-center gap-1 rounded border px-2 text-3xs transition-colors',
                 newTodoPriority === 'high'
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-400'
-                  : 'border-border/70 text-muted-foreground'
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                  : 'border-border/70 text-muted-foreground hover:bg-accent/40 hover:text-foreground'
               )}
             >
               <Flag className="size-2.5" />
@@ -216,7 +218,9 @@ export function TodaySideColumn({
                     onValueChange={(v) => onUpdateTodo(item, { status: v as TodoStatus })}
                     searchable={false}
                     variant="ghost"
-                    className="w-[74px] text-3xs"
+                    align="end"
+                    className="w-[82px] text-3xs"
+                    contentClassName="w-[104px]"
                     options={[
                       { value: 'todo', label: '待办' },
                       { value: 'doing', label: '进行中' },
@@ -227,7 +231,7 @@ export function TodaySideColumn({
                     type="button"
                     variant="ghost"
                     size="icon-xs"
-                    className="opacity-0 group-hover:opacity-100"
+                    className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                     onClick={() => onDeleteTodo(item.id)}
                     title="删除待办"
                   >

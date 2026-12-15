@@ -4,6 +4,7 @@ export type TeamBinding = {
   provider: string
   model: string
   reasoningEffort?: string
+  catalogAlias?: { id: string; label: string }
 }
 
 export type TeamMember = {
@@ -88,6 +89,7 @@ export type TeamRun = {
   id: string
   provider?: string
   model?: string
+  reasoningEffort?: string
   status?: string
   result?: string
   summary?: string
@@ -115,15 +117,20 @@ export type TeamTaskPlan = {
   templateId?: string
   reason?: string
   risk?: string
-  acceptanceCriteria?: { id?: string; text?: string; stage?: string }[]
+  acceptanceCriteria?: { id?: string; text?: string; stage?: string; source?: string }[]
   allowedPaths?: string[]
   risks?: string[]
+  needsAnalyst?: boolean
+  needsArchitect?: boolean
+  questions?: { id?: string; text?: string; blocking?: boolean }[]
+  ownership?: { owner?: string; paths?: string[] }[]
 }
 
 export type TeamTaskNode = {
   id: string
   profileId?: string
   stage?: string
+  purpose?: string
   status?: string
   round?: number
   attempt?: number
@@ -138,19 +145,31 @@ export type TeamCollaborationTask = {
   objective?: string
   state: string
   round?: number
+  planRevision?: number
+  reason?: string
   plan?: TeamTaskPlan | null
   nodes?: TeamTaskNode[]
   chat?: {
     messages?: TeamChatMessage[]
     pendingInputs?: { id: string; text?: string }[]
-    coordination?: { text?: string }
+    coordination?: { text?: string; phase?: string }
   }
 }
+
+export type TeamPlanDecisionAction = 'confirm' | 'replan' | 'cancel'
+
+export type TeamTaskDecisionAction =
+  | 'retry'
+  | 'retry_review_codex'
+  | 'escalate'
+  | 'cancel'
+  | 'ask_leader'
 
 export type TeamCollaborationEnvelope = {
   task: TeamCollaborationTask
   messages?: {
     id: string
+    correlationId?: string
     type?: string
     to?: { kind?: string }
     processing?: string
@@ -179,12 +198,19 @@ export type TeamRoomDetail = {
   collaborations?: TeamCollaborationEnvelope[]
 }
 
+export type TeamRuntimeModelOption = {
+  id: string
+  label?: string
+  efforts?: string[]
+  defaultEffort?: string
+}
+
 export type TeamRuntimeOption = {
   provider: string
   label: string
   ready?: boolean
   defaultModel?: string
-  models?: { id: string; label?: string }[]
+  models?: TeamRuntimeModelOption[]
 }
 
 export type LocalProjectOption = {

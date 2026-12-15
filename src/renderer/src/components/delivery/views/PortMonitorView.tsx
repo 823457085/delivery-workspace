@@ -34,13 +34,14 @@ export function PortMonitorView({ liveTick }: { liveTick: number }): React.JSX.E
   const [snapshot, setSnapshot] = useState<PortSnapshot>({})
   const [projects, setProjects] = useState<LocalProjectOption[]>([])
   const [busyKey, setBusyKey] = useState<string | null>(null)
-  const [portQuery, setPortQuery] = useState('')
+  const [portQueryInput, setPortQueryInput] = useState('')
+  const [appliedPortQuery, setAppliedPortQuery] = useState('')
   const [keyword, setKeyword] = useState('')
   const [tab, setTab] = useState<'all' | 'listening' | 'stopped' | 'pm2'>('all')
   const [createOpen, setCreateOpen] = useState(false)
 
   const load = useCallback(
-    async (portsSpec = portQuery) => {
+    async (portsSpec = appliedPortQuery) => {
       setLoading(true)
       try {
         const qs = portsSpec.trim() ? `?ports=${encodeURIComponent(portsSpec.trim())}` : ''
@@ -52,7 +53,7 @@ export function PortMonitorView({ liveTick }: { liveTick: number }): React.JSX.E
         setLoading(false)
       }
     },
-    [portQuery]
+    [appliedPortQuery]
   )
 
   useEffect(() => {
@@ -68,7 +69,9 @@ export function PortMonitorView({ liveTick }: { liveTick: number }): React.JSX.E
   const runPortAction = async (key: string, payload: Record<string, unknown>): Promise<boolean> => {
     setBusyKey(key)
     try {
-      const body = portQuery.trim() ? { ...payload, ports: portQuery.trim() } : payload
+      const body = appliedPortQuery.trim()
+        ? { ...payload, ports: appliedPortQuery.trim() }
+        : payload
       const res = await deliveryMutate<{ message?: string; snapshot?: PortSnapshot }>(
         '/api/ports/action',
         { body, confirmed: true }
@@ -216,7 +219,7 @@ export function PortMonitorView({ liveTick }: { liveTick: number }): React.JSX.E
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex h-7 w-[190px] items-center gap-1.5 rounded-md border border-border/70 bg-background px-2">
+          <div className="flex h-7 w-[190px] items-center gap-1.5 rounded-md border border-input bg-transparent px-2 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[2px] focus-within:ring-ring/40 dark:bg-input/30">
             <Search className="size-3 shrink-0 text-muted-foreground" />
             <input
               value={keyword}
@@ -228,15 +231,26 @@ export function PortMonitorView({ liveTick }: { liveTick: number }): React.JSX.E
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              void load(portQuery)
+              const next = portQueryInput.trim()
+              if (next === appliedPortQuery) {
+                void load(next)
+              } else {
+                setAppliedPortQuery(next)
+              }
             }}
             className="flex items-center gap-1"
           >
             <input
-              value={portQuery}
-              onChange={(e) => setPortQuery(e.target.value)}
+              value={portQueryInput}
+              onChange={(e) => {
+                const next = e.target.value
+                setPortQueryInput(next)
+                if (!next.trim() && appliedPortQuery) {
+                  setAppliedPortQuery('')
+                }
+              }}
               placeholder="指定端口如 5173,8080-8090"
-              className="h-7 w-[175px] rounded-md border border-border/70 bg-background px-2 font-mono text-3xs text-foreground outline-none placeholder:text-muted-foreground/60"
+              className="h-7 w-[175px] rounded-md border border-input bg-transparent px-2 font-mono text-3xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
             />
             <Button type="submit" variant="outline" size="sm" className="h-7 px-2 text-3xs">
               查询

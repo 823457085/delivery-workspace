@@ -126,7 +126,11 @@ export function SystemsCatalogView({ liveTick }: { liveTick: number }): React.JS
       await deliveryMutate('/api/systems/accounts/save', {
         body: {
           environmentId: accountModal.envId,
-          accounts: next,
+          accounts: next.map(({ id, username, password }) => ({
+            ...(id ? { id } : {}),
+            username,
+            password
+          })),
           ...(accountModal.revision ? { expectedRevision: accountModal.revision } : {})
         },
         confirmed: true
@@ -249,7 +253,7 @@ export function SystemsCatalogView({ liveTick }: { liveTick: number }): React.JS
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜系统名、域名、分支..."
-            className="h-7 pl-8 text-2xs"
+            className="h-7 pl-8 text-2xs md:text-2xs"
           />
         </div>
       </div>

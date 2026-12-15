@@ -72,10 +72,10 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
         return true
       }
       return (
-        issue.key.toLowerCase().includes(q) ||
-        issue.summary.toLowerCase().includes(q) ||
-        issue.projectName.toLowerCase().includes(q) ||
-        issue.assignee.toLowerCase().includes(q)
+        (issue.key || '').toLowerCase().includes(q) ||
+        (issue.summary || '').toLowerCase().includes(q) ||
+        (issue.projectName || '').toLowerCase().includes(q) ||
+        (issue.assignee || '').toLowerCase().includes(q)
       )
     })
   }, [issues, query, statusFilter])
@@ -164,7 +164,7 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="搜 Key / 标题 / 负责人..."
-              className="h-7 pl-8 text-2xs"
+              className="h-7 pl-8 text-2xs md:text-2xs"
             />
           </div>
           <T3Select
@@ -217,9 +217,9 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
                         setSelectedKey(issue.key)
                         setMode('list')
                       }}
-                      className="flex items-center gap-2 text-left hover:underline"
+                      className="flex min-w-0 max-w-full items-center gap-2 text-left hover:underline"
                     >
-                      <span className="font-mono text-2xs font-semibold text-foreground">
+                      <span className="shrink-0 font-mono text-2xs font-semibold text-foreground">
                         {issue.key}
                       </span>
                       <span className="truncate text-[13px] font-medium text-foreground">
@@ -287,9 +287,9 @@ export function JiraTasksView({ liveTick }: { liveTick: number }): React.JSX.Ele
                     <p className="line-clamp-2 text-[13px] font-medium text-foreground">
                       {issue.summary}
                     </p>
-                    <div className="flex items-center justify-between font-mono text-3xs text-muted-foreground">
-                      <span>{issue.projectName}</span>
-                      <span>{issue.priority}</span>
+                    <div className="flex items-center justify-between gap-2 font-mono text-3xs text-muted-foreground">
+                      <span className="truncate">{issue.projectName}</span>
+                      <span className="shrink-0">{issue.priority}</span>
                     </div>
                   </button>
                 ))

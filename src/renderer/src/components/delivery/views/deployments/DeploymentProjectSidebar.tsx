@@ -33,7 +33,7 @@ export function DeploymentProjectSidebar({
         <span className="font-mono text-3xs text-muted-foreground">{projects.length}</span>
       </div>
       <div className="px-2.5 pb-2">
-        <div className="flex h-7 items-center gap-1.5 rounded-md border border-border/70 bg-background px-2">
+        <div className="flex h-7 items-center gap-1.5 rounded-md border border-input bg-transparent px-2 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[2px] focus-within:ring-ring/40 dark:bg-input/30">
           <Search className="size-3 shrink-0 text-muted-foreground" />
           <input
             value={search}

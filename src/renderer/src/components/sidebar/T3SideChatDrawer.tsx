@@ -5,10 +5,19 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { T3Select } from '@/components/ui/T3Select'
 import { Textarea } from '@/components/ui/textarea'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useAppStore } from '@/store/index'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { deliveryGet, deliveryMutate } from '../delivery/lib/delivery-client'
 import { copyToClipboard, launchOrcaAgentTask } from '../delivery/lib/orca-bridge'
+import { isIsolatedDeliveryCwd } from './t3-thread-state'
+import {
+  extractCleanSideChatReply,
+  isSideChatRunSettled,
+  resolveSideChatRunStart,
+  type SideChatRunPollItem,
+  type SideChatRunStartResponse
+} from './t3-side-chat-helpers'
 
 type SideChatMessage = {
   id: string
@@ -16,35 +25,6 @@ type SideChatMessage = {
   text: string
   provider?: string
   status?: 'running' | 'completed' | 'failed'
-}
-
-type RunPollItem = {
-  id: string
-  status?: string
-  result?: string
-  error?: string
-}
-
-function extractCleanReply(raw: string): string {
-  const trimmed = raw.trim()
-  const match = trimmed.match(/```delivery-report\s*([\s\S]*?)```/i)
-  if (match?.[1]) {
-    try {
-      const parsed = JSON.parse(match[1]) as {
-        conversationReply?: { text?: string }
-        summary?: string
-      }
-      if (parsed.conversationReply?.text) {
-        return parsed.conversationReply.text.trim()
-      }
-      if (parsed.summary) {
-        return parsed.summary.trim()
-      }
-    } catch {
-      // fall through
-    }
-  }
-  return trimmed
 }
 
 export function T3SideChatDrawer({
@@ -63,47 +43,81 @@ export function T3SideChatDrawer({
   const [busy, setBusy] = useState(false)
   const [conversationId, setConversationId] = useState<string | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const mountedRef = useRef(true)
+  const requestSeqRef = useRef(0)
+
+  const stopPolling = (): void => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current)
+      pollRef.current = null
+    }
+  }
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
-      if (pollRef.current) {
-        clearInterval(pollRef.current)
-      }
+      mountedRef.current = false
+      stopPolling()
     }
   }, [])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) {
+        event.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose, open])
 
   if (!open) {
     return null
   }
 
-  const startPolling = (runId: string, assistantMsgId: string): void => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current)
+  const startPolling = (runId: string, assistantMsgId: string, reqSeq: number): void => {
+    stopPolling()
+    if (!mountedRef.current || reqSeq !== requestSeqRef.current) {
+      return
     }
     let ticks = 0
     pollRef.current = setInterval(() => {
-      ticks += 1
-      if (ticks > 120) {
-        if (pollRef.current) {
-          clearInterval(pollRef.current)
-          pollRef.current = null
-        }
-        setBusy(false)
+      if (!mountedRef.current || reqSeq !== requestSeqRef.current) {
+        stopPolling()
         return
       }
-      void deliveryGet<{ runs?: RunPollItem[] }>('/api/agent-runtimes?status=0')
+      ticks += 1
+      if (ticks > 120) {
+        stopPolling()
+        setBusy(false)
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? {
+                  ...m,
+                  status: 'failed',
+                  text: '支线回答等待超时（超过 3 分钟），请重试或切到主对话查看'
+                }
+              : m
+          )
+        )
+        return
+      }
+      void deliveryGet<{ runs?: SideChatRunPollItem[] }>('/api/agent-runtimes?status=0')
         .then((res) => {
+          if (!mountedRef.current || reqSeq !== requestSeqRef.current) {
+            return
+          }
           const hit = (res.runs ?? []).find((r) => r.id === runId)
           if (!hit) {
             return
           }
-          const done =
-            hit.status === 'completed' || hit.status === 'failed' || hit.status === 'stopped'
-          if (done) {
-            if (pollRef.current) {
-              clearInterval(pollRef.current)
-              pollRef.current = null
-            }
+          if (isSideChatRunSettled(hit)) {
+            stopPolling()
             setBusy(false)
             setMessages((prev) =>
               prev.map((m) =>
@@ -112,9 +126,13 @@ export function T3SideChatDrawer({
                       ...m,
                       status: hit.status === 'completed' ? 'completed' : 'failed',
                       text:
-                        extractCleanReply(hit.result || '') ||
+                        extractCleanSideChatReply(hit.result || '') ||
                         hit.error ||
-                        (hit.status === 'completed' ? '已完成（无正文输出）' : '执行失败')
+                        (hit.status === 'completed'
+                          ? '已完成（无正文输出）'
+                          : hit.status === 'interrupted'
+                            ? '支线运行已中断'
+                            : '执行失败')
                     }
                   : m
               )
@@ -125,11 +143,27 @@ export function T3SideChatDrawer({
     }, 1500)
   }
 
+  const handleClear = (): void => {
+    requestSeqRef.current += 1
+    stopPolling()
+    setBusy(false)
+    setMessages([])
+    setConversationId(null)
+  }
+
+  const handleProviderChange = (next: 'codex' | 'antigravity' | 'cursor'): void => {
+    if (next !== provider) {
+      setProvider(next)
+      setConversationId(null)
+    }
+  }
+
   const handleSend = async (): Promise<void> => {
     const question = input.trim()
     if (!question || busy) {
       return
     }
+    const reqSeq = ++requestSeqRef.current
     const userMsgId = `u-${Date.now()}`
     const assistantMsgId = `a-${Date.now() + 1}`
     setMessages((prev) => [
@@ -146,6 +180,10 @@ export function T3SideChatDrawer({
     setInput('')
     setBusy(true)
     try {
+      const workspacePath =
+        activeWorktree?.path && !isIsolatedDeliveryCwd(activeWorktree.path)
+          ? activeWorktree.path
+          : ''
       const payload: Record<string, unknown> = {
         provider,
         mode: 'ask',
@@ -154,24 +192,29 @@ export function T3SideChatDrawer({
         reasoningEffort: '',
         objective: question,
         attachmentIds: [],
-        workspacePath: activeWorktree?.path || ''
+        workspacePath
       }
       if (conversationId) {
         payload.continueConversationId = conversationId
       }
-      const res = await deliveryMutate<{ run?: { id: string; conversationId?: string } }>(
-        '/api/agent-runtimes/runs',
-        { body: payload }
-      )
-      const run = res?.run
-      if (!run?.id) {
+      const res = await deliveryMutate<SideChatRunStartResponse>('/api/agent-runtimes/runs', {
+        body: payload
+      })
+      if (!mountedRef.current || reqSeq !== requestSeqRef.current) {
+        return
+      }
+      const run = resolveSideChatRunStart(res)
+      if (!run) {
         throw new Error('后端未返回支线运行 ID')
       }
       if (run.conversationId) {
         setConversationId(run.conversationId)
       }
-      startPolling(run.id, assistantMsgId)
+      startPolling(run.id, assistantMsgId, reqSeq)
     } catch (error) {
+      if (!mountedRef.current || reqSeq !== requestSeqRef.current) {
+        return
+      }
       setBusy(false)
       const msg = error instanceof Error ? error.message : '支线提问发送失败'
       toast.error(msg)
@@ -201,7 +244,7 @@ export function T3SideChatDrawer({
         <div className="flex shrink-0 items-center gap-1">
           <T3Select
             value={provider}
-            onValueChange={(v) => setProvider(v as 'codex' | 'antigravity' | 'cursor')}
+            onValueChange={(v) => handleProviderChange(v as 'codex' | 'antigravity' | 'cursor')}
             variant="compact"
             searchable={false}
             align="end"
@@ -219,10 +262,7 @@ export function T3SideChatDrawer({
               variant="ghost"
               size="icon-xs"
               title="清空支线记录"
-              onClick={() => {
-                setMessages([])
-                setConversationId(null)
-              }}
+              onClick={handleClear}
             >
               <Trash2 className="size-3.5" />
             </Button>
@@ -306,13 +346,16 @@ export function T3SideChatDrawer({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
+            if (isImeOwnedKeyboardEvent(e)) {
+              return
+            }
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
               e.preventDefault()
               void handleSend()
             }
           }}
           placeholder="问个支线问题（⌘+Enter 发送）..."
-          className="min-h-[54px] resize-none text-xs"
+          className="min-h-[54px] resize-none text-xs md:text-xs"
         />
         <Button
           type="button"

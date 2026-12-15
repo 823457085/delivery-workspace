@@ -14,7 +14,7 @@ import {
   SourceControlHeaderOverflowMenu,
   type SourceControlPanelActions
 } from './header-overflow-menu'
-import { useSourceControlScope } from './worktree-scope'
+import { isEmbeddedSourceControlScope, useSourceControlScope } from './worktree-scope'
 import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
 import { TaskFolderUnifiedSourceControl } from './TaskFolderUnifiedSourceControl'
@@ -70,7 +70,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   const graphSupport = useGitGraphSupport(currentWorktreeId, isGitHistoryVisible)
   // A folder card's header owns filter, Graph and overflow; the selected panel's file-list header does.
   const scope = useSourceControlScope()
-  const embedded = scope !== null
+  const embedded = isEmbeddedSourceControlScope(scope)
   // A folder card's Graph opens in the folder workspace that shows the card.
   const placementWorkspaceId = scope?.placementWorkspaceId
   const { activeWorktree } = props
@@ -130,7 +130,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
       <div
         ref={setSourceControlRoot}
         className={
-          model.scope
+          embedded
             ? 'relative flex flex-col overflow-hidden'
             : 'relative flex h-full flex-col overflow-hidden'
         }

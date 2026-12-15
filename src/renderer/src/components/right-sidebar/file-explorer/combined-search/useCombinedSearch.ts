@@ -32,6 +32,7 @@ const STALE_RESULTS = { results: null, resultOwner: null, error: null } as const
  */
 export function useCombinedSearch({
   activeWorktreeId,
+  placementWorkspaceId,
   worktreePath,
   query,
   setQuery,
@@ -45,6 +46,7 @@ export function useCombinedSearch({
   initial
 }: {
   activeWorktreeId: string | null
+  placementWorkspaceId?: string | null
   worktreePath: string | null
   query: string
   setQuery: (query: string) => void
@@ -204,7 +206,8 @@ export function useCombinedSearch({
     resultOwner: deferredResults.owner,
     resultQuery: deferredResults.query,
     liveQueryRef,
-    isCurrentOwner
+    isCurrentOwner,
+    placementWorkspaceId
   })
 
   const openRow = useCallback(

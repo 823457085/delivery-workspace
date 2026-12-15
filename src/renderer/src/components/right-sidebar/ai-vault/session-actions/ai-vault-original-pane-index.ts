@@ -1,3 +1,4 @@
+import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { AcceptedAgentStatuses } from '@/store/slices/agent-status/status-ownership/accepted-agent-statuses'
 import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-state'
 import { agentPaneConversationForEntry } from '@/store/slices/agent-status/conversation/agent-pane-conversation'
@@ -180,6 +181,14 @@ export function findAiVaultSessionLiveStateInIndex(
   index: AiVaultOriginalPaneIndex,
   session: AiVaultSession
 ): AgentDotState | null {
+  if (session.structuredSession?.sessionId) {
+    const structuredEntry = index.state.agentStatusByPaneKey.get(
+      chatPaneKey(session.structuredSession.sessionId)
+    )
+    if (structuredEntry) {
+      return agentRowDisplayDotState({ state: structuredEntry.state, entry: structuredEntry })
+    }
+  }
   const direct = index.liveByProvider.get(providerKey(session.agent, session.sessionId))
   if (direct?.[0]) {
     return agentRowDisplayDotState({ state: direct[0].state, entry: direct[0] })

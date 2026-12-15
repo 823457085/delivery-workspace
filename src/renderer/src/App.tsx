@@ -123,7 +123,16 @@ function App(): React.JSX.Element {
   // Global shortcut: Cmd/Ctrl+Shift+D toggles between Orca Workspaces and Delivery Studio.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      const mod = isMac ? event.metaKey : event.ctrlKey
+      if (
+        managedAuthBlocked ||
+        event.defaultPrevented ||
+        event.repeat ||
+        event.isComposing ||
+        (event.target instanceof Element && event.target.closest('[data-shortcut-recorder-active]'))
+      ) {
+        return
+      }
+      const mod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
       if (mod && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd') {
         event.preventDefault()
         const state = useAppStore.getState()
@@ -136,7 +145,7 @@ function App(): React.JSX.Element {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [managedAuthBlocked])
 
   // Portaled sheets/dialogs live outside .app-layout and need root offsets to clear Windows/Linux controls.
   useLayoutEffect(() => {
@@ -198,7 +207,13 @@ function App(): React.JSX.Element {
           </>
         )}
         {createPortal(
-          <Toaster closeButton toastOptions={{ className: 'font-sans text-sm' }} />,
+          <Toaster
+            closeButton
+            expand
+            visibleToasts={2}
+            gap={8}
+            toastOptions={{ className: 'font-sans text-sm', duration: 2400 }}
+          />,
           document.body
         )}
       </TooltipProvider>

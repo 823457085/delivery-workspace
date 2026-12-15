@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Layers, Search, Sparkles } from 'lucide-react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { cn } from '@/lib/class-names'
@@ -20,6 +20,13 @@ export function DeliveryCommandDialog({
 }): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('')
+      setSelectedIndex(0)
+    }
+  }, [open])
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -110,7 +117,7 @@ export function DeliveryCommandDialog({
         }
       }}
     >
-      <DialogContent className="max-w-xl gap-0 overflow-hidden p-0">
+      <DialogContent showCloseButton={false} className="max-w-xl gap-0 overflow-hidden p-0">
         <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
@@ -124,11 +131,15 @@ export function DeliveryCommandDialog({
             placeholder="快速跳转工作台模块、Agent 会话、项目、Jira、部署、端口..."
             className="w-full bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <span className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-3xs text-muted-foreground">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-3xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
             ESC
-          </span>
+          </button>
         </div>
-        <div className="scrollbar-sleek max-h-[420px] overflow-y-auto p-1.5">
+        <div className="scrollbar-sleek flex max-h-[420px] flex-col gap-0.5 overflow-y-auto p-1.5">
           {items.length === 0 ? (
             <div className="py-10 text-center text-2xs text-muted-foreground">
               未匹配到模块或命令

@@ -7,7 +7,15 @@ export type ScanPreviewData = {
   issueCount?: number
   total?: number
   truncated?: boolean
-  actions?: { issueKey?: string; action?: string; reason?: string; summary?: string }[]
+  actions?: {
+    issueKey?: string
+    action?: string
+    kind?: string
+    from?: string
+    target?: string
+    reason?: string
+    summary?: string
+  }[]
 }
 
 export function ScanPreviewModal({
@@ -32,7 +40,7 @@ export function ScanPreviewModal({
             type="button"
             disabled={scanning}
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-accent"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
           >
             <X className="size-4" />
           </button>
@@ -43,19 +51,29 @@ export function ScanPreviewModal({
               本次扫描没有需要自动派发或流转的动作。
             </p>
           ) : (
-            (preview.actions ?? []).map((act, i) => (
-              <div key={`${act.issueKey}-${i}`} className="py-2 text-2xs">
-                <div className="flex items-center gap-2 font-mono">
-                  <span className="font-semibold text-foreground">{act.issueKey}</span>
-                  <span className="rounded bg-accent px-1.5 py-px text-3xs">{act.action}</span>
+            (preview.actions ?? []).map((act, i) => {
+              const badge = act.kind || act.action || ''
+              const transitionLabel =
+                act.from && act.target ? `${act.from} → ${act.target}` : act.target || ''
+              return (
+                <div key={`${act.issueKey}-${i}`} className="py-2 text-2xs">
+                  <div className="flex flex-wrap items-center gap-2 font-mono">
+                    <span className="font-semibold text-foreground">{act.issueKey}</span>
+                    {badge ? (
+                      <span className="rounded bg-accent px-1.5 py-px text-3xs">{badge}</span>
+                    ) : null}
+                    {transitionLabel ? (
+                      <span className="text-3xs text-muted-foreground">{transitionLabel}</span>
+                    ) : null}
+                  </div>
+                  {act.summary || act.reason ? (
+                    <p className="mt-0.5 text-3xs text-muted-foreground">
+                      {act.summary || act.reason}
+                    </p>
+                  ) : null}
                 </div>
-                {act.summary || act.reason ? (
-                  <p className="mt-0.5 text-3xs text-muted-foreground">
-                    {act.summary || act.reason}
-                  </p>
-                ) : null}
-              </div>
-            ))
+              )
+            })
           )}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border bg-muted/20 px-4 py-3">

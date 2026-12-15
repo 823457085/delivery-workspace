@@ -21,14 +21,16 @@ import { extractFullFirstUserPromptText } from '../../prompts/session-scanner-fi
 import { readOpenCodeDatabase } from '../opencode/sqlite/session-scanner-opencode-sqlite-open'
 import type { DecodedSessionMessage } from '../../transcripts/session-decoded-message'
 import { NO_TRANSCRIPT_MESSAGES } from '../../transcripts/session-transcript-consumers'
+import {
+  isAdoptedAntigravitySubagentJournal,
+  latestContextClearSequence
+} from './orca-journal-legacy-import'
 import { resolveOrcaJournalRecordCwd } from './orca-journal-sqlite-protocol'
 import { decodeStoredJournalMessage } from './session-scanner-orca-journal-message-decode'
 
 const PREVIEW_TURNS = 12
 export const VISIBLE_MESSAGE_WHERE =
   "session_id = ? AND epoch = ? AND hidden = 0 AND root = 1 AND kind = 'message' AND message_role IN ('user', 'assistant')"
-const CONTEXT_CLEAR_FLOOR_SQL =
-  'SELECT MAX(sequence) AS sequence FROM journal_items WHERE session_id = ? AND epoch = ? AND hidden = 0 AND context_clear = 1'
 
 export type OrcaJournalReadArgs = {
   dbPath: string
@@ -49,15 +51,6 @@ type OrcaJournalHeader = {
   createdAt: number
   mtimeMs: number
   nativeId: string
-}
-
-function latestContextClearSequence(
-  db: SyncDatabase,
-  sessionId: string,
-  epoch: string
-): number | null {
-  const seq = asRecord(db.prepare(CONTEXT_CLEAR_FLOOR_SQL).get(sessionId, epoch))?.sequence
-  return typeof seq === 'number' ? seq : null
 }
 
 function decodedTextParts(message: DecodedSessionMessage): string[] {
@@ -152,6 +145,9 @@ export function readOrcaJournalVisibleMessages(
     return null
   }
   const contextFloor = latestContextClearSequence(db, args.orcaSessionId, header.epoch)
+  if (isAdoptedAntigravitySubagentJournal(db, args.orcaSessionId, header, contextFloor)) {
+    return null
+  }
   const floorClause = contextFloor === null ? '' : ' AND sequence > ?'
   const floorParams: readonly number[] = contextFloor === null ? [] : [contextFloor]
   const countRow = asRecord(

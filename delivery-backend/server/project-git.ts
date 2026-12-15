@@ -509,6 +509,40 @@ function parseStatusEntries(statusOut: string) {
   return files
 }
 
+async function normalizeWorktreesForRemovalRevision(
+  worktreesOut: string,
+  directory: string
+): Promise<string> {
+  const blocks: string[][] = []
+  let current: string[] = []
+  for (const field of worktreesOut.split('\0')) {
+    if (!field) {
+      if (current.length) {
+        blocks.push(current)
+        current = []
+      }
+      continue
+    }
+    current.push(field)
+  }
+  if (current.length) blocks.push(current)
+  const normalized = await Promise.all(
+    blocks.map(async (block) => {
+      const mapped = await Promise.all(
+        block.map(async (field) => {
+          if (!field.startsWith('worktree ')) return field
+          const rawPath = field.slice(9)
+          if (rawPath === directory) return 'worktree'
+          const canonical = await fs.realpath(rawPath).catch(() => rawPath)
+          return canonical === directory ? 'worktree' : `worktree ${canonical}`
+        })
+      )
+      return mapped.join('\0')
+    })
+  )
+  return normalized.sort().join('\0\0')
+}
+
 export async function readProjectGitSnapshot(
   rawDirectory: string,
   options: { forRemoval?: boolean; forDelivery?: boolean } = {}
@@ -715,12 +749,9 @@ export async function readProjectGitSnapshot(
         : `${file.path}\0missing`
     })
   )
-  // 删除会先隔离目录，复核时只忽略本工作区的路径变化。
+  // 删除会先隔离目录，复核时忽略本工作区路径及因重命名到 .delivery-delete-* 引起的列表重排。
   const revisionWorktrees = options.forRemoval
-    ? worktreesOut
-        .split('\0')
-        .map((field) => (field === `worktree ${directory}` ? 'worktree' : field))
-        .join('\0')
+    ? await normalizeWorktreesForRemovalRevision(worktreesOut, directory)
     : worktreesOut
   const revision = createHash('sha256')
     .update(

@@ -13,6 +13,7 @@ import {
 } from '../failures/agent-session-failure'
 import { agentJournalSubmissionKey } from '../journal/agent-session-journal-item-key'
 import { connectorMessageShownBlocks } from '../../connector-asker-prompt'
+import { stripDeliveryExecutionContext } from '../../delivery/strip-delivery-prompt-boilerplate'
 import { isRootAgentJournalItem } from '../journal/agent-session-journal-producer'
 import {
   readAgentJournalTurn,
@@ -205,9 +206,11 @@ export function latestStructuredAgentSessionPrompt(
     return BOT_CREATED_STATUS_LABEL
   }
   const agyUser = antigravityUserDisplayText(item)
-  return agyUser !== undefined
-    ? (agyUser ?? '')
-    : (tookOverPrompt(body) ?? messageProse(connectorMessageShownBlocks(body)))
+  const raw =
+    agyUser !== undefined
+      ? (agyUser ?? '')
+      : (tookOverPrompt(body) ?? messageProse(connectorMessageShownBlocks(body)))
+  return stripDeliveryExecutionContext(raw)
 }
 
 export function latestStructuredAgentSessionUserItem(

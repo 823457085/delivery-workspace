@@ -24,7 +24,22 @@ export function normalizeLocalBaseUrl(raw: string): string | null {
 
 export function validateDeliveryApiPath(rawPath: string): string {
   const trimmed = rawPath.trim()
-  if (!trimmed.startsWith('/api/') || trimmed.includes('..') || /[\r\n]/.test(trimmed)) {
+  if (!trimmed.startsWith('/api/') || /[\r\n]/.test(trimmed)) {
+    throw new Error(`Invalid Delivery API path: ${rawPath}`)
+  }
+  const parsed = new URL(trimmed, 'http://127.0.0.1')
+  const rawPathname = trimmed.split(/[?#]/, 1)[0] ?? ''
+  let decodedPathname = rawPathname
+  try {
+    decodedPathname = decodeURIComponent(rawPathname)
+  } catch {
+    throw new Error(`Invalid Delivery API path: ${rawPath}`)
+  }
+  if (
+    !parsed.pathname.startsWith('/api/') ||
+    rawPathname.split('/').includes('..') ||
+    decodedPathname.split('/').includes('..')
+  ) {
     throw new Error(`Invalid Delivery API path: ${rawPath}`)
   }
   return trimmed
@@ -44,29 +59,32 @@ export async function proxyDeliveryHttp<T>(
   baseUrl: string,
   options: DeliveryRequestOptions
 ): Promise<DeliveryRequestResult<T>> {
-  const apiPath = validateDeliveryApiPath(options.path)
-  const parsed = new URL(baseUrl)
-  const method = options.method ?? 'GET'
-  const headers: Record<string, string> = {
-    Host: parsed.host,
-    Origin: baseUrl,
-    Accept: 'application/json, text/plain, */*',
-    ...options.headers
-  }
-  if (options.confirmed) {
-    headers['X-Delivery-Confirmed'] = 'yes'
-  }
-
-  let body: string | undefined
-  if (method !== 'GET' && options.body !== undefined) {
-    headers['Content-Type'] = 'application/json'
-    body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body)
-  } else if (method !== 'GET' && !headers['Content-Type']) {
-    headers['Content-Type'] = 'application/json'
-    body = '{}'
-  }
-
   try {
+    const apiPath = validateDeliveryApiPath(options.path)
+    const parsed = new URL(baseUrl)
+    const method = options.method ?? 'GET'
+    const headers: Record<string, string> = {
+      Host: parsed.host,
+      Origin: baseUrl,
+      Accept: 'application/json, text/plain, */*',
+      ...options.headers
+    }
+    if (options.confirmed) {
+      headers['X-Delivery-Confirmed'] = 'yes'
+    }
+
+    const hasContentType = Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')
+    let body: string | undefined
+    if (method !== 'GET' && options.body !== undefined) {
+      if (!hasContentType) {
+        headers['Content-Type'] = 'application/json'
+      }
+      body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body)
+    } else if (method !== 'GET' && !hasContentType) {
+      headers['Content-Type'] = 'application/json'
+      body = '{}'
+    }
+
     const response = await fetch(`${baseUrl}${apiPath}`, {
       method,
       headers,

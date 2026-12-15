@@ -54,8 +54,10 @@ export function WeComRecordsPanel({
           type="button"
           onClick={() => onChangeTab('history')}
           className={cn(
-            'rounded-md px-2.5 py-1 text-2xs font-medium',
-            tab === 'history' ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+            'rounded-md px-2.5 py-1 text-2xs font-medium transition-colors',
+            tab === 'history'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
           )}
         >
           发送回执历史 ({history.length})
@@ -64,8 +66,10 @@ export function WeComRecordsPanel({
           type="button"
           onClick={() => onChangeTab('library')}
           className={cn(
-            'rounded-md px-2.5 py-1 text-2xs font-medium',
-            tab === 'library' ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+            'rounded-md px-2.5 py-1 text-2xs font-medium transition-colors',
+            tab === 'library'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
           )}
         >
           草稿与模板库 ({library.length})
@@ -153,7 +157,7 @@ export function WeComRecordsPanel({
                     </div>
                     <p className="mt-0.5 truncate text-3xs text-muted-foreground">{item.content}</p>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
                     <Button
                       type="button"
                       variant="outline"
@@ -173,6 +177,7 @@ export function WeComRecordsPanel({
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      title="删除记录"
                       onClick={() => onDeleteLibrary(item.id)}
                     >
                       <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />

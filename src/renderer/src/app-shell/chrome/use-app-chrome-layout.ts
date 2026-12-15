@@ -19,6 +19,7 @@ import {
   selectRailPageHidesWorkspaceList,
   showsWorkspaceSidebarForView
 } from '../../components/app-rail/app-rail-layout'
+import { useWorkspaceMainSurface } from '../../components/sidebar/t3-thread-state'
 import {
   hasRequestedBackgroundTerminalWorktreeMount,
   subscribeBackgroundTerminalWorktreeMountRequests
@@ -107,8 +108,11 @@ export function useAppChromeLayout() {
   const shouldMountTerminalWorkbench = canMountTerminalWorkbenchNow || hasMountedTerminalWorkbench
   // Creation owns faux chrome throughout; retain the previous workspace without its real chrome.
   const creationLayoutActive = useAppStore(selectWorktreeCreationSurfaceShown)
+  const workspaceMainSurface = useWorkspaceMainSurface()
+  const teamSurfaceActive =
+    activeView === 'terminal' && workspaceMainSurface === 'team' && !creationLayoutActive
   const workspaceChromeActive =
-    activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive
+    activeView === 'terminal' && hasActiveWorktree && !creationLayoutActive && !teamSurfaceActive
   // Activity/Space own full pages and hide the workspace sidebar; popped-out windows show a scoped sidebar.
   const showSidebar = showsWorkspaceSidebarForView(activeView)
   // Tasks/Landing keep sidebar-width chrome when open; creation suppresses stacked chrome.
@@ -161,7 +165,7 @@ export function useAppChromeLayout() {
     0,
     collapsedSidebarHeaderWidth - appRailWidth
   )
-  const showRightSidebarControls = canShowRightSidebarForView(activeView)
+  const showRightSidebarControls = canShowRightSidebarForView(activeView) && !teamSurfaceActive
   const showTitlebarExpandButton = workspaceChromeActive && !hasTabBar && effectiveActiveTabExpanded
   const statusBarShown = statusBarVisible && !workspaceWindowMode
 
@@ -197,6 +201,7 @@ export function useAppChromeLayout() {
       listHiddenByRailPage,
       stackedSidebarOpen,
       statusBarShown,
+      teamSurfaceActive,
       // Retained workbench panes need a separate visibility condition.
       terminalWorkbenchVisible: workspaceChromeActive,
       titlebarLeftControlsRef,
@@ -230,6 +235,7 @@ export function useAppChromeLayout() {
       sidebarWidth,
       stackedSidebarOpen,
       statusBarShown,
+      teamSurfaceActive,
       workspaceChromeActive,
       workspaceWindowMode
     ]

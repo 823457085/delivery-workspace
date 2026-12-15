@@ -1,17 +1,8 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import {
-  Blocks,
-  BookOpen,
-  CalendarClock,
-  Files,
-  LayoutGrid,
-  Layers,
-  List,
-  PanelLeftDashed,
-  Smartphone
-} from 'lucide-react'
+import { Layers, PanelLeftDashed } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useTranslate } from '@/i18n/use-translate'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
 import { nextAppRailFocusIndex } from './app-rail-roving-focus'
@@ -45,13 +36,17 @@ import { railItemOwningFocus } from './app-rail-focus-ownership'
 import { useWorkspaceListRegionPresent } from './workspace-list-region-presence'
 import {
   APP_RAIL_DESTINATION_IDS,
-  activateRailDestination,
   selectCurrentRailDestination,
   selectShownRailDestinationsKey,
   setRailDestinationShown,
   shownRailDestinationsFromKey,
   type AppRailDestinationId
 } from './app-rail-destinations'
+import {
+  buildRailDestinationEntries,
+  railDestinationIcon,
+  railDestinationLabel
+} from './app-rail-destination-items'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
@@ -68,6 +63,8 @@ export function AppRail({
   const { workspacesActive, activityActive, listShowsWorkspaces, activityInbox } =
     decodeRailListState(railListState)
   const settingsActive = useAppStore((s) => s.activeView === 'settings')
+  const activeView = useAppStore((s) => s.activeView)
+  const deliveryModule = useAppStore((s) => s.deliveryModule)
   const workspaceBoardAvailable = useAppStore((s) => isWorkspaceBoardAvailable(s.settings))
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
@@ -125,6 +122,22 @@ export function AppRail({
   )
   // Hidden destinations are left out before partitioning; hidden is never folded.
   const shownDestinations = shownRailDestinationsFromKey(shownDestinationsKey)
+  const deliveryExpanded = shownDestinations.includes('delivery')
+  const navigationLabel = t('appRail.navigationLabel', 'App navigation')
+  // The toolbar inside the landmark gets its own name so screen readers don't hear "App navigation" twice.
+  const toolsLabel = t('appRail.toolsLabel', 'App tools')
+  const workspacesLabel = deliveryExpanded
+    ? '会话 · 群聊 · 项目'
+    : t('appRail.workspaces', 'Workspaces')
+
+  const destinationEntries = buildRailDestinationEntries({
+    shownDestinations,
+    currentDestination,
+    activeView,
+    deliveryModule,
+    t
+  })
+
   // Reveal current sits above the account button only while the Workspaces list is in front (its rows are what it
   // scrolls to). Like Activity, it never folds, so each takes one slot before partitioning.
   const revealCurrentShown = workspacesActive && listVisible
@@ -133,31 +146,29 @@ export function AppRail({
   const fixedExtraSlots =
     (activityInbox ? 1 : 0) + (revealCurrentShown ? 1 : 0) + (workspaceBoardShown ? 1 : 0)
   const partition = partitionAppRail(
-    shownDestinations.length,
+    destinationEntries.length,
     Math.max(0, capacity - fixedExtraSlots)
   )
-  const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
-  const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
-  const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
+  const railEntries = destinationEntries.slice(0, partition.shownDestinations)
+  const foldedEntries = destinationEntries.slice(partition.shownDestinations)
 
   const renderedItems: AppRailItemId[] = [
     'workspaces',
     ...(activityInbox ? (['activity'] as const) : []),
-    ...railDestinations,
+    ...railEntries.map((entry) => entry.itemId),
     ...(partition.more ? (['more'] as const) : []),
     ...(revealCurrentShown ? (['revealCurrent'] as const) : []),
     ...(workspaceBoardShown ? (['workspaceBoard'] as const) : []),
     'account'
   ]
-  const shownCurrentDestination =
-    currentDestination && shownDestinations.includes(currentDestination) ? currentDestination : null
+  const activeEntry = destinationEntries.find((entry) => entry.active) ?? null
   const activeItem: AppRailItemId | null = workspacesActive
     ? 'workspaces'
     : activityActive
       ? 'activity'
-      : shownCurrentDestination
-        ? railDestinations.includes(shownCurrentDestination)
-          ? shownCurrentDestination
+      : activeEntry
+        ? railEntries.some((entry) => entry.itemId === activeEntry.itemId)
+          ? activeEntry.itemId
           : 'more'
         : settingsActive
           ? 'account'
@@ -227,61 +238,14 @@ export function AppRail({
     }
   }, [])
 
-  const navigationLabel = t('appRail.navigationLabel', 'App navigation')
-  // The toolbar inside the landmark gets its own name so screen readers don't hear "App navigation" twice.
-  const toolsLabel = t('appRail.toolsLabel', 'App tools')
-  const workspacesLabel = t('appRail.workspaces', 'Workspaces')
-  // The list rows' labels and icons, so the rail reads the same.
-  const destinationLabel = (id: AppRailDestinationId): string => {
-    switch (id) {
-      case 'delivery':
-        return t('appRail.delivery', '交付工作台')
-      case 'tasks':
-        return t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
-      case 'automations':
-        return t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')
-      case 'artifacts':
-        return t('auto.components.sidebar.SidebarNav.artifacts', 'Artifacts')
-      case 'skills':
-        return t('auto.components.sidebar.SidebarNav.skills', 'Skills')
-      case 'plugins':
-        return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
-      case 'mobile':
-        return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
-    }
-  }
-  const destinationIcon = (
-    id: AppRailDestinationId,
-    size: number,
-    strokeWidth?: number,
-    className?: string
-  ): React.ReactNode => {
-    const props = { size, strokeWidth, className, 'aria-hidden': true }
-    switch (id) {
-      case 'delivery':
-        return <LayoutGrid {...props} />
-      case 'tasks':
-        return <List {...props} />
-      case 'automations':
-        return <CalendarClock {...props} />
-      case 'artifacts':
-        return <Files {...props} />
-      case 'skills':
-        return <BookOpen {...props} />
-      case 'plugins':
-        return <Blocks {...props} />
-      case 'mobile':
-        return <Smartphone {...props} />
-    }
-  }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   // Every page but Workspaces, in rail order, shown or not.
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
     (id) => id !== 'plugins' || !isWebClientLocation()
   ).map((id) => ({
     id,
-    label: destinationLabel(id),
-    icon: destinationIcon(id, 14, undefined, 'size-3.5'),
+    label: railDestinationLabel(id, t),
+    icon: railDestinationIcon(id, 14, undefined, 'size-3.5'),
     shown: shownDestinationSet.has(id),
     onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
   }))
@@ -336,103 +300,114 @@ export function AppRail({
 
   return (
     // The list and the Settings nav share the rail's color, so only they need its divider.
-    <AppRailFrame
-      autoHide={autoHide}
-      divider={listVisible || settingsActive}
-      label={navigationLabel}
-      style={style}
-    >
-      {/* Why pb-1: the account button lines up with the list footer icons and its focus ring stays unclipped. */}
-      <div
-        ref={attachToolbar}
-        role="toolbar"
-        aria-orientation="vertical"
-        aria-label={toolsLabel}
-        className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-1"
-        onKeyDownCapture={handleKeyDown}
-        onFocus={handleFocus}
+    <TooltipProvider delayDuration={150} skipDelayDuration={250}>
+      <AppRailFrame
+        autoHide={autoHide}
+        divider={listVisible || settingsActive}
+        label={navigationLabel}
+        style={style}
       >
-        <div className="flex flex-col items-center gap-3.5">
-          <RailItem tooltip={workspacesLabel}>
-            <AppRailButton
-              itemId="workspaces"
-              icon={
-                <Layers
-                  size={APP_RAIL_ICON_SIZE}
-                  strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
-                  aria-hidden
-                />
-              }
-              label={workspacesLabel}
-              active={workspacesActive}
-              // Expansion describes only the content actually in the list column.
-              aria-expanded={listShowsWorkspaces ? listVisible : undefined}
-              aria-controls={
-                listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
-              }
-              tabStop={tabStopItem === 'workspaces'}
-              onClick={() =>
-                navigateFromRail(() => activateListRailItem(useAppStore, 'workspaces'))
-              }
-            />
-          </RailItem>
-          {activityInbox ? (
-            <ActivityRailButton
-              active={activityActive}
-              expanded={listShowsWorkspaces ? undefined : listVisible}
-              controls={
-                !listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
-              }
-              tabStop={tabStopItem === 'activity'}
-              onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
-            />
-          ) : null}
-          {railDestinations.map((id) => (
-            <RailItem key={id} tooltip={destinationLabel(id)}>
+        {/* Why pb-1: the account button lines up with the list footer icons and its focus ring stays unclipped. */}
+        <div
+          ref={attachToolbar}
+          role="toolbar"
+          aria-orientation="vertical"
+          aria-label={toolsLabel}
+          className="flex min-h-0 flex-1 flex-col items-center justify-between overflow-hidden pt-2 pb-1"
+          onKeyDownCapture={handleKeyDown}
+          onFocus={handleFocus}
+        >
+          <div className="flex flex-col items-center gap-2.5">
+            <RailItem tooltip={workspacesLabel}>
               <AppRailButton
-                itemId={id}
-                icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
-                label={destinationLabel(id)}
-                active={destinationActive(id)}
-                tabStop={tabStopItem === id}
-                onClick={() => activateRailDestination(id)}
+                itemId="workspaces"
+                icon={
+                  <Layers
+                    size={APP_RAIL_ICON_SIZE}
+                    strokeWidth={APP_RAIL_ICON_STROKE_WIDTH}
+                    aria-hidden
+                  />
+                }
+                label={workspacesLabel}
+                active={workspacesActive}
+                // Expansion describes only the content actually in the list column.
+                aria-expanded={listShowsWorkspaces ? listVisible : undefined}
+                aria-controls={
+                  listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
+                }
+                tabStop={tabStopItem === 'workspaces'}
+                onClick={() =>
+                  navigateFromRail(() => activateListRailItem(useAppStore, 'workspaces'))
+                }
               />
             </RailItem>
-          ))}
-          {partition.more ? (
-            <AppRailMoreMenu
-              tabStop={tabStopItem === 'more'}
-              customizeRows={customizeRows}
-              destinations={foldedDestinations.map((id) => ({
-                id,
-                label: destinationLabel(id),
-                icon: destinationIcon(id, 14),
-                current: destinationActive(id),
-                // Automations focuses its own title when opened.
-                ownsFocusOnOpen: id === 'automations',
-                onSelect: () => activateRailDestination(id)
-              }))}
+            {activityInbox ? (
+              <ActivityRailButton
+                active={activityActive}
+                expanded={listShowsWorkspaces ? undefined : listVisible}
+                controls={
+                  !listShowsWorkspaces && listRegionPresent ? WORKSPACE_LIST_REGION_ID : undefined
+                }
+                tabStop={tabStopItem === 'activity'}
+                onClick={() =>
+                  navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))
+                }
+              />
+            ) : null}
+            {railEntries.map((entry) => (
+              <React.Fragment key={entry.itemId}>
+                {entry.separatorBefore ? (
+                  <span
+                    aria-hidden="true"
+                    className="my-0.5 h-px w-4 shrink-0 bg-worktree-sidebar-border/80"
+                  />
+                ) : null}
+                <RailItem tooltip={entry.label}>
+                  <AppRailButton
+                    itemId={entry.itemId}
+                    icon={entry.icon(APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
+                    label={entry.label}
+                    active={entry.active}
+                    tabStop={tabStopItem === entry.itemId}
+                    onClick={entry.onSelect}
+                  />
+                </RailItem>
+              </React.Fragment>
+            ))}
+            {partition.more ? (
+              <AppRailMoreMenu
+                tabStop={tabStopItem === 'more'}
+                customizeRows={customizeRows}
+                destinations={foldedEntries.map((entry) => ({
+                  id: entry.itemId,
+                  label: entry.label,
+                  icon: entry.icon(14),
+                  current: entry.active,
+                  ownsFocusOnOpen: entry.ownsFocusOnOpen,
+                  onSelect: entry.onSelect
+                }))}
+              />
+            ) : null}
+          </div>
+          <div className="flex flex-col items-center gap-3">
+            {revealCurrentShown ? (
+              <RevealCurrentRailButton tabStop={tabStopItem === 'revealCurrent'} />
+            ) : null}
+            {workspaceBoardShown ? (
+              <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
+            ) : null}
+            <AppRailAccountMenu
+              help={help}
+              milestones={milestones}
+              settingsActive={settingsActive}
+              onOpenSettings={openSettings}
+              tabStop={tabStopItem === 'account'}
             />
-          ) : null}
+          </div>
+          {/* Rendered outside the account menu so Send Feedback's dialog survives the menu closing. */}
+          {help.dialog}
         </div>
-        <div className="flex flex-col items-center gap-3.5">
-          {revealCurrentShown ? (
-            <RevealCurrentRailButton tabStop={tabStopItem === 'revealCurrent'} />
-          ) : null}
-          {workspaceBoardShown ? (
-            <WorkspaceBoardRailButton tabStop={tabStopItem === 'workspaceBoard'} />
-          ) : null}
-          <AppRailAccountMenu
-            help={help}
-            milestones={milestones}
-            settingsActive={settingsActive}
-            onOpenSettings={openSettings}
-            tabStop={tabStopItem === 'account'}
-          />
-        </div>
-        {/* Rendered outside the account menu so Send Feedback's dialog survives the menu closing. */}
-        {help.dialog}
-      </div>
-    </AppRailFrame>
+      </AppRailFrame>
+    </TooltipProvider>
   )
 }

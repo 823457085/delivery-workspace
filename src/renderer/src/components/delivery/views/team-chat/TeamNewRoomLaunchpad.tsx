@@ -1,5 +1,6 @@
 import React from 'react'
-import { ArrowUpRight, FolderOpen, Sparkles, Users } from 'lucide-react'
+import { ArrowUpRight, FolderOpen, Settings2, Sparkles, Users } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { T3Select } from '@/components/ui/T3Select'
 import { cn } from '@/lib/class-names'
@@ -9,23 +10,27 @@ import type { LocalProjectOption, TeamMember } from './team-chat-types'
 export function TeamNewRoomLaunchpad({
   teamName,
   enabledMembers,
+  recipientIds,
   projects,
   workspacePath,
   onWorkspacePathChange,
-  onSelectMember,
+  onToggleRecipient,
+  onEditMembers,
   onPickPrompt
 }: {
   teamName: string
   enabledMembers: TeamMember[]
+  recipientIds: string[]
   projects: LocalProjectOption[]
   workspacePath: string
   onWorkspacePathChange: (next: string) => void
-  onSelectMember: (memberId: string) => void
-  onPickPrompt: (prompt: string) => void
+  onToggleRecipient: (memberId: string) => void
+  onEditMembers: (memberId?: string) => void
+  onPickPrompt: (prompt: string, suggestedMemberIds?: readonly string[]) => void
 }): React.JSX.Element {
   return (
-    <div className="scrollbar-sleek flex-1 overflow-y-auto px-6 py-8">
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="scrollbar-sleek flex-1 overflow-y-auto px-6 py-7">
+      <div className="mx-auto flex max-w-3xl flex-col gap-5">
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-3xs text-muted-foreground">
             <Users className="size-3.5" />
@@ -35,19 +40,27 @@ export function TeamNewRoomLaunchpad({
             向 {teamName} 派发目标
           </h2>
           <p className="max-w-lg text-2xs leading-relaxed text-muted-foreground">
-            团队会自动核对代码架构、安排岗位接力与验证；也可以在下方选择指定成员单独提问。
+            默认由负责人自动拆解调度；点选下方成员可快速组成 1~N 人轻量小队，也可在输入框直接输入{' '}
+            <span className="font-mono text-foreground">@成员</span> 点名协作。
           </p>
+
           {enabledMembers.length > 0 ? (
-            <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
               {enabledMembers.map((m) => {
                 const badge = roleBadgeStyle(m.id)
+                const active = recipientIds.includes(m.id)
                 return (
                   <button
                     key={m.id}
                     type="button"
-                    onClick={() => onSelectMember(m.id)}
-                    title={`${m.name} · ${m.binding?.provider || 'default'}:${m.binding?.model || 'default'}（点击编辑）`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-3xs text-foreground transition-colors hover:border-foreground/30"
+                    onClick={() => onToggleRecipient(m.id)}
+                    title={`${m.name} · ${m.binding?.provider || 'default'}:${m.binding?.model || 'default'}（点击勾选/取消本轮小队）`}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-3xs transition-colors',
+                      active
+                        ? 'border-foreground/40 bg-accent font-medium text-foreground'
+                        : 'border-border bg-card text-foreground/90 hover:border-foreground/30'
+                    )}
                   >
                     <span
                       className={cn(
@@ -58,9 +71,24 @@ export function TeamNewRoomLaunchpad({
                       {badge.letter}
                     </span>
                     <span>{m.name}</span>
+                    {m.binding?.model ? (
+                      <span className="hidden max-w-[96px] truncate font-mono text-[9.5px] text-muted-foreground sm:inline">
+                        {m.binding.model}
+                      </span>
+                    ) : null}
                   </button>
                 )
               })}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-1 rounded-full px-2.5 text-3xs text-muted-foreground hover:text-foreground"
+                onClick={() => onEditMembers()}
+              >
+                <Settings2 className="size-3" />
+                模型配置
+              </Button>
             </div>
           ) : null}
         </div>
@@ -80,20 +108,23 @@ export function TeamNewRoomLaunchpad({
               icon={<FolderOpen className="size-3.5" />}
               options={[
                 { value: '', label: '不绑定项目', description: '使用独立会话目录' },
-                ...projects.map((p) => ({
-                  value: p.path,
-                  label: p.displayName || p.projectName || workspaceFolderName(p.path),
-                  description: p.path
-                }))
+                ...projects.map((p) => {
+                  const folder = workspaceFolderName(p.path)
+                  const baseLabel = p.displayName || p.projectName || folder
+                  return {
+                    value: p.path,
+                    label: baseLabel !== folder ? `${baseLabel} · ${folder}` : baseLabel,
+                    description: p.path
+                  }
+                })
               ]}
               className="min-w-[220px] flex-1"
-              contentClassName="w-[340px]"
             />
             <Input
               value={workspacePath}
               onChange={(e) => onWorkspacePathChange(e.target.value)}
               placeholder="或粘贴本机目录路径..."
-              className="h-8 min-w-[220px] flex-1 font-mono text-2xs"
+              className="h-8 min-w-[220px] flex-1 font-mono text-xs md:text-xs"
             />
           </div>
         </div>
@@ -102,16 +133,16 @@ export function TeamNewRoomLaunchpad({
           <div className="flex items-center justify-between text-3xs text-muted-foreground">
             <span className="inline-flex items-center gap-1 font-medium">
               <Sparkles className="size-3" />
-              常用协作模板
+              常用协作模板（自动匹配最佳小队）
             </span>
             <span>点击一键填入下方输入框</span>
           </div>
-          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
             {TEAM_QUICK_PROMPTS.map((starter) => (
               <button
                 key={starter.code}
                 type="button"
-                onClick={() => onPickPrompt(starter.prompt)}
+                onClick={() => onPickPrompt(starter.prompt, starter.memberIds)}
                 className="group flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3.5 text-left transition-colors hover:border-foreground/30 hover:bg-accent/35"
               >
                 <div className="flex items-center justify-between text-[10.5px] text-muted-foreground">

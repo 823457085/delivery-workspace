@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, ExternalLink, Layers, Sparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { deliveryGet, deliveryMutate, openDeliveryExternalUrl } from '../lib/delivery-client'
 import { launchOrcaAgentTask, openOrcaNativeSessions } from '../lib/orca-bridge'
-import { T3MultiModelDialog } from '@/components/sidebar/T3MultiModelDialog'
+import { openUnifiedNewSessionModal } from '@/components/sidebar/unified-new-session-state'
 import {
   DeliveryEmpty,
   DeliveryMetricStrip,
@@ -58,9 +58,10 @@ export function TodayView({
   const [newTodoDueDate, setNewTodoDueDate] = useState('')
   const [newTodoPriority, setNewTodoPriority] = useState<TodoPriority>('normal')
   const [savingTodo, setSavingTodo] = useState(false)
-  const [multiModelOpen, setMultiModelOpen] = useState(false)
+  const loadSeqRef = useRef(0)
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current
     setLoading(true)
     const [todoRes, issueRes, roomRes, portRes, projRes, rtRes] = await Promise.allSettled([
       deliveryGet<{
@@ -78,6 +79,9 @@ export function TodayView({
         '/api/agent-runtimes?status=0'
       )
     ])
+    if (seq !== loadSeqRef.current) {
+      return
+    }
     if (todoRes.status === 'fulfilled') {
       setTodos(todoRes.value.items ?? [])
       setTodoSourceNote(
@@ -92,7 +96,7 @@ export function TodayView({
       setIssues(issueRes.value.issues ?? [])
     }
     if (roomRes.status === 'fulfilled') {
-      setRooms((roomRes.value.rooms ?? []).slice(0, 6))
+      setRooms(roomRes.value.rooms ?? [])
     }
     if (portRes.status === 'fulfilled') {
       setPorts(portRes.value.ports ?? [])
@@ -192,7 +196,7 @@ export function TodayView({
               variant="outline"
               size="sm"
               className="h-7 gap-1.5 text-2xs"
-              onClick={() => setMultiModelOpen(true)}
+              onClick={() => openUnifiedNewSessionModal({ mode: 'race' })}
             >
               <Zap className="size-3.5" />
               多模型并行对比
@@ -205,16 +209,16 @@ export function TodayView({
               onClick={() => void openOrcaNativeSessions()}
             >
               <Layers className="size-3.5" />
-              Agent 与会话
+              会话与群聊
             </Button>
             <Button
               type="button"
               size="sm"
               className="h-7 gap-1.5 text-2xs"
-              onClick={() => void launchOrcaAgentTask({ name: 'quick-task', prompt: '' })}
+              onClick={() => openUnifiedNewSessionModal({ mode: 'chat' })}
             >
               <Sparkles className="size-3.5" />
-              新建 Agent 任务
+              新建对话 / 群聊
             </Button>
           </>
         }
@@ -377,7 +381,6 @@ export function TodayView({
           />
         </div>
       </div>
-      <T3MultiModelDialog open={multiModelOpen} onOpenChange={setMultiModelOpen} />
     </div>
   )
 }

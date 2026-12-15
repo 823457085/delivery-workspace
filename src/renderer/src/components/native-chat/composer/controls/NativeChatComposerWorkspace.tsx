@@ -15,8 +15,10 @@ import {
   type NativeChatComposerWorkspaceTarget
 } from './native-chat-composer-workspace'
 import { NativeChatComposerBranchPicker } from './NativeChatComposerBranchPicker'
+import { NativeChatComposerWorkspacePicker } from './NativeChatComposerWorkspacePicker'
 import { NativeChatSlackMirrorItem } from '../../slack-mirror/NativeChatSlackMirrorItem'
 import { NativeChatAntigravityAuthChip } from '../../antigravity-auth/NativeChatAntigravityAuthChip'
+import type { AgentType } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 
 // Trim to cap height so flex centering aligns glyphs with icons; clip x only to keep descenders.
 const FOOTER_TEXT =
@@ -26,12 +28,20 @@ export function NativeChatComposerWorkspace({
   terminalTabId,
   structuredTransport,
   pendingCreationId,
-  isWorking = false
+  isWorking = false,
+  agent,
+  hasMessages = false,
+  draft,
+  onClearDraft
 }: {
   terminalTabId: string
   pendingCreationId?: string
   structuredTransport?: NativeChatComposerWorkspaceTarget
   isWorking?: boolean
+  agent?: AgentType
+  hasMessages?: boolean
+  draft?: string
+  onClearDraft?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { worktreeId, runtimeEnvironmentId } = structuredTransport ?? {}
@@ -89,9 +99,15 @@ export function NativeChatComposerWorkspace({
     }
     try {
       await window.api.ui.writeClipboardText(value)
-      toast.success(t('components.native-chat.copyMessage.copied', 'Copied'))
+      toast.success(t('components.native-chat.copyMessage.copied', 'Copied'), {
+        id: 'clipboard-copied',
+        duration: 1500
+      })
     } catch {
-      toast.error(t('components.native-chat.composerWorkspace.copyFailed', 'Failed to copy'))
+      toast.error(t('components.native-chat.composerWorkspace.copyFailed', 'Failed to copy'), {
+        id: 'clipboard-copy-failed',
+        duration: 2500
+      })
     }
   }
   // Why: for a plain folder the folder icon is literally the kind, so "· Folder" only repeats it.
@@ -153,41 +169,59 @@ export function NativeChatComposerWorkspace({
           )}
         </span>
       )}
-      {checkout && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              className={
-                identity
-                  ? 'hidden h-5.5 min-w-0 max-w-56 shrink justify-start @sm:flex'
-                  : 'h-5.5 min-w-0 max-w-56 shrink justify-start'
-              }
-              aria-label={t(
-                'components.native-chat.composerWorkspace.copyIdentity',
-                'Copy {{value0}}',
-                { value0: checkout }
-              )}
-              onClick={() => void copyValue(checkout)}
-            >
-              <Folder className="size-3" aria-hidden />
-              <span className={FOOTER_TEXT}>{checkout}</span>
-              {kindLabel && (
-                <span
-                  className={`${FOOTER_TEXT} max-w-[max(0px,calc(100%_-_var(--spacing)*5))] shrink-0 font-normal text-chat-foreground-faint`}
-                >
-                  · {kindLabel}
-                </span>
-              )}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={4}>
-            {path}
-          </TooltipContent>
-        </Tooltip>
-      )}
+      {checkout &&
+        (agent && (!hostId || hostId === 'local') ? (
+          <NativeChatComposerWorkspacePicker
+            terminalTabId={terminalTabId}
+            worktreeId={rowWorktreeId}
+            checkout={checkout}
+            kindLabel={kindLabel}
+            path={path}
+            agent={agent}
+            canReplaceEmptyTab={Boolean(structuredTransport)}
+            hasMessages={hasMessages}
+            isWorking={isWorking}
+            draft={draft}
+            onClearDraft={onClearDraft}
+            hasIdentity={Boolean(identity)}
+            textClassName={FOOTER_TEXT}
+            onCopyPath={() => void copyValue(path || checkout)}
+          />
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                className={
+                  identity
+                    ? 'hidden h-5.5 min-w-0 max-w-56 shrink justify-start @sm:flex'
+                    : 'h-5.5 min-w-0 max-w-56 shrink justify-start'
+                }
+                aria-label={t(
+                  'components.native-chat.composerWorkspace.copyIdentity',
+                  'Copy {{value0}}',
+                  { value0: checkout }
+                )}
+                onClick={() => void copyValue(checkout)}
+              >
+                <Folder className="size-3" aria-hidden />
+                <span className={FOOTER_TEXT}>{checkout}</span>
+                {kindLabel && (
+                  <span
+                    className={`${FOOTER_TEXT} max-w-[max(0px,calc(100%_-_var(--spacing)*5))] shrink-0 font-normal text-chat-foreground-faint`}
+                  >
+                    · {kindLabel}
+                  </span>
+                )}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" sideOffset={4}>
+              {path}
+            </TooltipContent>
+          </Tooltip>
+        ))}
       <NativeChatSlackMirrorItem />
       {identity && (
         <div className="flex min-w-[min(100%,calc(var(--spacing)*18))] flex-1 items-center">

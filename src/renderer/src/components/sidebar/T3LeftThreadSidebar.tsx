@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react'
 import { useAppStore } from '@/store/index'
 import { useShallow } from '@/store/shallow'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
@@ -16,50 +15,55 @@ import type {
   AiVaultAgent,
   AiVaultSession
 } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { useDeliveryProjectCatalog } from '../delivery/lib/delivery-project-catalog'
 import { launchOrcaAgentTask } from '../delivery/lib/orca-bridge'
 import {
   buildPortableHandoffBrief,
+  isIsolatedDeliveryCwd,
   resolveThreadProjectMeta,
-  toggleT3ThreadPinned,
-  toggleT3ThreadSettled,
+  setWorkspaceMainSurface,
+  toggleT3SideChatOpen,
   useT3SidebarState,
   type ThreadProjectMeta
 } from './t3-thread-state'
+import {
+  ensureRepoForOrphanedStructuredSession,
+  ensureWorktreeForUnregisteredSessionCwd,
+  focusLiveStructuredSession,
+  focusRunningPaneItem,
+  resolveFreshSessionResumeInChat,
+  resumeCliSessionInTerminalFromFreshStore
+} from './t3-thread-open'
 import { T3SidebarFilterBar, T3SidebarUtilityFooter } from './T3SidebarChrome'
-import { T3MultiModelDialog } from './T3MultiModelDialog'
-import { T3SideChatDrawer } from './T3SideChatDrawer'
-import { T3ThreadRow } from './T3ThreadRow'
+import { T3ThreadFeed } from './T3ThreadFeed'
+import { buildThreadLiveLookup, type ActiveRunningPaneItem } from './t3-thread-live-state'
 
 const INITIAL_VISIBLE = 60
 
 export function T3LeftThreadSidebar(): React.JSX.Element {
-  const { layoutMode, pinnedIds, settledIds } = useT3SidebarState()
+  const { layoutMode, pinnedIds, settledIds, sideChatOpen } = useT3SidebarState()
   const [query, setQuery] = useState('')
   const [agentFilter, setAgentFilter] = useState<'all' | AiVaultAgent>('all')
   const [projectFilter, setProjectFilter] = useState<string>('all')
   const [settledExpanded, setSettledExpanded] = useState(false)
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(() => new Set())
-  const [multiModelOpen, setMultiModelOpen] = useState(false)
-  const [sideChatOpen, setSideChatOpen] = useState(false)
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const mod = navigator.userAgent.includes('Mac') ? event.metaKey : event.ctrlKey
-      if (mod && event.shiftKey && event.key.toLowerCase() === 'b') {
-        event.preventDefault()
-        setSideChatOpen((prev) => !prev)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  const { projects: catalogProjects } = useDeliveryProjectCatalog()
 
   const repos = useRepos()
   const allWorktrees = useAllWorktrees()
   const storeSlice = useAppStore(
     useShallow((s) => ({
       activeWorktreeId: s.activeWorktreeId,
+      activeTabType: s.activeTabType,
+      activeTabId: s.activeTabId,
+      getActiveTab: s.getActiveTab,
+      agentStatusByPaneKey: s.agentStatusByPaneKey,
+      unreadAgentCompletionPanes: s.unreadAgentCompletionPanes,
+      unifiedTabsByWorktree: s.unifiedTabsByWorktree,
+      tabsByWorktree: s.tabsByWorktree,
+      terminalLayoutsByTabId: s.terminalLayoutsByTabId,
       projects: s.projects,
       settings: s.settings,
       folderWorkspaces: selectFolderWorkspaces(s),
@@ -87,6 +91,22 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
 
   const { sessions, loading, refresh } = useAiVaultSessionRefresh([], 'local', 250, false)
   const paneActions = useAiVaultOriginalPaneActions()
+  const liveLookup = useMemo(() => buildThreadLiveLookup(storeSlice), [storeSlice])
+  const runningItems = useMemo(
+    () => liveLookup.collectRunningItems(sessions),
+    [liveLookup, sessions]
+  )
+  const hasWorkingItems = runningItems.some((item) => item.category === 'working')
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!hasWorkingItems) {
+      return
+    }
+    setNowMs(Date.now())
+    const timer = window.setInterval(() => setNowMs(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [hasWorkingItems])
   const { getSessionResumeState, getSessionResumeInChat } = useAiVaultPanelSessionResume({
     sessions,
     repos,
@@ -107,9 +127,9 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         .filter((session) => !(session.cwd || '').includes('delivery-translate-'))
         .map((session) => ({
           session,
-          project: resolveThreadProjectMeta(session, repos)
+          project: resolveThreadProjectMeta(session, repos, catalogProjects)
         })),
-    [sessions, repos]
+    [catalogProjects, repos, sessions]
   )
 
   const availableAgents = useMemo(() => {
@@ -133,13 +153,22 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
     return [...map.values()].sort((a, b) => b.count - a.count)
   }, [enriched])
 
+  const effectiveProjectFilter =
+    projectFilter === 'all' || availableProjects.some((p) => p.key === projectFilter)
+      ? projectFilter
+      : 'all'
+  const effectiveAgentFilter =
+    agentFilter === 'all' || availableAgents.some(([agent]) => agent === agentFilter)
+      ? agentFilter
+      : 'all'
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return enriched.filter(({ session, project }) => {
-      if (agentFilter !== 'all' && session.agent !== agentFilter) {
+      if (effectiveAgentFilter !== 'all' && session.agent !== effectiveAgentFilter) {
         return false
       }
-      if (projectFilter !== 'all' && project.key !== projectFilter) {
+      if (effectiveProjectFilter !== 'all' && project.key !== effectiveProjectFilter) {
         return false
       }
       if (!q) {
@@ -152,7 +181,7 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         (session.model ?? '').toLowerCase().includes(q)
       )
     })
-  }, [enriched, agentFilter, projectFilter, query])
+  }, [enriched, effectiveAgentFilter, effectiveProjectFilter, query])
 
   const { pinnedList, activeList, settledList } = useMemo(() => {
     const pinned: typeof filtered = []
@@ -188,13 +217,53 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
 
   const handleOpenChat = useCallback(
     (session: AiVaultSession) => {
+      setWorkspaceMainSurface('orca')
+      useAppStore.getState().setActiveView('terminal')
+      if (focusLiveStructuredSession(liveLookup.resolveSession(session))) {
+        return
+      }
       const target = paneActions.getOriginalPaneTarget(session)
       if (target) {
         paneActions.jumpToOriginalPane(session)
         return
       }
       if (session.structuredSession) {
-        launchActions.handleResume(session)
+        const { workspaceId } = session.structuredSession
+        void ensureRepoForOrphanedStructuredSession(workspaceId, catalogProjects)
+          .catch(() => {})
+          .finally(() => {
+            launchActions.handleResume(session)
+          })
+        return
+      }
+      const resumeState = getSessionResumeState(session)
+      const isLocalSession =
+        !session.executionHostId || session.executionHostId === LOCAL_EXECUTION_HOST_ID
+      if (isLocalSession && !resumeState.usesSessionWorktree) {
+        void ensureWorktreeForUnregisteredSessionCwd(session, catalogProjects)
+          .then((resolvedWorktreeId) => {
+            if (resolvedWorktreeId) {
+              const freshInChat = resolveFreshSessionResumeInChat(session, resolvedWorktreeId)
+              if (freshInChat.available) {
+                launchActions.handleResumeInNewChat(session, freshInChat.workspaceId)
+                return
+              }
+              resumeCliSessionInTerminalFromFreshStore(session, resolvedWorktreeId)
+              return
+            }
+            const inChat = getSessionResumeInChat(session)
+            if (inChat.available) {
+              launchActions.handleResumeInNewChat(session, inChat.workspaceId)
+              return
+            }
+            resumeCliSessionInTerminalFromFreshStore(
+              session,
+              resumeState.worktreeId ?? activeWorktree?.id
+            )
+          })
+          .catch(() => {
+            launchActions.handleResume(session, resumeState.worktreeId ?? activeWorktree?.id)
+          })
         return
       }
       const inChat = getSessionResumeInChat(session)
@@ -202,32 +271,78 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         launchActions.handleResumeInNewChat(session, inChat.workspaceId)
         return
       }
-      const resumeState = getSessionResumeState(session)
       launchActions.handleResume(session, resumeState.worktreeId ?? activeWorktree?.id)
     },
-    [activeWorktree?.id, getSessionResumeInChat, getSessionResumeState, launchActions, paneActions]
+    [
+      activeWorktree?.id,
+      catalogProjects,
+      getSessionResumeInChat,
+      getSessionResumeState,
+      launchActions,
+      liveLookup,
+      paneActions
+    ]
+  )
+
+  const handleSelectRunningItem = useCallback(
+    (item: ActiveRunningPaneItem): void => {
+      if (item.matchedSession) {
+        handleOpenChat(item.matchedSession)
+        return
+      }
+      focusRunningPaneItem(item)
+    },
+    [handleOpenChat]
+  )
+
+  const isSessionActive = useCallback(
+    (session: AiVaultSession): boolean => Boolean(liveLookup.resolveSession(session)?.focused),
+    [liveLookup]
   )
 
   const handleOpenTerminal = useCallback(
     (session: AiVaultSession) => {
+      setWorkspaceMainSurface('orca')
+      useAppStore.getState().setActiveView('terminal')
       const resumeState = getSessionResumeState(session)
-      launchActions.handleResume(session, resumeState.worktreeId ?? activeWorktree?.id)
+      const targetWorktreeId = resumeState.worktreeId ?? activeWorktree?.id
+      if (session.structuredSession) {
+        if (targetWorktreeId) {
+          launchActions.handleResumeInNewCli(session, targetWorktreeId)
+        } else {
+          launchActions.handleResume(session)
+        }
+        return
+      }
+      const isLocalSession =
+        !session.executionHostId || session.executionHostId === LOCAL_EXECUTION_HOST_ID
+      if (isLocalSession && !resumeState.usesSessionWorktree) {
+        void ensureWorktreeForUnregisteredSessionCwd(session, catalogProjects)
+          .then((resolvedWorktreeId) => {
+            resumeCliSessionInTerminalFromFreshStore(
+              session,
+              resolvedWorktreeId ?? targetWorktreeId
+            )
+          })
+          .catch(() => {
+            launchActions.handleResume(session, targetWorktreeId)
+          })
+        return
+      }
+      launchActions.handleResume(session, targetWorktreeId)
     },
-    [activeWorktree?.id, getSessionResumeState, launchActions]
+    [activeWorktree?.id, catalogProjects, getSessionResumeState, launchActions]
   )
 
   const handlePortableHandoff = useCallback((session: AiVaultSession) => {
     void launchOrcaAgentTask({
       name: `handoff-${session.title.slice(0, 24)}`,
       prompt: buildPortableHandoffBrief(session),
-      repoPath:
-        session.cwd && !session.cwd.includes('/.local/data/agent-runtimes/')
-          ? session.cwd
-          : undefined
+      repoPath: session.cwd && !isIsolatedDeliveryCwd(session.cwd) ? session.cwd : undefined
     })
   }, [])
 
-  const toggleProjectGroup = (key: string): void => {
+  const toggleProjectGroup = useCallback((key: string): void => {
     setCollapsedProjects((prev) => {
       const next = new Set(prev)
       if (next.has(key)) {
@@ -237,7 +352,7 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
       }
       return next
     })
-  }
+  }, [])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-left-sidebar-sessions="">
@@ -246,8 +361,8 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         layoutMode={layoutMode}
         loading={loading}
         totalCount={sessions.length}
-        agentFilter={agentFilter}
-        projectFilter={projectFilter}
+        agentFilter={effectiveAgentFilter}
+        projectFilter={effectiveProjectFilter}
         availableAgents={availableAgents}
         availableProjects={availableProjects}
         onQueryChange={(val) => {
@@ -257,165 +372,39 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         onAgentFilterChange={setAgentFilter}
         onProjectFilterChange={setProjectFilter}
         onRefresh={() => void refresh({ force: true })}
-        onOpenMultiModel={() => setMultiModelOpen(true)}
       />
 
-      {/* Scrollable Thread Feed: Pinned -> Active -> Settled shelf */}
-      <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
-        {loading && sessions.length === 0 ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-xs text-muted-foreground">
-            <LoaderCircle className="size-3.5 animate-spin" />
-            正在同步本地与工作台会话...
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="px-3 py-8 text-center text-xs text-muted-foreground">
-            没有匹配的会话，点右上角 ✨ 可直接发起临时对话
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {pinnedList.length > 0 ? (
-              <div className="flex flex-col gap-0.5">
-                <div className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-worktree-sidebar-foreground/45">
-                  置顶 · {pinnedList.length}
-                </div>
-                {pinnedList.map(({ session, project }) => (
-                  <T3ThreadRow
-                    key={session.id}
-                    session={session}
-                    project={project}
-                    active={paneActions.isStructuredSessionOpen(session)}
-                    pinned
-                    settled={false}
-                    onOpenChat={handleOpenChat}
-                    onOpenTerminal={handleOpenTerminal}
-                    onTogglePin={(s) => toggleT3ThreadPinned(s.id)}
-                    onToggleSettle={(s) => toggleT3ThreadSettled(s.id, s.title)}
-                    onPortableHandoff={handlePortableHandoff}
-                  />
-                ))}
-              </div>
-            ) : null}
-
-            {layoutMode === 'timeline' ? (
-              <div className="flex flex-col gap-0.5">
-                {activeList.slice(0, visibleCount).map(({ session, project }) => (
-                  <T3ThreadRow
-                    key={session.id}
-                    session={session}
-                    project={project}
-                    active={paneActions.isStructuredSessionOpen(session)}
-                    pinned={false}
-                    settled={false}
-                    onOpenChat={handleOpenChat}
-                    onOpenTerminal={handleOpenTerminal}
-                    onTogglePin={(s) => toggleT3ThreadPinned(s.id)}
-                    onToggleSettle={(s) => toggleT3ThreadSettled(s.id, s.title)}
-                    onPortableHandoff={handlePortableHandoff}
-                  />
-                ))}
-                {activeList.length > visibleCount ? (
-                  <button
-                    type="button"
-                    onClick={() => setVisibleCount((n) => n + 60)}
-                    className="mt-1 rounded-md py-1.5 text-center text-[11px] text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8 hover:text-foreground"
-                  >
-                    显示更多（剩余 {activeList.length - visibleCount} 条）
-                  </button>
-                ) : null}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-1.5">
-                {groupedActive.map(({ project, items }) => {
-                  const collapsed = collapsedProjects.has(project.key)
-                  return (
-                    <div key={project.key} className="flex flex-col gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => toggleProjectGroup(project.key)}
-                        className="flex items-center gap-1.5 rounded px-2 py-1 text-left text-[11px] font-semibold text-worktree-sidebar-foreground/75 hover:bg-worktree-sidebar-foreground/8"
-                      >
-                        {collapsed ? (
-                          <ChevronRight className="size-3 shrink-0" />
-                        ) : (
-                          <ChevronDown className="size-3 shrink-0" />
-                        )}
-                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
-                        <span className="font-mono text-[10px] opacity-60">{items.length}</span>
-                      </button>
-                      {!collapsed
-                        ? items
-                            .slice(0, 25)
-                            .map(({ session }) => (
-                              <T3ThreadRow
-                                key={session.id}
-                                session={session}
-                                project={project}
-                                active={paneActions.isStructuredSessionOpen(session)}
-                                pinned={false}
-                                settled={false}
-                                compactProject
-                                onOpenChat={handleOpenChat}
-                                onOpenTerminal={handleOpenTerminal}
-                                onTogglePin={(s) => toggleT3ThreadPinned(s.id)}
-                                onToggleSettle={(s) => toggleT3ThreadSettled(s.id, s.title)}
-                                onPortableHandoff={handlePortableHandoff}
-                              />
-                            ))
-                        : null}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* T3 Code's signature Settled collapsible shelf */}
-            <div className="mt-1 border-t border-worktree-sidebar-border/60 pt-1.5">
-              <button
-                type="button"
-                onClick={() => setSettledExpanded((v) => !v)}
-                className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-xs text-worktree-sidebar-foreground/60 hover:bg-worktree-sidebar-foreground/8 hover:text-foreground"
-              >
-                <span>已归档 (Settled)</span>
-                <span className="flex items-center gap-1 font-mono text-[11px]">
-                  {settledList.length}
-                  {settledExpanded ? (
-                    <ChevronDown className="size-3" />
-                  ) : (
-                    <ChevronRight className="size-3" />
-                  )}
-                </span>
-              </button>
-              {settledExpanded && settledList.length > 0 ? (
-                <div className="mt-1 flex flex-col gap-0.5">
-                  {settledList.map(({ session, project }) => (
-                    <T3ThreadRow
-                      key={session.id}
-                      session={session}
-                      project={project}
-                      active={paneActions.isStructuredSessionOpen(session)}
-                      pinned={false}
-                      settled
-                      onOpenChat={handleOpenChat}
-                      onOpenTerminal={handleOpenTerminal}
-                      onTogglePin={(s) => toggleT3ThreadPinned(s.id)}
-                      onToggleSettle={(s) => toggleT3ThreadSettled(s.id, s.title)}
-                      onPortableHandoff={handlePortableHandoff}
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        )}
-      </div>
+      <T3ThreadFeed
+        loading={loading}
+        totalSessions={sessions.length}
+        filteredCount={filtered.length}
+        layoutMode={layoutMode}
+        runningItems={runningItems}
+        focusedPaneKey={liveLookup.focusedPaneKey}
+        nowMs={nowMs}
+        pinnedList={pinnedList}
+        activeList={activeList}
+        groupedActive={groupedActive}
+        settledList={settledList}
+        visibleCount={visibleCount}
+        settledExpanded={settledExpanded}
+        collapsedProjects={collapsedProjects}
+        getLiveStatus={liveLookup.resolveSession}
+        isSessionActive={isSessionActive}
+        onSelectRunningItem={handleSelectRunningItem}
+        onShowMore={() => setVisibleCount((n) => n + 60)}
+        onToggleSettledExpanded={() => setSettledExpanded((v) => !v)}
+        onToggleProjectGroup={toggleProjectGroup}
+        onOpenChat={handleOpenChat}
+        onOpenTerminal={handleOpenTerminal}
+        onPortableHandoff={handlePortableHandoff}
+      />
 
       <T3SidebarUtilityFooter
         activeWorktreePath={activeWorktree?.path}
         sideChatOpen={sideChatOpen}
-        onToggleSideChat={() => setSideChatOpen((prev) => !prev)}
+        onToggleSideChat={toggleT3SideChatOpen}
       />
-      <T3MultiModelDialog open={multiModelOpen} onOpenChange={setMultiModelOpen} />
-      <T3SideChatDrawer open={sideChatOpen} onClose={() => setSideChatOpen(false)} />
     </div>
   )
 }

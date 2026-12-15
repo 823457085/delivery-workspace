@@ -5,38 +5,71 @@ import type {
 } from '../../shared/delivery/delivery-ipc-types'
 
 const SSE_STREAM_PATHS: Record<DeliverySseStreamName, string> = {
-  workspace: '/api/workspace/events',
-  'agent-runtimes': '/api/agent-runtimes/events',
+  workspace: '/api/workspace/events?agentRuns=summaries',
+  'agent-runtimes': '/api/agent-runtimes/events?updates=summaries',
   workflow: '/api/workflow/events'
 }
 
+type StreamSubscriberEntry = {
+  count: number
+  onDestroyed: () => void
+}
+
 export class DeliverySseManager {
-  private readonly subscribers = new Map<DeliverySseStreamName, Set<WebContents>>()
+  private readonly subscribers = new Map<
+    DeliverySseStreamName,
+    Map<WebContents, StreamSubscriberEntry>
+  >()
   private readonly streamControllers = new Map<DeliverySseStreamName, AbortController>()
 
   constructor(private readonly resolveBaseUrl: () => Promise<string | null>) {}
 
   subscribe(stream: DeliverySseStreamName, sender: WebContents): void {
+    if (sender.isDestroyed()) {
+      return
+    }
     let bucket = this.subscribers.get(stream)
     if (!bucket) {
-      bucket = new Set()
+      bucket = new Map()
       this.subscribers.set(stream, bucket)
     }
-    bucket.add(sender)
-    sender.once('destroyed', () => {
-      this.unsubscribe(stream, sender)
-    })
+    const existing = bucket.get(sender)
+    if (existing) {
+      existing.count += 1
+    } else {
+      const onDestroyed = (): void => {
+        this.removeSubscriber(stream, sender, true)
+      }
+      bucket.set(sender, { count: 1, onDestroyed })
+      sender.once('destroyed', onDestroyed)
+    }
     if (!this.streamControllers.has(stream)) {
       void this.runStreamLoop(stream)
     }
   }
 
   unsubscribe(stream: DeliverySseStreamName, sender: WebContents): void {
+    this.removeSubscriber(stream, sender, false)
+  }
+
+  private removeSubscriber(
+    stream: DeliverySseStreamName,
+    sender: WebContents,
+    forceAll: boolean
+  ): void {
     const bucket = this.subscribers.get(stream)
-    if (!bucket) {
+    const entry = bucket?.get(sender)
+    if (!bucket || !entry) {
+      return
+    }
+    if (!forceAll && entry.count > 1) {
+      entry.count -= 1
       return
     }
     bucket.delete(sender)
+    if (!sender.isDestroyed()) {
+      sender.off('destroyed', entry.onDestroyed)
+    }
     if (bucket.size === 0) {
       this.subscribers.delete(stream)
       const controller = this.streamControllers.get(stream)
@@ -48,10 +81,15 @@ export class DeliverySseManager {
   }
 
   restartAll(): void {
-    for (const [stream, controller] of this.streamControllers.entries()) {
+    // Snapshot entries first: runStreamLoop inserts back into streamControllers synchronously.
+    const activeControllers = Array.from(this.streamControllers.entries())
+    for (const [stream, controller] of activeControllers) {
       controller.abort()
       this.streamControllers.delete(stream)
-      if ((this.subscribers.get(stream)?.size ?? 0) > 0) {
+    }
+    const activeSubscribers = Array.from(this.subscribers.entries())
+    for (const [stream, bucket] of activeSubscribers) {
+      if (bucket.size > 0 && !this.streamControllers.has(stream)) {
         void this.runStreamLoop(stream)
       }
     }
@@ -62,6 +100,13 @@ export class DeliverySseManager {
       controller.abort()
     }
     this.streamControllers.clear()
+    for (const bucket of this.subscribers.values()) {
+      for (const [sender, entry] of bucket.entries()) {
+        if (!sender.isDestroyed()) {
+          sender.off('destroyed', entry.onDestroyed)
+        }
+      }
+    }
     this.subscribers.clear()
   }
 
@@ -82,7 +127,7 @@ export class DeliverySseManager {
       data: parsed,
       receivedAt: new Date().toISOString()
     }
-    for (const target of bucket) {
+    for (const target of bucket.keys()) {
       if (!target.isDestroyed()) {
         target.send('delivery:sse:event', payload)
       }

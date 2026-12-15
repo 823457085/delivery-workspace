@@ -30,8 +30,13 @@ type StructuredReportShape = {
 }
 
 function parseStructuredPayload(trimmed: string): StructuredReportShape | null {
-  const fenced = /```(?:delivery-report|json)?\s*([\s\S]*?)```/.exec(trimmed)
-  const candidate = fenced ? fenced[1].trim() : trimmed
+  const deliveryFence = /```delivery-report\s*([\s\S]*?)```/.exec(trimmed)
+  const fullJsonFence = /^```(?:json)?\s*([\s\S]*?)```$/.exec(trimmed)
+  const candidate = deliveryFence
+    ? deliveryFence[1].trim()
+    : fullJsonFence
+      ? fullJsonFence[1].trim()
+      : trimmed
   if (!candidate.startsWith('{') || !candidate.endsWith('}')) {
     return null
   }
@@ -150,13 +155,19 @@ export function buildCollaborationChatStream(
   runs: TeamRun[],
   taskId?: string
 ): StreamChatItem[] {
-  const targetEnvelopes = taskId ? envelopes.filter((e) => e.task?.id === taskId) : envelopes
+  if (!taskId) {
+    return []
+  }
+  const targetEnvelopes = envelopes.filter((e) => e.task?.id === taskId)
   const items: StreamChatItem[] = []
   const seen = new Set<string>()
   const runMap = new Map(runs.map((r) => [r.id, r]))
 
   for (const env of targetEnvelopes) {
     const task = env.task
+    const latestPlanNode = (task.nodes ?? []).findLast(
+      (n) => n.stage === 'plan' && !['answer', 'coordinate'].includes(n.purpose || '')
+    )
     const rawMessages = [...(task.chat?.messages ?? [])].sort(
       (a, b) => (Date.parse(a.createdAt || '') || 0) - (Date.parse(b.createdAt || '') || 0)
     )
@@ -198,15 +209,34 @@ export function buildCollaborationChatStream(
       let questionState: 'pending' | 'answered' | 'expired' | undefined
       if (msg.kind === 'question') {
         const answeredInChat = rawMessages.some((m) => m.replyTo === msg.id)
+        const isPlanQuestion = Boolean(
+          latestPlanNode &&
+          task.plan?.questions?.some(
+            (q) => q.id && msg.id === `plan-question:${latestPlanNode.id}:${q.id}`
+          )
+        )
         const askEntry = env.messages?.find(
-          (m) => m.id === msg.id && m.type === 'ask' && m.to?.kind === 'user'
+          (m) =>
+            (m.id === msg.id || m.correlationId === msg.id) &&
+            m.type === 'ask' &&
+            m.to?.kind === 'user'
         )
         if (answeredInChat || askEntry?.processing === 'answered') {
           questionState = 'answered'
-        } else if (!isTaskActive(task.state)) {
-          questionState = 'expired'
-        } else {
-          questionState = 'pending'
+        } else if (isPlanQuestion) {
+          questionState = isTaskActive(task.state) ? 'pending' : 'expired'
+        } else if (askEntry) {
+          const waitingNode = (task.nodes ?? []).some(
+            (n) =>
+              n.status === 'waiting_input' &&
+              (n.attempt !== undefined
+                ? `${n.id}:${n.attempt}` === askEntry.nodeId
+                : askEntry.nodeId === n.id || Boolean(askEntry.nodeId?.startsWith(`${n.id}:`)))
+          )
+          questionState =
+            isTaskActive(task.state) && askEntry.processing !== 'expired' && waitingNode
+              ? 'pending'
+              : 'expired'
         }
       }
 
@@ -241,15 +271,19 @@ export type RoomSection = {
 export function groupRoomsByProject(
   rooms: TeamRoomSummary[],
   pinnedIds: ReadonlySet<string>,
-  query: string
+  query: string,
+  resolveProjectLabel?: (workspacePath?: string) => { key: string; label: string } | null
 ): RoomSection[] {
   const term = query.trim().toLowerCase()
   const filtered = term
-    ? rooms.filter(
-        (r) =>
+    ? rooms.filter((r) => {
+        const resolved = resolveProjectLabel?.(r.workspacePath)
+        return (
           r.title.toLowerCase().includes(term) ||
-          (r.workspacePath || '').toLowerCase().includes(term)
-      )
+          (r.workspacePath || '').toLowerCase().includes(term) ||
+          (resolved?.label || '').toLowerCase().includes(term)
+        )
+      })
     : rooms
 
   const sorted = [...filtered].sort(
@@ -258,8 +292,11 @@ export function groupRoomsByProject(
   const map = new Map<string, RoomSection>()
   for (const room of sorted) {
     const isPinned = pinnedIds.has(room.id)
-    const id = isPinned ? '__pinned__' : room.workspacePath?.trim() || '__unassigned__'
-    const label = isPinned ? '置顶群聊' : workspaceFolderName(room.workspacePath)
+    const resolved = isPinned ? null : resolveProjectLabel?.(room.workspacePath)
+    const id = isPinned
+      ? '__pinned__'
+      : resolved?.key || room.workspacePath?.trim() || '__unassigned__'
+    const label = isPinned ? '置顶群聊' : resolved?.label || workspaceFolderName(room.workspacePath)
     let section = map.get(id)
     if (!section) {
       section = {

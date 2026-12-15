@@ -4,6 +4,7 @@ import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotChatsSkeleton } from '../bots/BotChatsSkeleton'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/person-workspace-key'
+import { RightSidebarMultiProjectHost } from './multi-project/RightSidebarMultiProjectHost'
 
 const FileExplorer = lazy(() => import('./file-explorer/panel/FileExplorer'))
 const FolderWorkspaceSourceControl = lazy(
@@ -23,6 +24,13 @@ const BotActivityPanel = lazy(() => import('../bots/BotActivityPanel'))
 const BotConnectorsPanel = lazy(() => import('../bots/BotConnectorsPanel'))
 const BotChatsPanel = lazy(() => import('../bots/BotChatsPanel'))
 const BotPeoplePanel = lazy(() => import('../bots/people/BotPeoplePanel'))
+
+const renderScopedExplorer = (props?: {
+  inspectedWorktreeId?: string | null
+  placementWorkspaceId?: string | null
+}): React.JSX.Element => <FileExplorer {...props} />
+
+const renderScopedSourceControl = (): React.JSX.Element => <SourceControl />
 
 type RightSidebarPanelContentProps = {
   effectiveTab: ActiveRightSidebarTab
@@ -49,12 +57,27 @@ export function RightSidebarPanelContent({
       data-right-sidebar-panel=""
     >
       <Suspense fallback={effectiveTab === 'bot-chats' ? <BotChatsSkeleton toolbar /> : null}>
-        {effectiveTab === 'explorer' && <FileExplorer />}
+        {effectiveTab === 'explorer' &&
+          (isFolderWorkspace ? (
+            <FileExplorer />
+          ) : (
+            <RightSidebarMultiProjectHost
+              mode="explorer"
+              rightSidebarOpen={rightSidebarOpen}
+              renderExplorer={renderScopedExplorer}
+              renderSourceControl={renderScopedSourceControl}
+            />
+          ))}
         {effectiveTab === 'source-control' &&
           (isFolderWorkspace ? (
             rightSidebarOpen && <FolderWorkspaceSourceControl />
           ) : (
-            <SourceControl />
+            <RightSidebarMultiProjectHost
+              mode="source-control"
+              rightSidebarOpen={rightSidebarOpen}
+              renderExplorer={renderScopedExplorer}
+              renderSourceControl={renderScopedSourceControl}
+            />
           ))}
         {effectiveTab === 'checks' && <ChecksPanel />}
         {/* SSH forwarding needs raw ports.detect data absent from the workspace-scoped status popover. */}

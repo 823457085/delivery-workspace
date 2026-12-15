@@ -96,7 +96,8 @@ export function JiraFixHandoffModal({
           feedback: feedback.trim(),
           authorization: 'generate-jira-comment'
         },
-        confirmed: true
+        confirmed: true,
+        timeoutMs: 120_000
       })
       setCause(res.cause || '')
       setImpact(res.impact || '')
@@ -126,20 +127,34 @@ export function JiraFixHandoffModal({
     }
     setSubmitting(true)
     try {
-      await deliveryMutate(`/api/agent-runtimes/jira-fix/${encodeURIComponent(recordId)}/handoff`, {
-        body: {
-          runId: ctx.runId,
-          transitionId: transitionId || '',
-          targetStatusId,
-          reporterId,
-          cause: cause.trim(),
-          impact: impact.trim(),
-          suggestion: suggestion.trim(),
-          conclusion: conclusion.trim(),
-          authorization: 'comment-transition-assign-reporter'
-        },
-        confirmed: true
-      })
+      const res = await deliveryMutate<{ status?: string; error?: string }>(
+        `/api/agent-runtimes/jira-fix/${encodeURIComponent(recordId)}/handoff`,
+        {
+          body: {
+            runId: ctx.runId,
+            transitionId: transitionId || '',
+            targetStatusId,
+            reporterId,
+            cause: cause.trim(),
+            impact: impact.trim(),
+            suggestion: suggestion.trim(),
+            conclusion: conclusion.trim(),
+            authorization: 'comment-transition-assign-reporter'
+          },
+          confirmed: true,
+          timeoutMs: 60_000
+        }
+      )
+      if (res?.status === 'failed') {
+        toast.error(res.error || '提交交接失败')
+        await onDone()
+        return
+      }
+      if (res?.status === 'uncertain') {
+        toast.warning(res.error || '交接写入状态不确定，请到 Jira 核对后再处理')
+        await onDone()
+        return
+      }
       toast.success(`已完成 ${ctx.issue.key} Jira 交接`)
       await onDone()
       onClose()
@@ -169,7 +184,7 @@ export function JiraFixHandoffModal({
             type="button"
             disabled={submitting || generating}
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-accent"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
           >
             <X className="size-4" />
           </button>
@@ -191,6 +206,7 @@ export function JiraFixHandoffModal({
                   <T3Select
                     value={transitionId}
                     onValueChange={setTransitionId}
+                    align="end"
                     className="w-[180px]"
                     options={ctx.transitions.map((t) => ({
                       value: t.id,
@@ -205,7 +221,7 @@ export function JiraFixHandoffModal({
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   placeholder="可选补充要求给 AI（如强调某验证步骤）..."
-                  className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 text-2xs text-foreground outline-none"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
                 />
                 <Button
                   type="button"
@@ -233,7 +249,7 @@ export function JiraFixHandoffModal({
                   <Textarea
                     value={val}
                     onChange={(e) => setter(e.target.value)}
-                    className="min-h-[64px] text-2xs"
+                    className="min-h-[64px] text-xs md:text-xs"
                     placeholder={`填写${label}...`}
                   />
                 </div>

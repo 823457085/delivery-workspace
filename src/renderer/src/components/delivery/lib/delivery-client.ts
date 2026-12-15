@@ -107,6 +107,8 @@ export async function deliveryMutate<T = unknown>(
   return res.data
 }
 
+const streamListenerCounts = new Map<DeliverySseStreamName, number>()
+
 export function subscribeDeliveryStream(
   stream: DeliverySseStreamName,
   onEvent: (event: DeliverySseEvent) => void
@@ -115,15 +117,30 @@ export function subscribeDeliveryStream(
   if (!bridge) {
     return () => {}
   }
+  let closed = false
   const off = bridge.onStreamEvent((evt) => {
     if (evt.stream === stream) {
       onEvent(evt)
     }
   })
-  void bridge.subscribeStream(stream).catch(() => {})
+  const prevCount = streamListenerCounts.get(stream) ?? 0
+  streamListenerCounts.set(stream, prevCount + 1)
+  if (prevCount === 0) {
+    void bridge.subscribeStream(stream).catch(() => {})
+  }
   return () => {
+    if (closed) {
+      return
+    }
+    closed = true
     off()
-    void bridge.unsubscribeStream(stream).catch(() => {})
+    const currentCount = streamListenerCounts.get(stream) ?? 0
+    if (currentCount <= 1) {
+      streamListenerCounts.delete(stream)
+      void bridge.unsubscribeStream(stream).catch(() => {})
+    } else {
+      streamListenerCounts.set(stream, currentCount - 1)
+    }
   }
 }
 

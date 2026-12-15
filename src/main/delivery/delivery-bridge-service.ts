@@ -1,6 +1,4 @@
 import type { ChildProcess } from 'node:child_process'
-import fs from 'node:fs/promises'
-import os from 'node:os'
 import path from 'node:path'
 import type { WebContents } from 'electron'
 import type {
@@ -18,17 +16,15 @@ import {
   resolveEmbeddedDataRoot
 } from './delivery-embedded-host'
 import { normalizeLocalBaseUrl, parseUrlPort, proxyDeliveryHttp } from './delivery-http-helpers'
+import {
+  DEFAULT_LEGACY_DIR,
+  loadDeliveryBridgeConfig,
+  probeDeliveryHealth,
+  saveDeliveryBridgeConfig,
+  stopManagedChildProcess,
+  type DeliveryHealthPayload
+} from './delivery-bridge-process'
 import { DeliverySseManager } from './delivery-sse-manager'
-
-const CONFIG_FILE = path.join(os.homedir(), '.delivery-workspace-bridge.json')
-const DEFAULT_LEGACY_DIR = path.join(os.homedir(), 'Desktop', '工作台', 'Delivery-share-2026-09-24')
-
-type HealthPayload = {
-  ok?: boolean
-  app?: string
-  source?: string
-  version?: DeliveryConnectionStatus['version']
-}
 
 export class DeliveryBridgeService {
   private config: DeliveryBackendConfig = { mode: 'embedded' }
@@ -64,26 +60,7 @@ export class DeliveryBridgeService {
       return
     }
     this.configLoaded = true
-    if (process.env.DELIVERY_EXTERNAL_URL) {
-      const normalized = normalizeLocalBaseUrl(process.env.DELIVERY_EXTERNAL_URL)
-      if (normalized) {
-        this.config = { mode: 'external', baseUrl: normalized }
-        return
-      }
-    }
-    try {
-      const parsed = JSON.parse(await fs.readFile(CONFIG_FILE, 'utf8')) as DeliveryBackendConfig
-      if (parsed && typeof parsed === 'object') {
-        const mode = parsed.mode === 'external' && parsed.baseUrl ? 'external' : 'embedded'
-        this.config = {
-          mode,
-          baseUrl: typeof parsed.baseUrl === 'string' ? parsed.baseUrl : undefined,
-          workspaceDir: typeof parsed.workspaceDir === 'string' ? parsed.workspaceDir : undefined
-        }
-      }
-    } catch {
-      this.config = { mode: 'embedded' }
-    }
+    this.config = await loadDeliveryBridgeConfig()
   }
 
   private getEffectiveMode(): 'embedded' | 'external' {
@@ -97,42 +74,23 @@ export class DeliveryBridgeService {
     return resolveEmbeddedDataRoot()
   }
 
-  private async probeHealth(baseUrl: string): Promise<HealthPayload | null> {
-    try {
-      const parsed = new URL(baseUrl)
-      const response = await fetch(`${baseUrl}/api/health`, {
-        method: 'GET',
-        headers: { Host: parsed.host, Accept: 'application/json' },
-        signal: AbortSignal.timeout(2000)
-      })
-      if (!response.ok) {
-        return null
-      }
-      const payload = (await response.json()) as HealthPayload
-      return payload?.ok === true ? payload : null
-    } catch {
-      return null
-    }
-  }
-
-  private stopManagedChild(): void {
+  private async stopManagedChild(): Promise<void> {
     const child = this.managedChild
+    const port = this.managedPort
     this.managedChild = null
     this.managedPort = null
-    if (child && !child.killed) {
-      try {
-        child.kill('SIGTERM')
-      } catch {
-        // Ignore exit race.
-      }
+    if (port && this.activeBaseUrl === `http://127.0.0.1:${port}`) {
+      this.activeBaseUrl = null
     }
+    await stopManagedChildProcess(child)
   }
 
   private buildStatus(
     connected: boolean,
     baseUrl: string,
-    health: HealthPayload | null,
-    error: string | null
+    health: DeliveryHealthPayload | null,
+    error: string | null,
+    starting = this.startPromise !== null
   ): DeliveryConnectionStatus {
     const mode = this.getEffectiveMode()
     return {
@@ -143,7 +101,7 @@ export class DeliveryBridgeService {
       app: health?.app ?? (connected ? 'Delivery Workspace' : null),
       source: health?.source ?? (mode === 'embedded' ? 'embedded' : null),
       managedByApp: mode === 'embedded' && this.managedChild !== null,
-      starting: this.startPromise !== null,
+      starting,
       workspaceDir: this.config.workspaceDir?.trim() || DEFAULT_LEGACY_DIR,
       dataDir: this.getDataDir(),
       lastCheckedAt: new Date().toISOString(),
@@ -169,7 +127,7 @@ export class DeliveryBridgeService {
     const mode = this.getEffectiveMode()
     if (mode === 'external') {
       const externalUrl = normalizeLocalBaseUrl(this.config.baseUrl || '') || ''
-      const health = externalUrl ? await this.probeHealth(externalUrl) : null
+      const health = externalUrl ? await probeDeliveryHealth(externalUrl) : null
       if (health && externalUrl) {
         this.activeBaseUrl = externalUrl
         this.lastStatus = this.buildStatus(true, externalUrl, health, null)
@@ -187,7 +145,7 @@ export class DeliveryBridgeService {
 
     if (this.managedPort) {
       const embeddedUrl = `http://127.0.0.1:${this.managedPort}`
-      const health = await this.probeHealth(embeddedUrl)
+      const health = await probeDeliveryHealth(embeddedUrl)
       if (health) {
         this.activeBaseUrl = embeddedUrl
         this.lastStatus = this.buildStatus(true, embeddedUrl, health, null)
@@ -212,11 +170,11 @@ export class DeliveryBridgeService {
       ...(baseUrl ? { baseUrl } : {}),
       ...(workspaceDir ? { workspaceDir } : {})
     }
-    await fs.writeFile(CONFIG_FILE, `${JSON.stringify(this.config, null, 2)}\n`, 'utf8')
+    await saveDeliveryBridgeConfig(this.config)
     this.activeBaseUrl = null
 
     if (this.config.mode === 'external') {
-      this.stopManagedChild()
+      await this.stopManagedChild()
     }
     const status = await this.getStatus(true)
     if (status.connected) {
@@ -231,15 +189,20 @@ export class DeliveryBridgeService {
       return this.getStatus(true)
     }
     if (restart) {
-      this.stopManagedChild()
+      const inflight = this.startPromise
+      await this.stopManagedChild()
       this.activeBaseUrl = null
+      if (inflight) {
+        await inflight.catch(() => {})
+        await this.stopManagedChild()
+      }
     }
     if (this.managedPort && !restart) {
       const existingUrl = `http://127.0.0.1:${this.managedPort}`
-      const health = await this.probeHealth(existingUrl)
+      const health = await probeDeliveryHealth(existingUrl)
       if (health) {
         this.activeBaseUrl = existingUrl
-        this.lastStatus = this.buildStatus(true, existingUrl, health, null)
+        this.lastStatus = this.buildStatus(true, existingUrl, health, null, false)
         return this.lastStatus
       }
     }
@@ -254,7 +217,8 @@ export class DeliveryBridgeService {
           false,
           '',
           null,
-          '应用包内缺少内置 delivery-backend 模块'
+          '应用包内缺少内置 delivery-backend 模块',
+          false
         )
         return this.lastStatus
       }
@@ -262,27 +226,33 @@ export class DeliveryBridgeService {
       const dataRoot = this.getDataDir()
       await prepareEmbeddedDataRoot(backendDir, dataRoot, this.config.workspaceDir)
       const port = await findFreeLocalPort(5299, 5329)
+      const targetUrl = `http://127.0.0.1:${port}`
       const child = await launchEmbeddedBackendProcess({ backendDir, dataRoot, port })
       this.managedChild = child
       this.managedPort = port
-      child.once('exit', () => {
+      const handleChildStopped = (reason: string): void => {
         if (this.managedChild === child) {
           this.managedChild = null
           this.managedPort = null
+          if (this.activeBaseUrl === targetUrl) {
+            this.activeBaseUrl = null
+          }
+          this.lastStatus = this.buildStatus(false, '', null, reason, false)
         }
-      })
+      }
+      child.once('exit', () => handleChildStopped('内置后端进程已退出'))
+      child.once('error', (err) => handleChildStopped(`内置后端启动失败：${err.message}`))
 
-      const targetUrl = `http://127.0.0.1:${port}`
       const deadline = Date.now() + 25_000
       while (Date.now() < deadline) {
-        const health = await this.probeHealth(targetUrl)
+        const health = await probeDeliveryHealth(targetUrl)
         if (health) {
           this.activeBaseUrl = targetUrl
-          this.lastStatus = this.buildStatus(true, targetUrl, health, null)
+          this.lastStatus = this.buildStatus(true, targetUrl, health, null, false)
           this.sse.restartAll()
           return this.lastStatus
         }
-        if (this.managedChild === null) {
+        if (this.managedChild !== child) {
           break
         }
         await new Promise((resolve) => setTimeout(resolve, 400))
@@ -292,7 +262,8 @@ export class DeliveryBridgeService {
         false,
         targetUrl,
         null,
-        `内置后端启动超时，可查看日志：${path.join(dataRoot, 'embedded-backend.log')}`
+        `内置后端启动超时，可查看日志：${path.join(dataRoot, 'embedded-backend.log')}`,
+        false
       )
       return this.lastStatus
     })().finally(() => {
@@ -302,8 +273,20 @@ export class DeliveryBridgeService {
     return this.startPromise
   }
 
-  async request<T = unknown>(options: DeliveryRequestOptions): Promise<DeliveryRequestResult<T>> {
+  async request<T = unknown>(
+    options: DeliveryRequestOptions,
+    internal?: { skipAutoStart?: boolean }
+  ): Promise<DeliveryRequestResult<T>> {
     if (!this.activeBaseUrl) {
+      if (internal?.skipAutoStart) {
+        return {
+          ok: false,
+          status: 503,
+          data: null as T,
+          headers: {},
+          error: this.lastStatus.error || 'Delivery 内置后端尚未就绪'
+        }
+      }
       const status = await this.getStatus(true)
       if (!status.connected || !this.activeBaseUrl) {
         return {
@@ -328,7 +311,7 @@ export class DeliveryBridgeService {
 
   dispose(): void {
     this.sse.dispose()
-    this.stopManagedChild()
+    void this.stopManagedChild()
   }
 }
 

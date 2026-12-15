@@ -36,6 +36,7 @@ const NO_GIT_STATUS_ENTRIES: GitStatusEntry[] = []
 type UseFileExplorerTreePaneStateParams = {
   onRevealOutsideRoot?: () => void
   activeWorktreeId: string | null
+  placementWorkspaceId?: string | null
   activeRepo: Repo | null
   worktreePath: string | null
   visibleFilesWorktreePath: string | null
@@ -77,6 +78,7 @@ type UseFileExplorerTreePaneStateResult = {
 export function useFileExplorerTreePaneState({
   onRevealOutsideRoot,
   activeWorktreeId,
+  placementWorkspaceId,
   activeRepo,
   worktreePath,
   visibleFilesWorktreePath,
@@ -264,6 +266,7 @@ export function useFileExplorerTreePaneState({
 
   const handlers = useFileExplorerHandlers({
     activeWorktreeId,
+    placementWorkspaceId,
     runtimeEnvironmentId: ownerRuntimeEnvironmentId,
     openFile,
     makePreviewFilePermanent,

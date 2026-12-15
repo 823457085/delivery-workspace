@@ -2,6 +2,7 @@ import {
   isAiVaultSessionResumableContent,
   type AiVaultSession
 } from '../../../shared/ai-vault/contracts/ai-vault-types'
+import { stripDeliveryPromptBoilerplateInline } from '../../../shared/delivery/strip-delivery-prompt-boilerplate'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 
 /** A head row whose store History cannot read shows its chat's last turn, so it is not listed as empty. */
@@ -14,8 +15,11 @@ export function ownedRowLastTurnPreview(
   }
   const lastTurn = getStructuredAgentSessionHost()?.deps.store.getRecord(chatSessionId)?.lastTurn
   const timestamp = lastTurn ? new Date(lastTurn.at).toISOString() : null
+  const cleanPrompt = lastTurn?.prompt
+    ? stripDeliveryPromptBoilerplateInline(lastTurn.prompt) || lastTurn.prompt
+    : ''
   const previewMessages = [
-    ...(lastTurn?.prompt ? [{ role: 'user' as const, text: lastTurn.prompt, timestamp }] : []),
+    ...(cleanPrompt ? [{ role: 'user' as const, text: cleanPrompt, timestamp }] : []),
     ...(lastTurn?.reply ? [{ role: 'assistant' as const, text: lastTurn.reply, timestamp }] : [])
   ]
   return previewMessages.length > 0 ? { previewMessages } : null

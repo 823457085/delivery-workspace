@@ -75,8 +75,12 @@ export function CreatePortServiceModal({
                 className="w-full"
                 options={projects.map((p) => ({
                   value: p.path,
-                  label: p.displayName || p.folderName,
-                  description: p.branch ? `${p.branch} · ${p.path}` : p.path
+                  label:
+                    p.displayName && p.displayName !== p.folderName
+                      ? `${p.displayName} · ${p.folderName}`
+                      : p.displayName || p.folderName,
+                  description: p.path,
+                  badge: p.branch
                 }))}
               />
             </div>
@@ -88,7 +92,7 @@ export function CreatePortServiceModal({
               value={cwd}
               onChange={(e) => setCwd(e.target.value)}
               placeholder="/Users/.../my-project"
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-foreground/40"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
 
@@ -112,7 +116,7 @@ export function CreatePortServiceModal({
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               placeholder="例如 pnpm dev --port 5173"
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-foreground/40"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
 
@@ -123,7 +127,7 @@ export function CreatePortServiceModal({
                 value={portText}
                 onChange={(e) => setPortText(e.target.value)}
                 placeholder="例如 5173"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-foreground/40"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
               />
             </div>
             <div className="space-y-1">
@@ -133,7 +137,7 @@ export function CreatePortServiceModal({
                 disabled={!usePm2}
                 onChange={(e) => setPm2Name(e.target.value)}
                 placeholder="留空自动生成"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-foreground/40 disabled:opacity-45"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-45 dark:bg-input/30"
               />
             </div>
           </div>

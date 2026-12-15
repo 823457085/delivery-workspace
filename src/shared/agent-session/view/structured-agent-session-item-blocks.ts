@@ -9,6 +9,7 @@ import { connectorMessageShown } from '../../connector-asker-prompt'
 import { antigravityAssistantEchoDisplayText } from './messages/antigravity-task-notice-echo-display-text'
 import { antigravityUserDisplayText } from './messages/antigravity-orca-context-prefix'
 import { codexHeartbeatDisplayText } from './messages/codex-heartbeat-display-text'
+import { withoutDeliveryPromptBoilerplate } from '../../delivery/strip-delivery-prompt-boilerplate'
 import { structuredAgentSessionStatusBlock } from './structured-agent-session-status-block'
 import {
   isStructuredAgentSessionToolAction,
@@ -58,10 +59,24 @@ export function itemBlocks(item: AgentJournalRenderItem): {
         return null
       }
       if (text !== undefined) {
-        return { role: body.role, blocks: [{ ...first, text }] }
+        const blocks: NativeChatBlock[] = [{ ...first, text }]
+        return {
+          role: body.role,
+          blocks:
+            body.role === 'user'
+              ? withoutDeliveryPromptBoilerplate({ role: 'user', blocks })
+              : blocks
+        }
       }
     }
-    return { role: body.role, ...connectorMessageShown(body) }
+    const shown = connectorMessageShown(body)
+    return {
+      role: body.role,
+      ...shown,
+      ...(body.role === 'user'
+        ? { blocks: withoutDeliveryPromptBoilerplate({ role: 'user', blocks: shown.blocks }) }
+        : {})
+    }
   }
   if (isStructuredAgentSessionToolAction(body)) {
     const call = structuredAgentSessionToolCallBlock(body, item.itemId)

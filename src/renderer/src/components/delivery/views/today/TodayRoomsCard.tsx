@@ -6,6 +6,7 @@ import {
   DeliverySectionCard,
   DeliveryStatusPill
 } from '../../components/DeliveryPrimitives'
+import { openUnifiedTeamChat } from '../../lib/orca-bridge'
 import type { DeliveryModuleId } from '../../../../../../shared/delivery/delivery-ipc-types'
 
 export type TodayGroupRoomSummary = {
@@ -44,11 +45,11 @@ export function TodayRoomsCard({
         <DeliveryEmpty title="暂无团队群聊记录" />
       ) : (
         <div className="divide-y divide-border/70">
-          {rooms.map((room) => (
+          {rooms.slice(0, 6).map((room) => (
             <button
               key={room.id}
               type="button"
-              onClick={() => onNavigate('team-chat')}
+              onClick={() => openUnifiedTeamChat({ roomId: room.id })}
               className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-accent/50"
             >
               <div className="min-w-0 flex-1">

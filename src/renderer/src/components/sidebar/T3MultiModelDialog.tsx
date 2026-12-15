@@ -19,7 +19,10 @@ import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-t
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import { bootstrapOrcaWorkspacesFromDelivery } from '../delivery/lib/orca-bridge'
+import {
+  bootstrapOrcaWorkspacesFromDelivery,
+  resolveQuickSessionPreferredSurface
+} from '../delivery/lib/orca-bridge'
 
 type RaceAgentOption = {
   id: Exclude<TuiAgent, 'blank'>
@@ -77,15 +80,20 @@ export function T3MultiModelDialog({
       state.setActiveView('terminal')
       activateAndRevealWorkspace(fallbackId, { navigationIntent: 'user-open' })
       for (const [idx, agent] of selectedAgents.entries()) {
+        const preferredSurface = resolveQuickSessionPreferredSurface(agent, state.settings)
         launchAgentInNewTabWithOutcome({
           requestId: createNonSecureContextUuid(),
           agent,
+          ...(preferredSurface ? { preferredSurface } : {}),
           prompt: cleanPrompt,
           worktreeId: fallbackId,
           activate: idx === 0
         })
       }
-      toast.success(`已并行拉起 ${selectedAgents.length} 个模型标签页对比执行`)
+      toast.success(`已并行拉起 ${selectedAgents.length} 个模型标签页对比执行`, {
+        id: 'race-launch',
+        duration: 2000
+      })
       setPrompt('')
       onOpenChange(false)
     } finally {
@@ -175,7 +183,7 @@ export function T3MultiModelDialog({
                 }
               }}
               placeholder="例如：排查登录态刷新并发竞态问题，给出最小改动修复方案与单元测试..."
-              className="min-h-[110px] text-xs"
+              className="min-h-[110px] text-xs md:text-xs"
             />
           </div>
 

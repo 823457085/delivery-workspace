@@ -95,7 +95,7 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
         : undefined
       try {
         const host = requireStructuredHost(ctx)
-        const record = host.deps.store.getConversation(revealed.sessionId)
+        let record = host.deps.store.getConversation(revealed.sessionId)
         if (
           !record ||
           record.location.workspaceId !== revealed.workspaceId ||
@@ -103,7 +103,28 @@ export const STRUCTURED_AGENT_SESSION_REVEAL_METHODS = [
         ) {
           throw new StructuredWorkspaceUnavailable('obsolete')
         }
-        workspace = await ctx.runtime.prepareStructuredAgentSessionRevealWorkspace(record.location)
+        try {
+          workspace = await ctx.runtime.prepareStructuredAgentSessionRevealWorkspace(
+            record.location
+          )
+        } catch (workspaceError) {
+          const canRekey =
+            workspaceError instanceof StructuredWorkspaceUnavailable &&
+            workspaceError.reason === 'removed' &&
+            workspaceError.workspaceKind === 'project' &&
+            typeof ctx.runtime.tryRekeyOrphanedLocalRepoSession === 'function'
+          if (!canRekey || !(await ctx.runtime.tryRekeyOrphanedLocalRepoSession(record.location))) {
+            throw workspaceError
+          }
+          record = host.deps.store.getConversation(revealed.sessionId)
+          if (!record || record.provider !== revealed.agent) {
+            throw new StructuredWorkspaceUnavailable('obsolete')
+          }
+          revealed = { ...revealed, workspaceId: record.location.workspaceId }
+          workspace = await ctx.runtime.prepareStructuredAgentSessionRevealWorkspace(
+            record.location
+          )
+        }
         const location = JSON.stringify(record.location)
         const current = () => {
           const now = host.deps.store.getConversation(revealed.sessionId)

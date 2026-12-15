@@ -1,5 +1,7 @@
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
+import { agentPickerModels } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-catalog'
+import { getAgentSessionOptionLaunchCatalog } from '../../../../../../../shared/agent-session/options/agent-session-option-catalog'
 import type { AgentDedicatedChoices } from '../../../../../../../shared/agent-launch/choices/agent-launch-choices'
 import type {
   AgentPickerDraft,
@@ -46,10 +48,27 @@ export function switchModelLabel(
   entry: AgentPickerEntry,
   choices: AgentDedicatedChoices
 ): string | undefined {
-  if (typeof choices.model !== 'string' || !entry.catalog || !('models' in entry.catalog)) {
+  if (typeof choices.model !== 'string') {
     return undefined
   }
-  return entry.catalog.models.find((item) => item.id === choices.model)?.label
+  if (entry.catalog && 'models' in entry.catalog) {
+    const fromLive = entry.catalog.models.find((item) => item.id === choices.model)?.label
+    if (fromLive) {
+      return fromLive
+    }
+  }
+  return agentPickerModels(entry, 'chat').find((item) => item.id === choices.model)?.label
+}
+
+export function resolveHarnessModelDisplayLabel(
+  agent: string | null | undefined,
+  modelId: string | undefined
+): string | undefined {
+  if (!agent || !modelId || !isTuiAgent(agent)) {
+    return undefined
+  }
+  return getAgentSessionOptionLaunchCatalog(agent)?.models.find((item) => item.id === modelId)
+    ?.label
 }
 
 // What a pick carries; other live rows (permission, mode) keep their own controls.

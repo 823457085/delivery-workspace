@@ -2,11 +2,19 @@ import { useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
+import {
+  getDeliveryProjectCatalogSnapshot,
+  makeProjectBadge,
+  normalizeProjectFsPath,
+  resolveDeliveryProjectForPath,
+  type DeliveryProjectGroup
+} from '../delivery/lib/delivery-project-catalog'
 
-export type LeftSidebarWorkspaceTab = 'sessions' | 'projects'
+export type LeftSidebarWorkspaceTab = 'sessions' | 'team' | 'projects'
+export type WorkspaceMainSurface = 'orca' | 'team'
 export type ThreadLayoutMode = 'timeline' | 'grouped'
 
-const TAB_STORAGE_KEY = 'orca-delivery:left-sidebar-tab:v1'
+const TAB_STORAGE_KEY = 'orca-delivery:left-sidebar-tab:v2'
 const LAYOUT_STORAGE_KEY = 'orca-delivery:t3-thread-layout:v1'
 const PINNED_STORAGE_KEY = 'orca-delivery:t3-pinned-threads:v1'
 const SETTLED_STORAGE_KEY = 'orca-delivery:t3-settled-threads:v1'
@@ -46,18 +54,31 @@ function writeSet(key: string, set: Set<string>): void {
   writeString(key, JSON.stringify([...set].slice(-500)))
 }
 
+function parseSavedTab(raw: string | null): LeftSidebarWorkspaceTab {
+  if (raw === 'team' || raw === 'projects') {
+    return raw
+  }
+  return 'sessions'
+}
+
 type T3SidebarStoreState = {
   tab: LeftSidebarWorkspaceTab
+  surface: WorkspaceMainSurface
   layoutMode: ThreadLayoutMode
   pinnedIds: ReadonlySet<string>
   settledIds: ReadonlySet<string>
+  sideChatOpen: boolean
 }
 
+const initialTab = parseSavedTab(readString(TAB_STORAGE_KEY))
+
 let state: T3SidebarStoreState = {
-  tab: readString(TAB_STORAGE_KEY) === 'projects' ? 'projects' : 'sessions',
+  tab: initialTab,
+  surface: initialTab === 'team' ? 'team' : 'orca',
   layoutMode: readString(LAYOUT_STORAGE_KEY) === 'grouped' ? 'grouped' : 'timeline',
   pinnedIds: readSet(PINNED_STORAGE_KEY),
-  settledIds: readSet(SETTLED_STORAGE_KEY)
+  settledIds: readSet(SETTLED_STORAGE_KEY),
+  sideChatOpen: false
 }
 
 const listeners = new Set<() => void>()
@@ -69,12 +90,48 @@ function emit(next: T3SidebarStoreState): void {
   }
 }
 
-export function setLeftSidebarWorkspaceTab(tab: LeftSidebarWorkspaceTab): void {
-  if (state.tab === tab) {
+export function setLeftSidebarWorkspaceTab(
+  tab: LeftSidebarWorkspaceTab,
+  surfaceOverride?: WorkspaceMainSurface
+): void {
+  const nextSurface: WorkspaceMainSurface =
+    surfaceOverride ?? (tab === 'team' ? 'team' : tab === 'sessions' ? 'orca' : state.surface)
+  if (state.tab === tab && state.surface === nextSurface) {
     return
   }
   writeString(TAB_STORAGE_KEY, tab)
-  emit({ ...state, tab })
+  emit({ ...state, tab, surface: nextSurface })
+}
+
+export function setWorkspaceMainSurface(surface: WorkspaceMainSurface): void {
+  if (state.surface === surface) {
+    return
+  }
+  emit({ ...state, surface })
+}
+
+export function getWorkspaceMainSurface(): WorkspaceMainSurface {
+  return state.surface
+}
+
+export function setT3SideChatOpen(sideChatOpen: boolean): void {
+  if (state.sideChatOpen === sideChatOpen) {
+    return
+  }
+  emit({ ...state, sideChatOpen })
+}
+
+export function toggleT3SideChatOpen(): void {
+  emit({ ...state, sideChatOpen: !state.sideChatOpen })
+}
+
+export function isIsolatedDeliveryCwd(rawPath: string | null | undefined): boolean {
+  const normalized = normalizeProjectFsPath(rawPath)
+  return (
+    !normalized ||
+    normalized.includes('/.local/data/agent-runtimes/') ||
+    normalized.includes('/delivery-backend-data/data/agent-runtimes/')
+  )
 }
 
 export function setT3ThreadLayoutMode(layoutMode: ThreadLayoutMode): void {
@@ -140,38 +197,39 @@ export function useLeftSidebarWorkspaceTab(): LeftSidebarWorkspaceTab {
   return useT3SidebarState().tab
 }
 
+export function useWorkspaceMainSurface(): WorkspaceMainSurface {
+  return useT3SidebarState().surface
+}
+
+export function useT3SideChatOpen(): boolean {
+  return useT3SidebarState().sideChatOpen
+}
+
 export type ThreadProjectMeta = {
   key: string
   name: string
   badge: string
 }
 
-function makeBadge(name: string): string {
-  const cleaned = name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]+/g, ' ').trim()
-  if (!cleaned) {
-    return 'WS'
-  }
-  const parts = cleaned.split(/\s+/).filter(Boolean)
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-  }
-  return cleaned.slice(0, 2).toUpperCase()
-}
-
 export function resolveThreadProjectMeta(
   session: AiVaultSession,
-  repos: readonly Repo[]
+  repos: readonly Repo[],
+  catalogGroups: readonly DeliveryProjectGroup[] = getDeliveryProjectCatalogSnapshot().projects
 ): ThreadProjectMeta {
-  const cwd = (session.cwd ?? '').trim().replace(/\/+$/, '')
+  const cwd = normalizeProjectFsPath(session.cwd)
   if (!cwd) {
-    return { key: 'scratch', name: '临时会话', badge: 'SC' }
+    return { key: 'scratch', name: '通用对话', badge: '通用' }
   }
-  if (cwd.includes('/.local/data/agent-runtimes/')) {
-    return { key: 'delivery-sessions', name: 'Delivery 工作台', badge: 'DW' }
+  if (isIsolatedDeliveryCwd(cwd)) {
+    return { key: 'delivery-sessions', name: '通用对话', badge: '通用' }
+  }
+  const catalogMatch = resolveDeliveryProjectForPath(cwd, catalogGroups)
+  if (catalogMatch) {
+    return { key: catalogMatch.key, name: catalogMatch.name, badge: catalogMatch.badge }
   }
   let bestRepo: Repo | null = null
   for (const repo of repos) {
-    const repoPath = repo.path.trim().replace(/\/+$/, '')
+    const repoPath = normalizeProjectFsPath(repo.path)
     if (!repoPath || repo.kind === 'folder') {
       continue
     }
@@ -183,11 +241,11 @@ export function resolveThreadProjectMeta(
   }
   if (bestRepo) {
     const name = bestRepo.displayName || bestRepo.path.split('/').at(-1) || 'project'
-    return { key: bestRepo.path, name, badge: makeBadge(name) }
+    return { key: bestRepo.path, name, badge: makeProjectBadge(name) }
   }
   const segments = cwd.split('/').filter(Boolean)
   const leaf = segments.at(-1) || cwd
-  return { key: cwd, name: leaf, badge: makeBadge(leaf) }
+  return { key: cwd, name: leaf, badge: makeProjectBadge(leaf) }
 }
 
 export function buildPortableHandoffBrief(session: AiVaultSession): string {

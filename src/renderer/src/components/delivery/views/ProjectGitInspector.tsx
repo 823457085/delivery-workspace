@@ -27,6 +27,8 @@ import {
   type GitSnapshotInfo
 } from './projects-git/GitCommitAndChangesPane'
 import { GitMergeRequestPane, type MergeRequestInfo } from './projects-git/GitMergeRequestPane'
+import { ProjectGitDiffPane } from './projects-git/ProjectGitDiffPane'
+import { ProjectWorkspaceActions } from './projects-git/ProjectWorkspaceActions'
 
 export type { GitSnapshotInfo, MergeRequestInfo }
 
@@ -69,7 +71,9 @@ export function ProjectGitInspector({
   onRefreshMrs,
   onRunGitAction,
   onCommitAssist,
-  onOpenExternalTool
+  onOpenExternalTool,
+  onWorkspaceRemoved,
+  onTrashChanged
 }: {
   selected: LocalProjectItem | null
   snapshot: GitSnapshotInfo | null
@@ -91,6 +95,8 @@ export function ProjectGitInspector({
   onRunGitAction: (action: string, extra?: Record<string, unknown>) => Promise<boolean>
   onCommitAssist: () => Promise<string | null>
   onOpenExternalTool: (tool: 'cursor' | 'terminal') => void
+  onWorkspaceRemoved: (removedPath: string) => void
+  onTrashChanged?: () => void
 }): React.JSX.Element {
   if (!selected) {
     return <DeliveryEmpty title="选择一个本地仓库查看详情、Diff 与 MR" />
@@ -184,6 +190,15 @@ export function ProjectGitInspector({
               远端
             </Button>
           ) : null}
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border/80" />
+          <ProjectWorkspaceActions
+            key={selected.path}
+            repoPath={selected.path}
+            snapshotRevision={snapshot?.revision}
+            disabled={Boolean(busyAction)}
+            onRemoved={onWorkspaceRemoved}
+            onTrashChanged={onTrashChanged}
+          />
         </div>
       </div>
 
@@ -198,7 +213,7 @@ export function ProjectGitInspector({
               disabled={Boolean(busyAction)}
               placeholder={selected.branch}
               ariaLabel="切换分支"
-              className="w-[210px]"
+              className="w-[210px] max-w-full"
               options={branches.map((b) => ({
                 value: b.ref,
                 label: b.name,
@@ -327,61 +342,13 @@ export function ProjectGitInspector({
             />
           </div>
         ) : detailTab === 'diff' ? (
-          <div className="flex flex-col gap-3">
-            {(snapshot?.files?.length ?? 0) > 0 ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <T3Select
-                  value={selectedFile?.path || ''}
-                  onValueChange={(filePath) => {
-                    const f = snapshot?.files?.find((x) => x.path === filePath)
-                    onSelectFile({ path: filePath, staged: Boolean(f?.staged && !f?.unstaged) })
-                  }}
-                  searchable
-                  ariaLabel="选择查看 Diff 的文件"
-                  className="w-[340px]"
-                  options={(snapshot?.files ?? []).map((f) => ({
-                    value: f.path,
-                    label: f.path,
-                    badge: f.status
-                  }))}
-                />
-                {selectedFile ? (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onSelectFile({ path: selectedFile.path, staged: false })}
-                      className={cn(
-                        'rounded px-2 py-1 text-3xs',
-                        !selectedFile.staged ? 'bg-accent text-foreground' : 'text-muted-foreground'
-                      )}
-                    >
-                      工作区改动
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectFile({ path: selectedFile.path, staged: true })}
-                      className={cn(
-                        'rounded px-2 py-1 text-3xs',
-                        selectedFile.staged ? 'bg-accent text-foreground' : 'text-muted-foreground'
-                      )}
-                    >
-                      已暂存改动
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            {diffLoading ? (
-              <DeliveryEmpty loading title="加载文件 Diff..." />
-            ) : !diffText.trim() ? (
-              <DeliveryEmpty title="当前文件没有可展示的 Diff" />
-            ) : (
-              <pre className="scrollbar-sleek overflow-x-auto rounded-xl border border-border bg-card p-3.5 font-mono text-2xs leading-relaxed text-foreground">
-                {diffText.slice(0, 80_000)}
-              </pre>
-            )}
-          </div>
+          <ProjectGitDiffPane
+            files={snapshot?.files ?? []}
+            selectedFile={selectedFile}
+            diffText={diffText}
+            diffLoading={diffLoading}
+            onSelectFile={onSelectFile}
+          />
         ) : (
           <GitMergeRequestPane
             repoPath={selected.path}

@@ -51,6 +51,19 @@ type JiraFixRecord = {
   }
 }
 
+function statusPillTone(status: string): 'success' | 'danger' | 'warning' | 'active' {
+  if (status === 'completed') {
+    return 'success'
+  }
+  if (status === 'failed') {
+    return 'danger'
+  }
+  if (status === 'uncertain') {
+    return 'warning'
+  }
+  return 'active'
+}
+
 export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [records, setRecords] = useState<JiraFixRecord[]>([])
@@ -204,7 +217,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
             value={issueInput}
             onChange={(e) => setIssueInput(e.target.value)}
             placeholder="粘贴 Jira Key（如 TEST-4378 / APEX-797）或 Jira 链接..."
-            className="h-8 pl-8 font-mono text-2xs"
+            className="h-8 pl-8 font-mono text-xs md:text-xs"
           />
         </div>
         <Button type="submit" size="sm" className="h-8 gap-1.5 text-2xs" disabled={resolving}>
@@ -261,18 +274,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                       <span className="font-mono text-2xs font-semibold text-foreground">
                         {rec.issue?.key || rec.input?.issueKey || rec.id.slice(0, 8)}
                       </span>
-                      <DeliveryStatusPill
-                        label={effStatus}
-                        tone={
-                          effStatus === 'completed'
-                            ? 'success'
-                            : effStatus === 'failed'
-                              ? 'danger'
-                              : effStatus === 'uncertain'
-                                ? 'warning'
-                                : 'active'
-                        }
-                      />
+                      <DeliveryStatusPill label={effStatus} tone={statusPillTone(effStatus)} />
                     </div>
                     <p className="line-clamp-2 text-[13px] text-foreground">
                       {rec.issue?.summary || '无标题'}
@@ -300,6 +302,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                     </span>
                     <DeliveryStatusPill
                       label={selected.runStatus || selected.status || 'started'}
+                      tone={statusPillTone(selected.runStatus || selected.status || 'started')}
                     />
                   </div>
                   <h2 className="mt-1 text-[15px] font-semibold text-foreground">
@@ -338,7 +341,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 gap-1 border-amber-500/40 text-2xs text-amber-400"
+                      className="h-7 gap-1 border-amber-500/40 text-2xs text-amber-700 dark:text-amber-400"
                       onClick={() => void handleReconcile(selected)}
                     >
                       <RefreshCw className="size-3.5" />
@@ -350,6 +353,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      title="在 Finder 中打开工作区"
                       onClick={() => void openDeliveryLocalPath(selected.workspacePath!)}
                     >
                       <FolderOpen className="size-3.5" />
@@ -360,6 +364,7 @@ export function JiraFixView({ liveTick }: { liveTick: number }): React.JSX.Eleme
                       type="button"
                       variant="ghost"
                       size="icon-xs"
+                      title="在浏览器打开 Jira"
                       onClick={() => void openDeliveryExternalUrl(selected.issue!.url!)}
                     >
                       <ExternalLink className="size-3.5" />

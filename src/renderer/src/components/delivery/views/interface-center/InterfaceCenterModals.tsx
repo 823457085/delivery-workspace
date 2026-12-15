@@ -22,7 +22,7 @@ export function CreateInterfaceProjectModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-accent"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
           >
             <X className="size-4" />
           </button>
@@ -34,7 +34,7 @@ export function CreateInterfaceProjectModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="例如 商家中心 BFF"
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
           <div className="space-y-1">
@@ -43,7 +43,7 @@ export function CreateInterfaceProjectModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="可选描述"
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
         </div>
@@ -88,7 +88,7 @@ export function ApifoxConnectModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="rounded p-1 text-muted-foreground hover:bg-accent"
+            className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
           >
             <X className="size-4" />
           </button>
@@ -104,7 +104,7 @@ export function ApifoxConnectModal({
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder="输入 Apifox OpenAPI Access Token"
-            className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none"
+            className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
           />
         </div>
         <div className="flex items-center justify-between border-t border-border bg-muted/20 px-4 py-3">

@@ -70,7 +70,7 @@ export function JenkinsDeployModal({
         <button
           type="button"
           onClick={() => void openDeliveryExternalUrl(job.url)}
-          className="inline-flex items-center gap-1 text-left font-mono text-blue-400 hover:underline"
+          className="inline-flex min-w-0 max-w-full items-center gap-1 text-left font-mono text-blue-600 hover:underline dark:text-blue-400"
         >
           <span className="truncate">{job.fullName}</span>
           <ExternalLink className="size-3 shrink-0" />
@@ -78,7 +78,7 @@ export function JenkinsDeployModal({
       </div>
 
       {unknownPrevious ? (
-        <div className="space-y-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-2xs text-amber-200">
+        <div className="space-y-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-2xs text-amber-800 dark:text-amber-200">
           <p>上次请求结果待确认，请先核对 Jenkins 中没有正在执行的同次构建后再重新发起。</p>
           <label className="flex cursor-pointer items-center gap-2 font-medium">
             <input
@@ -143,7 +143,7 @@ export function JenkinsDeployModal({
                   disabled={submitting}
                   autoComplete={param.type === 'password' ? 'new-password' : 'off'}
                   onChange={(e) => onChangeParam(param.name, e.target.value)}
-                  className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+                  className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
                 />
               )}
               {param.description ? (
@@ -220,14 +220,14 @@ export function YunxiaoDeployModal({
               disabled={submitting}
               placeholder="输入部署分支"
               onChange={(e) => onChangeBranch(source.repo, e.target.value)}
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
         ))}
       </div>
 
       {unknownPrevious ? (
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-2xs text-amber-200">
+        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-2xs text-amber-800 dark:text-amber-200">
           <input
             type="checkbox"
             checked={acknowledgeUnknown}

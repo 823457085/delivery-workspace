@@ -6,9 +6,14 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { selectWorktreeCreationSurfaceShown } from '@/lib/workspace/creation/worktree-creation-surface'
 import { isFloatingWorkspaceKeyTarget } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
+import { getWorkspaceMainSurface } from '@/components/sidebar/t3-thread-state'
 
 function isWorkspaceViewShown(state: AppState): boolean {
-  return state.activeView === 'terminal' && !selectWorktreeCreationSurfaceShown(state)
+  return (
+    state.activeView === 'terminal' &&
+    !selectWorktreeCreationSurfaceShown(state) &&
+    getWorkspaceMainSurface() !== 'team'
+  )
 }
 
 export function useTerminalKeyboardShortcuts(controller: TerminalActivationController): void {

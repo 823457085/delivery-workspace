@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { ANTIGRAVITY_LAUNCH_SPEC } from '../../../antigravity/antigravity-acp-launch-spec'
 import { OMP_ACP_DIALECT } from '../../../acp/acp-dialects/omp-dialect'
@@ -650,5 +653,96 @@ it('hides a pre-switch Codex goal after switching to Claude and restores it on s
     expect((await read()).threadGoal?.current).toEqual(goal)
   } finally {
     db.close()
+  }
+})
+
+it('shows the transcript model and effort on a dormant adopted Codex session without sending them', async () => {
+  const codexHomeDir = await mkdtemp(join(tmpdir(), 'orca-adopted-codex-opts-'))
+  try {
+    const threadId = '01a27273-5819-7c32-b98b-baab6eacf4fa'
+    const sessionsDir = join(codexHomeDir, 'sessions', '2026', '12', '14')
+    await mkdir(sessionsDir, { recursive: true })
+    await writeFile(
+      join(sessionsDir, `rollout-2026-12-14T10-48-11-${threadId}.jsonl`),
+      `${JSON.stringify({
+        type: 'turn_context',
+        payload: { model: 'gpt-6.3-astra', effort: 'ultra' }
+      })}\n`,
+      'utf8'
+    )
+
+    const host = optionRefreshHost({
+      provider: 'codex',
+      options: {},
+      definition: CODEX_STRUCTURED_AGENT
+    })
+    host.models = [
+      {
+        id: 'gpt-6.3-astra',
+        label: 'GPT-6.3-Astra',
+        isDefault: false,
+        efforts: [
+          { value: 'high', label: 'High' },
+          { value: 'ultra', label: 'Ultra' }
+        ]
+      },
+      {
+        id: 'gpt-6.2-sol',
+        label: 'GPT-6.2-Sol',
+        isDefault: false,
+        efforts: [{ value: 'high', label: 'High' }]
+      }
+    ]
+    host.record.accountHome = { variable: 'CODEX_HOME', path: codexHomeDir }
+    host.record.providerHandleChain = [
+      {
+        origin: 'adopted',
+        linkId: 'link-1',
+        mintedAtFence: 1,
+        observedAt: 1,
+        handle: {
+          transport: 'codex-app-server',
+          agent: 'codex',
+          nativeId: threadId
+        }
+      }
+    ]
+
+    const answer = await host.read()
+    expect(answer.current).toMatchObject({
+      model: 'gpt-6.3-astra',
+      effort: 'ultra',
+      defaulted: [],
+      confirmed: ['model', 'effort'],
+      acceptedInputSources: {}
+    })
+
+    const seed = getAgentSessionOptionCatalog('codex')!
+    const state = applyStructuredAgentSessionOptions(
+      createStructuredAgentSessionOptionState('codex', seed),
+      seed,
+      answer,
+      { newLaunch: false }
+    )
+    const snapshot = structuredAgentSessionOptionSnapshot(state)
+    const modelDescriptor = snapshot.find((entry) => entry.id === 'model')
+    const effortDescriptor = snapshot.find((entry) => entry.id === 'effort')
+    expect(modelDescriptor?.valueSource).toBe('reported')
+    expect(modelDescriptor?.kind.type === 'select' ? modelDescriptor.kind.currentValue : null).toBe(
+      'gpt-6.3-astra'
+    )
+    expect(effortDescriptor?.valueSource).toBe('reported')
+    expect(
+      effortDescriptor?.kind.type === 'select' ? effortDescriptor.kind.currentValue : null
+    ).toBe('ultra')
+    expect(structuredAgentSessionMessageSelection(state)).toEqual({})
+
+    // Switching to another model explicitly does not leak the transcript's previous effort.
+    host.record.options = { model: 'gpt-6.2-sol' }
+    const switched = await host.read()
+    expect(switched.current.model).toBe('gpt-6.2-sol')
+    expect(switched.current.effort).toBeUndefined()
+  } finally {
+    await rm(codexHomeDir, { recursive: true, force: true })
   }
 })

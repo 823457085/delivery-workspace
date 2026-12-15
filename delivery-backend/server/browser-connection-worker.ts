@@ -9,19 +9,20 @@ const [command, rootDirectory, socketPath, debugPortFile] = process.argv.slice(2
 if (!rootDirectory || !socketPath) throw new Error('Chrome 连接后台缺少本机路径。')
 
 if (command === 'launch') {
+  const tsxLoader = process.env.DELIVERY_TSX_LOADER?.trim() || 'tsx'
   // 启动器退出后，Chrome 进程不在工作台的进程树内，PM2 重启 5288 时也不会结束它。
   const child = spawn(
     process.execPath,
     [
       '--import',
-      'tsx',
+      tsxLoader,
       fileURLToPath(import.meta.url),
       'serve',
       rootDirectory,
       socketPath,
       debugPortFile ?? ''
     ],
-    { detached: true, stdio: 'ignore' }
+    { cwd: rootDirectory, detached: true, stdio: 'ignore' }
   )
   await once(child, 'spawn')
   child.unref()

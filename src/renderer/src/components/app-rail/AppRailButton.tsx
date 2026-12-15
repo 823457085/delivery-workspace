@@ -1,6 +1,7 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { DELIVERY_RAIL_ITEM_IDS } from './app-rail-delivery-modules'
 
 export const APP_RAIL_ITEM_ATTRIBUTE = 'data-app-rail-item'
 
@@ -11,6 +12,7 @@ const APP_RAIL_ITEM_IDS = [
   'workspaces',
   'activity',
   'delivery',
+  ...DELIVERY_RAIL_ITEM_IDS,
   'tasks',
   'automations',
   'artifacts',
@@ -63,18 +65,24 @@ export function AppRailButton({
       aria-current={activePage ? 'page' : undefined}
       aria-pressed={pressed}
       className={cn(
-        'flex size-7 shrink-0 items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar [&>svg]:transition-opacity',
+        'relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-muted-foreground focus-visible:ring-offset-1 focus-visible:ring-offset-worktree-sidebar [&>svg]:transition-opacity',
         // Why svg opacity, not an alpha color: per-stroke alpha brightens where strokes overlap.
         active
           ? 'text-foreground'
           : 'text-muted-foreground data-[state=open]:text-foreground [&>svg]:opacity-80 hover:[&>svg]:opacity-100 data-[state=open]:[&>svg]:opacity-100 forced-colors:[&>svg]:opacity-100',
         tile &&
           (active
-            ? 'bg-worktree-sidebar-foreground/10'
-            : 'hover:bg-worktree-sidebar-foreground/6 data-[state=open]:bg-worktree-sidebar-foreground/10'),
+            ? 'bg-worktree-sidebar-foreground/12'
+            : 'hover:bg-worktree-sidebar-foreground/8 data-[state=open]:bg-worktree-sidebar-foreground/10'),
         className
       )}
     >
+      {tile && active ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1.5 bottom-1.5 -left-1.5 w-[2.5px] rounded-r-full bg-foreground/85"
+        />
+      ) : null}
       {icon}
     </button>
   )
@@ -91,7 +99,7 @@ export function RailItem({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="right" sideOffset={6}>
+      <TooltipContent side="right" sideOffset={8} className="px-2.5 py-1 text-xs">
         <span className="flex items-center gap-1.5">{tooltip}</span>
       </TooltipContent>
     </Tooltip>

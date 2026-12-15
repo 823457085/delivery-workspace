@@ -1,22 +1,37 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { GitBranch, Search } from 'lucide-react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArchiveRestore } from 'lucide-react'
 import { toast } from 'sonner'
-import { Input } from '@/components/ui/input'
-import { cn } from '@/lib/class-names'
+import { Button } from '@/components/ui/button'
 import { deliveryGet, deliveryMutate } from '../lib/delivery-client'
-import { DeliveryEmpty, DeliveryViewHeader } from '../components/DeliveryPrimitives'
+import { refreshDeliveryProjectCatalog } from '../lib/delivery-project-catalog'
+import { DeliveryViewHeader } from '../components/DeliveryPrimitives'
 import {
   ProjectGitInspector,
   type GitSnapshotInfo,
   type LocalProjectItem,
   type MergeRequestInfo
 } from './ProjectGitInspector'
+import {
+  ProjectRepoListSidebar,
+  type ProjectRepoFilterMode
+} from './projects-git/ProjectRepoListSidebar'
+import { BatchWorkspaceDeleteModal } from './projects-git/BatchWorkspaceDeleteModal'
+import {
+  filterLocalProjects,
+  requestProjectCommitAssist
+} from './projects-git/projects-git-helpers'
+import { WorkspaceTrashModal } from './projects-git/WorkspaceTrashModal'
+import {
+  pickNextProjectPathAfterBatchRemoval,
+  pruneSelectedPaths
+} from './projects-git/workspace-batch-removal-helpers'
+import type { WorkspaceTrashItem } from './projects-git/workspace-removal-helpers'
 
 export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.Element {
   const [loading, setLoading] = useState(true)
   const [projects, setProjects] = useState<LocalProjectItem[]>([])
   const [query, setQuery] = useState('')
-  const [filterMode, setFilterMode] = useState<'all' | 'dirty' | 'ahead'>('all')
+  const [filterMode, setFilterMode] = useState<ProjectRepoFilterMode>('all')
   const [selectedPath, setSelectedPath] = useState('')
   const [snapshot, setSnapshot] = useState<GitSnapshotInfo | null>(null)
   const [selectedFile, setSelectedFile] = useState<{ path: string; staged: boolean } | null>(null)
@@ -29,6 +44,27 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
   const [mrError, setMrError] = useState('')
   const [detailTab, setDetailTab] = useState<'overview' | 'diff' | 'mr'>('overview')
   const [busyAction, setBusyAction] = useState('')
+  const [trashOpen, setTrashOpen] = useState(false)
+  const [trashCount, setTrashCount] = useState(0)
+  const [batchMode, setBatchMode] = useState(false)
+  const [checkedPaths, setCheckedPaths] = useState<string[]>([])
+  const [batchDeleteTargets, setBatchDeleteTargets] = useState<LocalProjectItem[] | null>(null)
+  const projectsRef = useRef<LocalProjectItem[]>([])
+  projectsRef.current = projects
+  const selectedPathRef = useRef('')
+  const checkedPathsRef = useRef<string[]>([])
+  checkedPathsRef.current = checkedPaths
+
+  const loadTrashCount = useCallback(async () => {
+    try {
+      const res = await deliveryGet<{ items?: WorkspaceTrashItem[] }>(
+        '/api/projects/workspaces/trash'
+      )
+      setTrashCount(res.items?.length ?? 0)
+    } catch {
+      // Optional badge count; detailed errors surface inside the trash modal.
+    }
+  }, [])
 
   const loadProjects = useCallback(async (forceRefresh = false) => {
     setLoading(true)
@@ -37,7 +73,13 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
       const res = await deliveryGet<{ projects?: LocalProjectItem[] }>(url)
       const list = res.projects ?? []
       setProjects(list)
-      setSelectedPath((prev) => prev || list[0]?.path || '')
+      const validPaths = new Set(list.map((item) => item.path))
+      setCheckedPaths((prev) =>
+        prev.some((item) => !validPaths.has(item)) ? pruneSelectedPaths(prev, validPaths) : prev
+      )
+      setSelectedPath((prev) =>
+        prev && list.some((item) => item.path === prev) ? prev : list[0]?.path || ''
+      )
     } catch (error) {
       toast.error(error instanceof Error ? error.message : '读取项目列表失败')
     } finally {
@@ -47,34 +89,20 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
 
   useEffect(() => {
     void loadProjects(false)
-  }, [loadProjects, liveTick])
+    void loadTrashCount()
+  }, [loadProjects, loadTrashCount, liveTick])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return projects.filter((p) => {
-      if (filterMode === 'dirty' && p.clean) {
-        return false
-      }
-      if (filterMode === 'ahead' && p.ahead <= 0) {
-        return false
-      }
-      if (!q) {
-        return true
-      }
-      return (
-        (p.displayName || '').toLowerCase().includes(q) ||
-        (p.folderName || '').toLowerCase().includes(q) ||
-        (p.branch || '').toLowerCase().includes(q) ||
-        (p.repository || '').toLowerCase().includes(q) ||
-        p.path.toLowerCase().includes(q)
-      )
-    })
-  }, [filterMode, projects, query])
+  const filtered = useMemo(
+    () => filterLocalProjects(projects, query, filterMode),
+    [filterMode, projects, query]
+  )
 
   const selected = useMemo(
     () => projects.find((p) => p.path === selectedPath) ?? filtered[0] ?? null,
     [filtered, projects, selectedPath]
   )
+  const selectedRepoPath = selected?.path ?? ''
+  selectedPathRef.current = selectedRepoPath
 
   const loadSnapshot = useCallback(async (repoPath: string) => {
     try {
@@ -104,7 +132,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
   }, [])
 
   useEffect(() => {
-    if (!selected) {
+    if (!selectedRepoPath) {
       setSnapshot(null)
       setSelectedFile(null)
       setDiffText('')
@@ -114,18 +142,18 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     setSelectedFile(null)
     setDiffText('')
     setMrs([])
-    void loadSnapshot(selected.path)
-  }, [selected, loadSnapshot])
+    void loadSnapshot(selectedRepoPath)
+  }, [selectedRepoPath, loadSnapshot])
 
   useEffect(() => {
-    if (!selected || !selectedFile) {
+    if (!selectedRepoPath || !selectedFile) {
       setDiffText('')
       return
     }
     let cancelled = false
     setDiffLoading(true)
     const params = new URLSearchParams({
-      path: selected.path,
+      path: selectedRepoPath,
       file: selectedFile.path,
       staged: String(selectedFile.staged)
     })
@@ -148,10 +176,10 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     return () => {
       cancelled = true
     }
-  }, [selected, selectedFile])
+  }, [selectedRepoPath, selectedFile])
 
   const loadMrs = useCallback(async () => {
-    if (!selected || !mrRemote) {
+    if (!selectedRepoPath || !mrRemote) {
       setMrs([])
       setMrError('')
       return
@@ -161,7 +189,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     try {
       const res = await deliveryMutate<{ requests?: MergeRequestInfo[] }>(
         '/api/projects/git/merge-request/list',
-        { body: { path: selected.path, remote: mrRemote, state: mrState }, confirmed: true }
+        { body: { path: selectedRepoPath, remote: mrRemote, state: mrState }, confirmed: true }
       )
       setMrs(res.requests ?? [])
     } catch (error) {
@@ -170,7 +198,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     } finally {
       setMrLoading(false)
     }
-  }, [selected, mrRemote, mrState])
+  }, [selectedRepoPath, mrRemote, mrState])
 
   useEffect(() => {
     void loadMrs()
@@ -219,11 +247,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     }
     setBusyAction('commit-assist')
     try {
-      const res = await deliveryMutate<{ subject?: string; body?: string; message?: string }>(
-        '/api/projects/git/action',
-        { body: { path: selected.path, action: 'commit-assist' }, confirmed: true }
-      )
-      return res.message || [res.subject, res.body].filter(Boolean).join('\n\n') || null
+      return await requestProjectCommitAssist(selected.path)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'AI 生成提交说明失败')
       return null
@@ -238,7 +262,7 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     }
     try {
       await deliveryMutate(`/api/workspace/${tool}`, {
-        body: { path: selected.path },
+        body: { workspacePath: selected.path },
         confirmed: true
       })
     } catch (error) {
@@ -246,99 +270,96 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
     }
   }
 
+  const handleWorkspacesRemoved = useCallback(
+    (removedPaths: string[]) => {
+      if (removedPaths.length === 0) {
+        return
+      }
+      const removedSet = new Set(removedPaths)
+      const nextPath = pickNextProjectPathAfterBatchRemoval(
+        projectsRef.current,
+        removedPaths,
+        selectedPathRef.current
+      )
+      setProjects((prev) => prev.filter((item) => !removedSet.has(item.path)))
+      const nextChecked = checkedPathsRef.current.filter((item) => !removedSet.has(item))
+      checkedPathsRef.current = nextChecked
+      setCheckedPaths(nextChecked)
+      if (removedSet.has(selectedPathRef.current)) {
+        setSelectedPath(nextPath)
+        setSnapshot(null)
+        setSelectedFile(null)
+        setDiffText('')
+        setMrs([])
+      }
+      void loadProjects(true)
+      void loadTrashCount()
+      void refreshDeliveryProjectCatalog(true)
+    },
+    [loadProjects, loadTrashCount]
+  )
+
+  const handleToggleBatchMode = useCallback(() => {
+    setBatchMode((prev) => {
+      if (prev) {
+        setCheckedPaths([])
+      }
+      return !prev
+    })
+  }, [])
+
+  const handleOpenBatchDelete = useCallback(() => {
+    const checkedSet = new Set(checkedPathsRef.current)
+    const targets = projectsRef.current.filter((item) => checkedSet.has(item.path))
+    if (targets.length > 0) {
+      setBatchDeleteTargets(targets)
+    }
+  }, [])
+
   const dirtyCount = projects.filter((p) => !p.clean).length
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="本地项目与 Git / MR"
-        subtitle={`共发现 ${projects.length} 个本机仓库（${dirtyCount} 个有未提交改动），支持暂存、提交、分支切换、推拉与 MR 管理`}
-        onRefresh={() => void loadProjects(true)}
+        subtitle={`共发现 ${projects.length} 个本机仓库（${dirtyCount} 个有未提交改动），支持暂存、提交、分支切换、推拉、MR 与工作区清理`}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 px-2 text-2xs text-muted-foreground hover:text-foreground"
+            onClick={() => setTrashOpen(true)}
+          >
+            <ArchiveRestore className="size-3.5" />
+            回收区{trashCount > 0 ? ` (${trashCount})` : ''}
+          </Button>
+        }
+        onRefresh={() => {
+          void loadProjects(true)
+          void loadTrashCount()
+        }}
         refreshing={loading}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        <div className="flex w-[320px] shrink-0 flex-col border-r border-border bg-background">
-          <div className="flex flex-col gap-2 border-b border-border p-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="筛选项目名、分支、路径..."
-                className="h-7 pl-8 text-2xs"
-              />
-            </div>
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  ['all', `全部 (${projects.length})`],
-                  ['dirty', `有改动 (${dirtyCount})`],
-                  ['ahead', '领先远端']
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setFilterMode(id)}
-                  className={cn(
-                    'rounded-md px-2 py-1 text-3xs font-medium transition-colors',
-                    filterMode === id
-                      ? 'bg-accent text-accent-foreground'
-                      : 'text-muted-foreground hover:bg-accent/50'
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="scrollbar-sleek min-h-0 flex-1 divide-y divide-border/60 overflow-y-auto">
-            {loading && projects.length === 0 ? (
-              <DeliveryEmpty loading title="扫描本地 Git 仓库..." />
-            ) : filtered.length === 0 ? (
-              <DeliveryEmpty title="没有匹配的仓库" />
-            ) : (
-              filtered.map((proj) => {
-                const active = selected?.path === proj.path
-                return (
-                  <button
-                    key={proj.path}
-                    type="button"
-                    onClick={() => setSelectedPath(proj.path)}
-                    className={cn(
-                      'flex w-full flex-col gap-1 px-3 py-2.5 text-left transition-colors',
-                      active ? 'bg-accent' : 'hover:bg-accent/40'
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13px] font-medium text-foreground">
-                        {proj.displayName || proj.folderName}
-                      </span>
-                      {!proj.clean ? (
-                        <span className="shrink-0 font-mono text-3xs text-amber-500">
-                          ±{proj.changed}
-                        </span>
-                      ) : (
-                        <span className="shrink-0 font-mono text-3xs text-emerald-500">clean</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 font-mono text-3xs text-muted-foreground">
-                      <GitBranch className="size-3 shrink-0" />
-                      <span className="truncate">{proj.branch}</span>
-                      {proj.ahead > 0 ? <span>↑{proj.ahead}</span> : null}
-                      {proj.behind > 0 ? <span>↓{proj.behind}</span> : null}
-                    </div>
-                    <p className="truncate font-mono text-3xs text-muted-foreground/75">
-                      {proj.folderName}
-                    </p>
-                  </button>
-                )
-              })
-            )}
-          </div>
-        </div>
+        <ProjectRepoListSidebar
+          projects={projects}
+          filtered={filtered}
+          dirtyCount={dirtyCount}
+          loading={loading}
+          query={query}
+          filterMode={filterMode}
+          selectedPath={selected?.path ?? ''}
+          batchMode={batchMode}
+          checkedPaths={checkedPaths}
+          onQueryChange={setQuery}
+          onFilterModeChange={setFilterMode}
+          onSelectPath={setSelectedPath}
+          onToggleBatchMode={handleToggleBatchMode}
+          onCheckedPathsChange={setCheckedPaths}
+          onOpenBatchDelete={handleOpenBatchDelete}
+        />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
           <ProjectGitInspector
@@ -362,9 +383,35 @@ export function ProjectsGitView({ liveTick }: { liveTick: number }): React.JSX.E
             onRunGitAction={runGitAction}
             onCommitAssist={handleCommitAssist}
             onOpenExternalTool={(tool) => void handleOpenExternalTool(tool)}
+            onWorkspaceRemoved={(removedPath) => handleWorkspacesRemoved([removedPath])}
+            onTrashChanged={() => void loadTrashCount()}
           />
         </div>
       </div>
+
+      {batchDeleteTargets ? (
+        <BatchWorkspaceDeleteModal
+          projects={batchDeleteTargets}
+          onBatchRemoved={handleWorkspacesRemoved}
+          onClose={() => {
+            setBatchDeleteTargets(null)
+            if (checkedPathsRef.current.length === 0) {
+              setBatchMode(false)
+            }
+          }}
+        />
+      ) : null}
+
+      {trashOpen ? (
+        <WorkspaceTrashModal
+          onClose={() => setTrashOpen(false)}
+          onCountChange={setTrashCount}
+          onRestored={async () => {
+            await loadProjects(true)
+            await refreshDeliveryProjectCatalog(true)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

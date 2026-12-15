@@ -143,7 +143,7 @@ export function GitCommitAndChangesPane({
             value={commitMsg}
             onChange={(e) => setCommitMsg(e.target.value)}
             placeholder="输入 Commit Message（先暂存变更文件后点击提交）..."
-            className="min-h-[68px] font-mono text-2xs"
+            className="min-h-[68px] font-mono text-xs md:text-xs"
           />
           <div className="flex items-center justify-between gap-2">
             <Button
@@ -204,15 +204,15 @@ export function GitCommitAndChangesPane({
                         item.conflict
                           ? 'text-destructive'
                           : item.staged
-                            ? 'text-emerald-400'
-                            : 'text-amber-400'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-amber-600 dark:text-amber-400'
                       )}
                     >
                       {item.status}
                     </span>
                     <span className="truncate text-foreground">{item.path}</span>
                     {item.staged ? (
-                      <span className="rounded bg-emerald-500/15 px-1 text-[10px] text-emerald-400">
+                      <span className="shrink-0 rounded bg-emerald-500/15 px-1 text-[10px] text-emerald-700 dark:text-emerald-400">
                         staged
                       </span>
                     ) : null}
@@ -239,7 +239,7 @@ export function GitCommitAndChangesPane({
                         title="取消暂存"
                         onClick={() => void onRunAction('unstage', { files: [item.path] })}
                       >
-                        <Check className="size-3 text-emerald-400" />
+                        <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
                       </Button>
                     ) : null}
                     <Button
@@ -274,9 +274,9 @@ export function GitCommitAndChangesPane({
                 key={s.ref}
                 className="flex items-center justify-between gap-2 px-3.5 py-2 text-2xs"
               >
-                <div className="min-w-0 flex-1">
-                  <span className="font-mono text-3xs text-muted-foreground">{s.ref}</span>
-                  <span className="ml-2 truncate text-foreground">{s.message}</span>
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="shrink-0 font-mono text-3xs text-muted-foreground">{s.ref}</span>
+                  <span className="truncate text-foreground">{s.message}</span>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button

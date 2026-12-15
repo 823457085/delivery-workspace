@@ -69,6 +69,7 @@ export function NativeChatEffortSlider({
     stopsKey: string
   } | null>(null)
   const [picked, setPicked] = useState<{ index: number; from: string | undefined } | null>(null)
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const count = stops.length
   const stopsKey = stops.map((stop) => stop.value).join('\u0000')
   const off = disabled || count === 0
@@ -87,6 +88,10 @@ export function NativeChatEffortSlider({
         ? drag.f
         : fractionOf(index)
   const current = empty || index < 0 ? undefined : stops[index]
+  const hovered =
+    !off && !drag && hoveredIndex !== null && hoveredIndex >= 0 && hoveredIndex < count
+      ? stops[hoveredIndex]
+      : undefined
   // Why hide rather than rest at the start: a thumb on the first stop reads as that level chosen.
   const unplaced = !empty && index < 0
   const glide = { transform: `translateX(${f * 100}%)` }
@@ -123,11 +128,11 @@ export function NativeChatEffortSlider({
             'col-start-1 row-start-1 truncate transition-opacity duration-180 ease-out motion-reduce:transition-none',
             // Overlaid on the sizers so a longer unknown name truncates instead of moving the track.
             labelSizers.length > 0 && 'absolute inset-0',
-            off ? 'text-muted-foreground' : 'text-foreground',
+            off ? 'text-muted-foreground' : hovered ? 'text-chat-foreground' : 'text-foreground',
             dimmed && !off && 'opacity-50'
           )}
         >
-          {current?.label ?? (empty ? undefined : unsetText) ?? '—'}
+          {hovered?.label ?? current?.label ?? (empty ? undefined : unsetText) ?? '—'}
         </span>
       </span>
       <div
@@ -142,7 +147,13 @@ export function NativeChatEffortSlider({
         aria-valuetext={
           current ? (current.name ?? current.label) : (unsetLabel ?? unsetText ?? emptyReason)
         }
-        title={empty ? (unsetLabel ?? emptyReason) : undefined}
+        title={
+          empty
+            ? (unsetLabel ?? emptyReason)
+            : hovered
+              ? (hovered.name ?? hovered.label)
+              : undefined
+        }
         tabIndex={off ? undefined : 0}
         data-dragging={drag?.moved || undefined}
         className={cn(
@@ -155,6 +166,7 @@ export function NativeChatEffortSlider({
           if (off || busy || drag || event.button !== 0) {
             return
           }
+          setHoveredIndex(null)
           event.preventDefault()
           event.currentTarget.focus({ preventScroll: true })
           try {
@@ -173,14 +185,26 @@ export function NativeChatEffortSlider({
           })
         }}
         onPointerMove={(event) => {
+          if (!drag) {
+            if (!off && !busy) {
+              const at = pointAt(event.clientX)
+              setHoveredIndex((prev) => (prev === at.index ? prev : at.index))
+            }
+            return
+          }
           if (
-            drag?.pointerId !== event.pointerId ||
+            drag.pointerId !== event.pointerId ||
             (!drag.moved && Math.abs(event.clientX - drag.x) < 3)
           ) {
             return
           }
           const at = pointAt(event.clientX)
           setDrag({ ...drag, moved: true, value: stops[at.index]?.value, f: at.f, stopsKey })
+        }}
+        onPointerLeave={() => {
+          if (hoveredIndex !== null) {
+            setHoveredIndex(null)
+          }
         }}
         onPointerUp={(event) => {
           if (drag?.pointerId !== event.pointerId) {

@@ -13,14 +13,16 @@ export function NativeChatProviderSessionIdMenuItem({
     try {
       await window.api.ui.writeTerminalClipboardText(sessionId)
       toast.success(
-        t('components.terminalPane.TerminalContextMenu.copySessionIdSuccess', 'Session ID copied')
+        t('components.terminalPane.TerminalContextMenu.copySessionIdSuccess', 'Session ID copied'),
+        { id: 'clipboard-copied', duration: 1500 }
       )
     } catch {
       toast.error(
         t(
           'components.terminalPane.TerminalContextMenu.copySessionIdError',
           'Unable to copy session ID'
-        )
+        ),
+        { id: 'clipboard-copy-failed', duration: 2500 }
       )
     }
   }

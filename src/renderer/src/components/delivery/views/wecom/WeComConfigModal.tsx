@@ -41,7 +41,7 @@ export function WeComConfigModal({
               value={groupName}
               onChange={(e) => setGroupName(e.target.value)}
               placeholder="例如 研发交付群"
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
           <div className="space-y-1">
@@ -56,7 +56,7 @@ export function WeComConfigModal({
                   ? '已保存 Webhook，留空保留原值'
                   : 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...'
               }
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
             <p className="text-3xs text-muted-foreground">
               Webhook 密钥仅保存在本机，不会在页面明文回显。

@@ -62,7 +62,10 @@ export function keepPreviewOpenForChatMenu(event: {
 export async function copyNativeChatImage(image: NativeChatCopyImage): Promise<void> {
   try {
     await copyImageToClipboard(await image())
-    toast.success(translate('components.native-chat.composer.imageCopied', 'Image copied'))
+    toast.success(translate('components.native-chat.composer.imageCopied', 'Image copied'), {
+      id: 'clipboard-copied',
+      duration: 1500
+    })
   } catch (error) {
     toast.error(
       translate('components.native-chat.composer.copyImageFailed', "Couldn't copy image"),

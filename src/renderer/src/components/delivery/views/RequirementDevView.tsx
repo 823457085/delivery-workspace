@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Download, FolderOpen, Layers, Plus, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Download,
+  FolderOpen,
+  Layers,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -167,7 +176,7 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
             className="h-7 gap-1.5 text-2xs"
             onClick={() => setCreating((v) => !v)}
           >
-            <Plus className="size-3.5" />
+            {creating ? <ArrowLeft className="size-3.5" /> : <Plus className="size-3.5" />}
             {creating ? '返回台账列表' : '发起需求开发'}
           </Button>
         }
@@ -254,9 +263,23 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                         {selected.input.issueKey}
                       </span>
                     ) : null}
-                    <DeliveryStatusPill
-                      label={selected.runStatus || selected.status || 'started'}
-                    />
+                    {(() => {
+                      const detailStatus = selected.runStatus || selected.status || 'started'
+                      return (
+                        <DeliveryStatusPill
+                          label={detailStatus}
+                          tone={
+                            detailStatus === 'completed'
+                              ? 'success'
+                              : detailStatus === 'failed'
+                                ? 'danger'
+                                : detailStatus === 'uncertain'
+                                  ? 'warning'
+                                  : 'active'
+                          }
+                        />
+                      )
+                    })()}
                   </div>
                   <h2 className="mt-1 text-[15px] font-semibold text-foreground">
                     {selected.input?.title || selected.id}
@@ -314,7 +337,7 @@ export function RequirementDevView({ liveTick }: { liveTick: number }): React.JS
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="h-7 gap-1 border-amber-500/40 text-2xs text-amber-400"
+                      className="h-7 gap-1 border-amber-500/40 text-2xs text-amber-700 dark:text-amber-400"
                       onClick={() => void handleReconcile(selected)}
                     >
                       <RefreshCw className="size-3.5" />

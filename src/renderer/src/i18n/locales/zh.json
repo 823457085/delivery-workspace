@@ -3209,7 +3209,7 @@
         "thisAgent": "此智能体",
         "theAgent": "智能体",
         "worktreeDeleted": "工作树已删除",
-        "projectRemoved": "项目已从 Orca 中移除",
+        "projectRemoved": "项目已从工作台移除",
         "folderWorkspaceRemoved": "文件夹工作区已移除",
         "chatStillStarting": "此聊天仍在启动，请稍后重试",
         "chatOpenFailed": "无法打开此聊天",

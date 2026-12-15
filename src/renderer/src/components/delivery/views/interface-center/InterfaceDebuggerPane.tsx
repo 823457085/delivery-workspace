@@ -124,7 +124,8 @@ export function InterfaceDebuggerPane({
             body,
             timeoutMs: 30_000
           },
-          confirmed: true
+          confirmed: true,
+          timeoutMs: 35_000
         }
       )
       setResult(res)
@@ -156,6 +157,7 @@ export function InterfaceDebuggerPane({
             <T3Select
               value={serverUrls.includes(baseUrl) ? baseUrl : ''}
               onValueChange={setBaseUrl}
+              variant="default"
               placeholder="选择预设环境"
               className="w-[180px]"
               options={serverUrls.map((u) => ({ value: u, label: u }))}
@@ -165,7 +167,7 @@ export function InterfaceDebuggerPane({
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.target.value)}
             placeholder="Base URL，如 https://api-test.example.com"
-            className="h-8 min-w-[200px] flex-1 rounded-md border border-border bg-background px-2.5 font-mono text-2xs text-foreground outline-none"
+            className="h-8 min-w-[200px] flex-1 rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
           />
           <Button
             type="button"
@@ -201,7 +203,7 @@ export function InterfaceDebuggerPane({
               value={bearerToken}
               onChange={(e) => setBearerToken(e.target.value)}
               placeholder="Bearer Token"
-              className="h-7 min-w-[180px] flex-1 rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+              className="h-7 min-w-[180px] flex-1 rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
             />
           ) : authKind === 'basic' ? (
             <>
@@ -209,14 +211,14 @@ export function InterfaceDebuggerPane({
                 value={basicUser}
                 onChange={(e) => setBasicUser(e.target.value)}
                 placeholder="Username"
-                className="h-7 w-[140px] rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+                className="h-7 w-[140px] rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
               />
               <input
                 type="password"
                 value={basicPass}
                 onChange={(e) => setBasicPass(e.target.value)}
                 placeholder="Password"
-                className="h-7 w-[140px] rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+                className="h-7 w-[140px] rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
               />
             </>
           ) : null}
@@ -243,7 +245,7 @@ export function InterfaceDebuggerPane({
                 value={rawContentType}
                 onChange={(e) => setRawContentType(e.target.value)}
                 placeholder="Content-Type"
-                className="h-6 w-[160px] rounded border border-border bg-background px-2 font-mono text-3xs text-foreground outline-none"
+                className="h-6 w-[160px] rounded-md border border-input bg-transparent px-2 font-mono text-3xs text-foreground outline-none focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
               />
             ) : null}
           </div>
@@ -251,7 +253,7 @@ export function InterfaceDebuggerPane({
             <Textarea
               value={bodyText}
               onChange={(e) => setBodyText(e.target.value)}
-              className="min-h-[96px] font-mono text-2xs"
+              className="min-h-[96px] font-mono text-xs md:text-xs"
               placeholder='{"key": "value"}'
             />
           ) : null}
@@ -265,7 +267,7 @@ export function InterfaceDebuggerPane({
                   className={cn(
                     'rounded px-1.5 py-0.5 font-semibold',
                     result.status >= 200 && result.status < 300
-                      ? 'bg-emerald-500/15 text-emerald-400'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
                       : 'bg-destructive/15 text-destructive'
                   )}
                 >
@@ -358,7 +360,7 @@ function FieldTable({
             onChange={(e) =>
               onChange(rows.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r)))
             }
-            className="h-7 w-[140px] rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+            className="h-7 w-[140px] rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
           />
           <input
             value={row.value}
@@ -366,7 +368,7 @@ function FieldTable({
             onChange={(e) =>
               onChange(rows.map((r, i) => (i === idx ? { ...r, value: e.target.value } : r)))
             }
-            className="h-7 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+            className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
           />
           <button
             type="button"

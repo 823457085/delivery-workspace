@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -46,8 +46,9 @@ export function T3Select({
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
   const showSearch = searchable ?? options.length > 8
   const selected = useMemo(() => options.find((opt) => opt.value === value), [options, value])
@@ -65,13 +66,49 @@ export function T3Select({
     )
   }, [options, query])
 
+  const clampedActiveIndex =
+    activeIndex >= 0 && activeIndex < filtered.length && !filtered[activeIndex]?.disabled
+      ? activeIndex
+      : -1
+
+  useEffect(() => {
+    if (!open || clampedActiveIndex < 0) {
+      return
+    }
+    const target = listRef.current?.querySelector<HTMLElement>(
+      `[data-t3-option-index="${clampedActiveIndex}"]`
+    )
+    target?.scrollIntoView({ block: 'nearest' })
+  }, [clampedActiveIndex, open])
+
+  const findNextEnabledIndex = (from: number, step: 1 | -1): number => {
+    if (filtered.length === 0) {
+      return -1
+    }
+    for (let offset = 1; offset <= filtered.length; offset += 1) {
+      const idx =
+        from < 0
+          ? step === 1
+            ? offset - 1
+            : filtered.length - offset
+          : (from + step * offset + filtered.length) % filtered.length
+      if (!filtered[idx]?.disabled) {
+        return idx
+      }
+    }
+    return -1
+  }
+
   const handleOpenChange = (nextOpen: boolean): void => {
     setOpen(nextOpen)
     if (!nextOpen) {
       setQuery('')
-      setActiveIndex(0)
-    } else if (showSearch) {
-      requestAnimationFrame(() => inputRef.current?.focus())
+      setActiveIndex(-1)
+    } else {
+      setActiveIndex(-1)
+      if (showSearch) {
+        requestAnimationFrame(() => inputRef.current?.focus())
+      }
     }
   }
 
@@ -89,30 +126,27 @@ export function T3Select({
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      setActiveIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0))
+      setActiveIndex(findNextEnabledIndex(clampedActiveIndex, 1))
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      setActiveIndex((prev) =>
-        filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0
-      )
+      setActiveIndex(findNextEnabledIndex(clampedActiveIndex, -1))
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      const item = filtered[activeIndex] ?? filtered[0]
+      const item =
+        (clampedActiveIndex >= 0 ? filtered[clampedActiveIndex] : undefined) ??
+        filtered.find((opt) => !opt.disabled)
       if (item) {
         pickOption(item)
       }
-    } else if (event.key === 'Escape' && query) {
-      event.stopPropagation()
-      setQuery('')
     }
   }
 
   const triggerVariantClass =
     variant === 'default'
-      ? 'h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground shadow-2xs hover:border-foreground/25 hover:bg-accent/40'
+      ? 'h-8 rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs hover:border-foreground/25 hover:bg-accent/35 dark:bg-input/30 dark:hover:bg-input/45'
       : variant === 'ghost'
-        ? 'h-7 rounded-md border border-transparent bg-transparent px-2 text-[11.5px] text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-        : 'h-7 rounded-md border border-border/60 bg-foreground/[0.03] px-2 text-[11.5px] text-foreground/90 hover:border-border hover:bg-foreground/[0.06]'
+        ? 'h-7 rounded-md border border-transparent bg-transparent px-2 text-2xs text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+        : 'h-7 rounded-md border border-input/80 bg-transparent px-2 text-2xs text-foreground/90 hover:border-foreground/25 hover:bg-accent/40 dark:bg-input/25 dark:hover:bg-input/40'
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -123,8 +157,8 @@ export function T3Select({
           aria-label={ariaLabel}
           data-slot="t3-select-trigger"
           className={cn(
-            'inline-flex min-w-0 cursor-pointer select-none items-center justify-between gap-1.5 outline-none transition-colors disabled:pointer-events-none disabled:opacity-50',
-            'focus-visible:border-foreground/35 focus-visible:ring-2 focus-visible:ring-ring/30',
+            'inline-flex min-w-0 cursor-pointer select-none items-center justify-between gap-1.5 outline-none transition-[color,background-color,border-color,box-shadow] disabled:pointer-events-none disabled:opacity-50',
+            'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
             triggerVariantClass,
             className
           )}
@@ -135,7 +169,18 @@ export function T3Select({
                 {selected?.icon ?? icon}
               </span>
             ) : null}
-            <span className="min-w-0 truncate font-medium">{selected?.label ?? placeholder}</span>
+            <span
+              className={cn(
+                'min-w-0 truncate',
+                selected
+                  ? variant === 'ghost'
+                    ? 'font-medium text-foreground/90'
+                    : 'font-medium'
+                  : 'font-normal text-muted-foreground'
+              )}
+            >
+              {selected?.label ?? placeholder}
+            </span>
           </span>
           <span className="flex shrink-0 items-center gap-1">
             {selected?.badge !== undefined ? (
@@ -157,13 +202,22 @@ export function T3Select({
         tone="menu"
         align={align}
         sideOffset={4}
+        collisionPadding={8}
+        wheelScroll
+        onEscapeKeyDown={(event) => {
+          if (query) {
+            event.preventDefault()
+            setQuery('')
+            setActiveIndex(-1)
+          }
+        }}
         className={cn(
-          'z-[140] min-w-[var(--radix-popover-trigger-width)] max-w-[340px] p-0',
+          'z-[140] w-[max(var(--radix-popover-trigger-width),160px)] max-w-[calc(100vw-1rem)] p-0',
           contentClassName
         )}
       >
         {showSearch ? (
-          <div className="flex items-center gap-1.5 border-b border-border/60 px-2.5 py-1.5">
+          <div className="flex items-center gap-2 border-b border-border/70 px-2.5 py-2">
             <Search className="size-3.5 shrink-0 text-muted-foreground/70" />
             <input
               ref={inputRef}
@@ -174,13 +228,16 @@ export function T3Select({
               }}
               onKeyDown={handleSearchKeyDown}
               placeholder={searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-xs text-popover-foreground outline-none placeholder:text-muted-foreground/60"
+              className="min-w-0 flex-1 bg-transparent text-xs text-popover-foreground outline-none placeholder:text-muted-foreground/65"
             />
             {query ? (
               <button
                 type="button"
-                onClick={() => setQuery('')}
-                className="rounded p-0.5 text-muted-foreground hover:text-popover-foreground"
+                onClick={() => {
+                  setQuery('')
+                  setActiveIndex(-1)
+                }}
+                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-black/5 hover:text-popover-foreground dark:hover:bg-white/10"
                 aria-label="清空"
               >
                 <X className="size-3" />
@@ -189,29 +246,43 @@ export function T3Select({
           </div>
         ) : null}
 
-        <div className="scrollbar-sleek max-h-[280px] overflow-y-auto p-1">
+        <div
+          ref={listRef}
+          onMouseLeave={() => setActiveIndex(-1)}
+          className={cn(
+            'scrollbar-sleek flex flex-col gap-0.5 overflow-y-auto overscroll-contain scroll-py-1.5 p-1.5',
+            showSearch
+              ? 'max-h-[min(280px,calc(var(--radix-popover-content-available-height,340px)-48px))]'
+              : 'max-h-[min(280px,calc(var(--radix-popover-content-available-height,340px)-16px))]'
+          )}
+        >
           {filtered.length === 0 ? (
-            <div className="px-2.5 py-4 text-center text-2xs text-muted-foreground">
+            <div className="px-2.5 py-5 text-center text-2xs text-muted-foreground">
               {emptyText}
             </div>
           ) : (
             filtered.map((opt, idx) => {
               const isSelected = opt.value === value
-              const isActive = showSearch && idx === activeIndex
+              const isActive = idx === clampedActiveIndex
               return (
                 <button
-                  key={opt.value}
+                  key={`${opt.value}::${idx}`}
                   type="button"
+                  data-t3-option-index={idx}
                   disabled={opt.disabled}
-                  onMouseEnter={() => setActiveIndex(idx)}
+                  onMouseEnter={() => {
+                    if (!opt.disabled) {
+                      setActiveIndex(idx)
+                    }
+                  }}
                   onClick={() => pickOption(opt)}
                   className={cn(
-                    'flex w-full cursor-pointer items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-xs transition-colors disabled:pointer-events-none disabled:opacity-45',
+                    'flex w-full cursor-pointer items-center gap-2 rounded-[7px] px-2.5 py-1.5 text-left text-xs transition-colors disabled:pointer-events-none disabled:opacity-45',
                     isSelected
-                      ? 'bg-accent/90 font-medium text-accent-foreground'
+                      ? 'bg-black/[0.08] font-medium text-popover-foreground dark:bg-white/[0.11]'
                       : isActive
-                        ? 'bg-accent/60 text-accent-foreground'
-                        : 'text-popover-foreground/90 hover:bg-accent/60 hover:text-accent-foreground'
+                        ? 'bg-black/[0.05] text-popover-foreground dark:bg-white/[0.07]'
+                        : 'text-popover-foreground/90 hover:bg-black/[0.05] hover:text-popover-foreground dark:hover:bg-white/[0.07]'
                   )}
                 >
                   {opt.icon ? (
@@ -222,19 +293,19 @@ export function T3Select({
                   <div className="min-w-0 flex-1">
                     <div className="truncate leading-snug">{opt.label}</div>
                     {opt.description ? (
-                      <div className="truncate font-mono text-[10px] text-muted-foreground">
+                      <div className="mt-0.5 truncate font-mono text-[10.5px] leading-tight text-muted-foreground">
                         {opt.description}
                       </div>
                     ) : null}
                   </div>
                   {opt.badge !== undefined ? (
-                    <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
+                    <span className="shrink-0 rounded bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[10px] leading-none text-muted-foreground tabular-nums">
                       {opt.badge}
                     </span>
                   ) : null}
                   <Check
                     className={cn(
-                      'size-3.5 shrink-0 text-foreground transition-opacity',
+                      'size-3.5 shrink-0 text-popover-foreground transition-opacity',
                       isSelected ? 'opacity-100' : 'opacity-0'
                     )}
                   />

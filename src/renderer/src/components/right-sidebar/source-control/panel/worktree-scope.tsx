@@ -15,6 +15,8 @@ import type { AttachedWorktreeOwner } from '../../folder-workspaces/folder-works
 export type SourceControlScope = AttachedWorktreeOwner & {
   repo: Repo
   placementWorkspaceId: string
+  /** Defaults to true (folder-workspace card layout); set false for full-height standalone scoped panels. */
+  embedded?: boolean
 }
 /** Routing fields only, so worktree record churn (activity, unread, metadata) cannot refire scoped Git work. */
 export type SourceControlScopeRouting = Pick<
@@ -23,6 +25,7 @@ export type SourceControlScopeRouting = Pick<
 > & {
   connectionId: string | null
   runtimeOwnerEnvironmentId: string | undefined
+  embedded: boolean
 }
 const WorktreeScope = createContext<SourceControlScopeRouting | null>(null)
 const WorktreeScopeOwner = createContext<SourceControlScope | null>(null)
@@ -62,6 +65,7 @@ export function SourceControlScopeProvider({
   const { worktreeId, repoId, executionHostId, placementWorkspaceId } = currentOwner
   const connectionId = currentOwner.repo.connectionId ?? null
   const runtimeOwnerEnvironmentId = currentOwner.worktree.runtimeOwnerEnvironmentId
+  const embedded = currentOwner.embedded !== false
   const routing = useMemo(
     () => ({
       worktreeId,
@@ -69,7 +73,8 @@ export function SourceControlScopeProvider({
       executionHostId,
       placementWorkspaceId,
       connectionId,
-      runtimeOwnerEnvironmentId
+      runtimeOwnerEnvironmentId,
+      embedded
     }),
     [
       worktreeId,
@@ -77,7 +82,8 @@ export function SourceControlScopeProvider({
       executionHostId,
       placementWorkspaceId,
       connectionId,
-      runtimeOwnerEnvironmentId
+      runtimeOwnerEnvironmentId,
+      embedded
     ]
   )
   useEffect(() => {
@@ -103,6 +109,10 @@ export function SourceControlScopeProvider({
 }
 export function useSourceControlScope(): SourceControlScopeRouting | null {
   return useContext(WorktreeScope)
+}
+/** True only for embedded folder-workspace cards, not standalone full-height scoped panels. */
+export function isEmbeddedSourceControlScope(scope: SourceControlScopeRouting | null): boolean {
+  return scope !== null && scope.embedded !== false
 }
 /** Whether this panel may run Git/review work: always for the selected panel, expanded and on screen for a section. */
 export function useSourceControlSectionActive(): boolean {

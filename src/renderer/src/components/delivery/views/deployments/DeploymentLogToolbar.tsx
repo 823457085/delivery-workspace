@@ -74,7 +74,7 @@ export function DeploymentLogToolbar({
           }))}
         />
       ) : null}
-      <div className="flex h-7 w-[170px] items-center gap-1.5 rounded-md border border-border/70 bg-background px-2">
+      <div className="flex h-7 w-[170px] items-center gap-1.5 rounded-md border border-input bg-transparent px-2 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[2px] focus-within:ring-ring/40 dark:bg-input/30">
         <Search className="size-3 shrink-0 text-muted-foreground" />
         <input
           value={logKeyword}
@@ -179,7 +179,7 @@ export function DeploymentLogToolbar({
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 border-amber-500/40 px-2 text-3xs text-amber-400 hover:bg-amber-500/10"
+            className="h-7 border-amber-500/40 px-2 text-3xs text-amber-700 hover:bg-amber-500/10 dark:text-amber-400"
             disabled={resolving}
             onClick={onResolveStuck}
           >

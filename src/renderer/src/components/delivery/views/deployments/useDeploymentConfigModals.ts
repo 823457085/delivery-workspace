@@ -60,9 +60,13 @@ export function useDeploymentConfigModals({
       setJenkinsSettingsOpen(true)
       return
     }
+    const dashboardProjects = dashboard?.projects ?? []
+    const validProjectId = dashboardProjects.some((p) => p.id === project.id)
+      ? project.id
+      : (dashboardProjects[0]?.id ?? '')
     setBindingForm({
       id: binding?.id || '',
-      projectId: project.id,
+      projectId: validProjectId,
       environment: binding?.environment || '',
       jobFullName: binding?.jobFullName || ''
     })

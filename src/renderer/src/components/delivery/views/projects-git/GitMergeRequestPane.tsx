@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, GitPullRequest, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -65,13 +65,36 @@ export function GitMergeRequestPane({
   const [preparing, setPreparing] = useState(false)
   const [creating, setCreating] = useState(false)
 
-  const branchNames = Array.from(
-    new Set(
-      branches
-        .map((b) => (b.remote ? b.name.slice(b.name.indexOf('/') + 1) : b.name))
-        .filter((n) => Boolean(n) && n !== 'HEAD')
-    )
+  const branchNames = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          branches
+            .map((b) => (b.remote ? b.name.slice(b.name.indexOf('/') + 1) : b.name))
+            .filter((n) => Boolean(n) && n !== 'HEAD')
+        )
+      ),
+    [branches]
   )
+
+  useEffect(() => {
+    if (branchNames.length === 0 || branchNames.includes(targetBranch)) {
+      return
+    }
+    const preferred =
+      ['test', 'main', 'master', 'develop'].find(
+        (name) => name !== currentBranch && branchNames.includes(name)
+      ) ??
+      branchNames.find((name) => name !== currentBranch) ??
+      branchNames[0]
+    if (preferred) {
+      setTargetBranch(preferred)
+    }
+  }, [branchNames, currentBranch, targetBranch])
+
+  useEffect(() => {
+    setPrep(null)
+  }, [repoPath, selectedRemote, currentBranch, targetBranch])
 
   const handlePrepare = async (): Promise<void> => {
     if (!selectedRemote || !currentBranch || !targetBranch) {
@@ -109,24 +132,26 @@ export function GitMergeRequestPane({
     }
     setCreating(true)
     try {
-      const res = await deliveryMutate<{ url?: string; title?: string }>(
-        '/api/projects/git/merge-request/create',
-        {
-          body: {
-            path: repoPath,
-            remote: selectedRemote,
-            sourceBranch: currentBranch,
-            targetBranch,
-            title: mrTitle.trim(),
-            description: mrDesc,
-            sourceSha: prep.sourceSha,
-            targetSha: prep.targetSha,
-            revision: prep.revision
-          },
-          confirmed: true
-        }
-      )
-      toast.success(`MR 已创建：${res.title || mrTitle}`)
+      const res = await deliveryMutate<{
+        ok?: boolean
+        created?: boolean
+        request?: { id?: number; url?: string; title?: string }
+        title?: string
+      }>('/api/projects/git/merge-request/create', {
+        body: {
+          path: repoPath,
+          remote: selectedRemote,
+          sourceBranch: currentBranch,
+          targetBranch,
+          title: mrTitle.trim(),
+          description: mrDesc,
+          expectedSourceSha: prep.sourceSha,
+          expectedTargetSha: prep.targetSha,
+          revision: prep.revision
+        },
+        confirmed: true
+      })
+      toast.success(`MR 已创建：${res.request?.title || res.title || mrTitle}`)
       setPrep(null)
       onRefreshMrs()
     } catch (error) {
@@ -208,15 +233,17 @@ export function GitMergeRequestPane({
               关闭
             </Button>
           </div>
-          {prep.reason ? <p className="text-2xs text-amber-400">{prep.reason}</p> : null}
+          {prep.reason ? (
+            <p className="text-2xs text-amber-700 dark:text-amber-400">{prep.reason}</p>
+          ) : null}
           {prep.existing ? (
-            <div className="flex items-center justify-between rounded border border-border bg-card px-3 py-2 text-2xs">
-              <span>已存在相同分支 MR：{prep.existing.title}</span>
+            <div className="flex items-center justify-between gap-2 rounded border border-border bg-card px-3 py-2 text-2xs">
+              <span className="min-w-0 truncate">已存在相同分支 MR：{prep.existing.title}</span>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-6 text-3xs"
+                className="h-6 shrink-0 text-3xs"
                 onClick={() => void openDeliveryExternalUrl(prep.existing!.url)}
               >
                 查看已有 MR
@@ -227,14 +254,14 @@ export function GitMergeRequestPane({
             value={mrTitle}
             onChange={(e) => setMrTitle(e.target.value)}
             placeholder="MR 标题"
-            className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+            className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
           />
           <textarea
             value={mrDesc}
             onChange={(e) => setMrDesc(e.target.value)}
             rows={4}
             placeholder="变更说明..."
-            className="w-full rounded-md border border-border bg-background p-2.5 font-mono text-2xs text-foreground outline-none"
+            className="scrollbar-sleek w-full rounded-md border border-input bg-transparent p-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
           />
           <div className="flex justify-end gap-2">
             <Button
@@ -275,7 +302,7 @@ export function GitMergeRequestPane({
                   </span>
                   <DeliveryStatusPill label={mr.state} />
                 </div>
-                <p className="mt-1 font-mono text-3xs text-muted-foreground">
+                <p className="mt-1 truncate font-mono text-3xs text-muted-foreground">
                   {mr.sourceBranch} → {mr.targetBranch}
                   {mr.author ? ` · ${mr.author}` : ''}
                 </p>

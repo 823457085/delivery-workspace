@@ -78,7 +78,7 @@ export function PortServiceLists({
                         <span className="font-mono text-[13px] font-semibold text-foreground">
                           :{entry.port}
                         </span>
-                        <span className="text-[13px] font-medium text-foreground">
+                        <span className="truncate text-[13px] font-medium text-foreground">
                           {listener.project?.name || listener.service || listener.process}
                         </span>
                         {listener.manager ? (

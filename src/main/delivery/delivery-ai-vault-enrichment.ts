@@ -3,6 +3,7 @@ import type {
   AiVaultSession,
   AiVaultSessionPreviewMessage
 } from '../../shared/ai-vault/contracts/ai-vault-types'
+import { stripDeliveryPromptBoilerplateInline } from '../../shared/delivery/strip-delivery-prompt-boilerplate'
 import { deliveryBridgeService } from './delivery-bridge-service'
 
 type DeliveryRuntimeRun = {
@@ -36,15 +37,11 @@ type DeliverySessionIndex = {
   fetchedAt: number
 }
 
-const INDEX_CACHE_TTL_MS = 15_000
-const BOILERPLATE_MARKERS = [
-  '工作台执行上下文：',
-  '工作台执行上下文:',
-  '本轮附件（仅作为任务材料',
-  '工作台执行目录："'
-]
+const INDEX_CACHE_TTL_MS = 60_000
+const INDEX_FAILURE_COOLDOWN_MS = 15_000
 
 let cachedIndex: DeliverySessionIndex | null = null
+let lastFailedFetchAt = 0
 let inflightIndex: Promise<DeliverySessionIndex | null> | null = null
 
 function normalizePath(raw: string | null | undefined): string {
@@ -64,19 +61,7 @@ function isIsolatedDeliverySessionDir(dirPath: string | null | undefined): boole
 }
 
 export function stripDeliveryPromptBoilerplate(raw: string): string {
-  if (!raw) {
-    return ''
-  }
-  let text = raw
-  for (const marker of BOILERPLATE_MARKERS) {
-    const idx = text.indexOf(marker)
-    if (idx > 0) {
-      text = text.slice(0, idx)
-    } else if (idx === 0) {
-      return ''
-    }
-  }
-  return text.replace(/\s+/g, ' ').trim()
+  return stripDeliveryPromptBoilerplateInline(raw)
 }
 
 function buildDeliverySessionIndex(snapshot: DeliveryRuntimeSnapshot): DeliverySessionIndex {
@@ -139,7 +124,11 @@ function buildDeliverySessionIndex(snapshot: DeliveryRuntimeSnapshot): DeliveryS
 }
 
 async function getDeliverySessionIndex(): Promise<DeliverySessionIndex | null> {
-  if (cachedIndex && Date.now() - cachedIndex.fetchedAt < INDEX_CACHE_TTL_MS) {
+  const now = Date.now()
+  if (cachedIndex && now - cachedIndex.fetchedAt < INDEX_CACHE_TTL_MS) {
+    return cachedIndex
+  }
+  if (lastFailedFetchAt > 0 && now - lastFailedFetchAt < INDEX_FAILURE_COOLDOWN_MS) {
     return cachedIndex
   }
   if (inflightIndex) {
@@ -147,17 +136,23 @@ async function getDeliverySessionIndex(): Promise<DeliverySessionIndex | null> {
   }
   inflightIndex = (async () => {
     try {
-      const res = await deliveryBridgeService.request<DeliveryRuntimeSnapshot>({
-        path: '/api/agent-runtimes?status=0',
-        method: 'GET',
-        timeoutMs: 2500
-      })
+      const res = await deliveryBridgeService.request<DeliveryRuntimeSnapshot>(
+        {
+          path: '/api/agent-runtimes?status=0',
+          method: 'GET',
+          timeoutMs: 2500
+        },
+        { skipAutoStart: true }
+      )
       if (!res.ok || !res.data || typeof res.data !== 'object') {
+        lastFailedFetchAt = Date.now()
         return cachedIndex
       }
+      lastFailedFetchAt = 0
       cachedIndex = buildDeliverySessionIndex(res.data)
       return cachedIndex
     } catch {
+      lastFailedFetchAt = Date.now()
       return cachedIndex
     } finally {
       inflightIndex = null
@@ -236,6 +231,13 @@ export function stripDeliveryBoilerplateFromSessions(sessions: AiVaultSession[])
     return cleaned
   })
   return mutated ? next : sessions
+}
+
+export function stripDeliveryBoilerplateFromListResult(
+  result: AiVaultListResult
+): AiVaultListResult {
+  const sessions = stripDeliveryBoilerplateFromSessions(result.sessions)
+  return sessions === result.sessions ? result : { ...result, sessions }
 }
 
 export async function enrichAiVaultWithDeliveryMetadata(

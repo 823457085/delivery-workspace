@@ -58,7 +58,8 @@ async function exportTextAttachment({
       source.assertCurrent()
       onCopied()
       toast.success(
-        t('components.native-chat.textAttachmentPreview.copiedContents', 'Copied contents')
+        t('components.native-chat.textAttachmentPreview.copiedContents', 'Copied contents'),
+        { id: 'clipboard-copied', duration: 1500 }
       )
     } else {
       await saveNativeChatAttachment(

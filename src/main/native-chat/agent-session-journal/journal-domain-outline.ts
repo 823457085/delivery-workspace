@@ -2,6 +2,7 @@ import {
   projectAgentSessionConversationOutline,
   type AgentSessionConversationOutline
 } from '../../../shared/agent-session/view/messages/agent-session-conversation-outline'
+import { stripDeliveryPromptBoilerplateInline } from '../../../shared/delivery/strip-delivery-prompt-boilerplate'
 import type { AgentJournalSubmission } from '../../../shared/agent-session/journal/agent-session-journal-types'
 import type Database from '../../sqlite/sync-database'
 import { boundJournalConversationOutline } from './journal-outline-budget'
@@ -36,7 +37,15 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
     .get(...prefix, sequence, revision, budgetBytes)
   if (stored) {
     try {
-      return { outline: scope.decode<AgentSessionConversationOutline>(stored.outline_json) }
+      const cached = scope.decode<AgentSessionConversationOutline>(stored.outline_json)
+      const cleanedEntries = cached.entries.map((entry) => {
+        if (!entry.preview) {
+          return entry
+        }
+        const cleaned = stripDeliveryPromptBoilerplateInline(entry.preview)
+        return cleaned && cleaned !== entry.preview ? { ...entry, preview: cleaned } : entry
+      })
+      return { outline: { ...cached, entries: cleanedEntries } }
     } catch {
       // A damaged cache can be reconstructed from the current compact source.
     }
@@ -78,7 +87,14 @@ export function readJournalDomainOutline(scope: JournalSqlScope, budgetBytes: nu
           const message = byId.get(item.itemId)?.message
           return message ? [message] : []
         }),
-      userPreview: (message) => byId.get(message.id)!.preview!
+      userPreview: (message) => {
+        const preview = byId.get(message.id)!.preview!
+        if (!preview.text) {
+          return preview
+        }
+        const cleaned = stripDeliveryPromptBoilerplateInline(preview.text)
+        return cleaned && cleaned !== preview.text ? { ...preview, text: cleaned } : preview
+      }
     }
   )
   const outline = boundJournalConversationOutline(

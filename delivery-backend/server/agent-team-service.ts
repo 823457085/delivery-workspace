@@ -5526,17 +5526,20 @@ export async function createAgentTeamService(
     }
     for (const task of related)
       for (const node of task.nodes) {
+        const snapshot = ledger.snapshot()
         // removeConversation 已等待本机运行收尾，删除记录后仍须释放岗位租约。
-        const lease = ledger
-          .snapshot()
-          .leases.find(
-            (lease) =>
-              lease.ownerRunId === node.leaseOwner &&
-              lease.fencingToken === node.leaseToken &&
-              lease.state !== 'released'
-          )
+        const lease = snapshot.leases.find(
+          (lease) =>
+            lease.ownerRunId === node.leaseOwner &&
+            lease.fencingToken === node.leaseToken &&
+            lease.state !== 'released'
+        )
         if (lease) await ledger.releaseLease(lease.path, lease.ownerRunId, lease.fencingToken, true)
-        if (node.intentId) await ledger.settleIntent(node.intentId)
+        if (node.intentId) {
+          // 超过 30 天的终态工作流意图在启动归档时已校验结算并移出活动账本，清理阶段仅结算仍存在且未结算的意图。
+          const intent = snapshot.intents.find((item) => item.id === node.intentId)
+          if (intent && !intent.settled) await ledger.settleIntent(node.intentId)
+        }
       }
     const ids = new Set(related.map((task) => task.id))
     tasks = tasks.filter((task) => !ids.has(task.id))
@@ -5572,16 +5575,19 @@ export async function createAgentTeamService(
     }
     for (const task of related)
       for (const node of task.nodes) {
-        const lease = ledger
-          .snapshot()
-          .leases.find(
-            (lease) =>
-              lease.ownerRunId === node.leaseOwner &&
-              lease.fencingToken === node.leaseToken &&
-              lease.state !== 'released'
-          )
+        const snapshot = ledger.snapshot()
+        const lease = snapshot.leases.find(
+          (lease) =>
+            lease.ownerRunId === node.leaseOwner &&
+            lease.fencingToken === node.leaseToken &&
+            lease.state !== 'released'
+        )
         if (lease) await ledger.releaseLease(lease.path, lease.ownerRunId, lease.fencingToken, true)
-        if (node.intentId) await ledger.settleIntent(node.intentId)
+        if (node.intentId) {
+          // 超过 30 天的终态工作流意图在启动归档时已校验结算并移出活动账本，清理阶段仅结算仍存在且未结算的意图。
+          const intent = snapshot.intents.find((item) => item.id === node.intentId)
+          if (intent && !intent.settled) await ledger.settleIntent(node.intentId)
+        }
       }
     const ids = new Set(related.map((task) => task.id))
     tasks = tasks.filter((task) => !ids.has(task.id))

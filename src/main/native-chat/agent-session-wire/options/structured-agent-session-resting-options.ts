@@ -15,6 +15,7 @@ import {
   structuredAgentSessionOptionModels,
   type StructuredAgentSessionRestingOptions as RestingOptions
 } from './structured-agent-session-option-models'
+import { readRecordedTranscriptOptions } from './structured-agent-session-transcript-options'
 
 /** What the asking client takes: whether it reads an answer that names no model. */
 export type StructuredAgentSessionOptionsReader = { readsWithoutModel: boolean; deadline?: number }
@@ -119,35 +120,74 @@ export async function readStructuredAgentSessionOptionsAtRest(
         ? false
         : null
       : decodeStructuredAgentSessionOptionValue('fastMode', saved.fastMode)
+  const transcriptRecorded =
+    saved.model === undefined || saved.effort === undefined
+      ? await readRecordedTranscriptOptions(record)
+      : null
+  const transcriptListed = transcriptRecorded?.model
+    ? (rules?.listedSelection?.(
+        {
+          model: transcriptRecorded.model,
+          ...(transcriptRecorded.effort ? { effort: transcriptRecorded.effort } : {})
+        },
+        listed ?? []
+      ) ?? {
+        model: transcriptRecorded.model,
+        ...(transcriptRecorded.effort ? { effort: transcriptRecorded.effort } : {})
+      })
+    : null
+  const recordedModelFromTranscript =
+    saved.model === undefined ? transcriptListed?.model : undefined
   // An unknown model is one the client already treats as unconfirmed. Only a real listing names the
   // account's default; a built-in list's default is a guess, so with none the client keeps its own.
   const model =
     saved.model ??
+    recordedModelFromTranscript ??
     (catalog.origin === 'unknown' ? undefined : models.find((entry) => entry.isDefault)?.id)
   // A chat that ran resumes on the model its cursor names; with no saved level, that level is shown,
   // not sent, or the one a model saved since switches to. Only saved effort is input; model
   // recommendations remain catalog context.
   const recorded =
     saved.effort === undefined
-      ? rules?.recordedModel?.(
+      ? (rules?.recordedModel?.(
           agentSessionProviderHandleChainHead(record.providerHandleChain)?.handle.resumeCursor
-        )
+        ) ?? transcriptRecorded?.model)
       : undefined
   const ran = recorded ? rules?.listedSelection?.({ model: recorded }, listed ?? []) : null
   const switched =
     ran && saved.model ? listed?.find((entry) => entry.id === saved.model) : undefined
+  const transcriptEffort =
+    saved.effort === undefined &&
+    transcriptListed?.effort &&
+    model &&
+    (transcriptListed.model === model ||
+      listed?.some((entry) => entry.id === model && entry.resolvedModel === transcriptListed.model))
+      ? transcriptListed.effort
+      : undefined
   const effort =
     savedEffectiveEffort({ model, effort: saved.effort }, record.provider, {
       inventory: catalog,
       listedModelIds
     }) ??
+    transcriptEffort ??
     (ran && ran.model === model
       ? ran.effort
       : recorded && switched
         ? rules?.switchedEffort?.(recorded, switched)
         : undefined)
+  const modelConfirmed =
+    saved.model === undefined &&
+    recordedModelFromTranscript !== undefined &&
+    model === recordedModelFromTranscript
+  const effortConfirmed =
+    saved.effort === undefined && transcriptEffort !== undefined && effort === transcriptEffort
   const defaulted = (['model', 'effort'] as const).filter(
-    (key) => saved[key] === undefined && Boolean(key === 'model' ? model : effort)
+    (key) =>
+      saved[key] === undefined &&
+      (key === 'model' ? Boolean(model) && !modelConfirmed : Boolean(effort) && !effortConfirmed)
+  )
+  const confirmed = (['model', 'effort'] as const).filter((key) =>
+    key === 'model' ? modelConfirmed : effortConfirmed
   )
   // The tier the chat's own model runs; the record keeps the saved one for a model that offers it.
   const serviceTier = savedEffectiveServiceTier(saved, models)
@@ -166,7 +206,8 @@ export async function readStructuredAgentSessionOptionsAtRest(
       ...(effort ? { effort } : {}),
       ...(typeof fastMode === 'boolean' ? { fastMode } : {}),
       ...(serviceTier ? { serviceTier } : {}),
-      defaulted
+      defaulted,
+      ...(confirmed.length > 0 ? { confirmed } : {})
     }
   }
 }

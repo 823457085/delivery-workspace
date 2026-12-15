@@ -96,7 +96,7 @@ export function InterfaceOperationSidebar({
               value={query}
               onChange={(e) => onChangeQuery(e.target.value)}
               placeholder="搜路径 / 名称 / Tag..."
-              className="h-7 pl-8 text-2xs"
+              className="h-7 pl-8 text-2xs md:text-2xs"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -122,10 +122,10 @@ export function InterfaceOperationSidebar({
                 type="button"
                 onClick={() => onChangeTag('ALL')}
                 className={cn(
-                  'rounded border px-1.5 py-0.5 text-[10px]',
+                  'rounded border px-1.5 py-0.5 text-[10px] transition-colors',
                   selectedTag === 'ALL'
                     ? 'border-foreground/30 bg-accent text-foreground'
-                    : 'border-border/60 text-muted-foreground'
+                    : 'border-border/60 text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                 )}
               >
                 全部分组
@@ -136,10 +136,10 @@ export function InterfaceOperationSidebar({
                   type="button"
                   onClick={() => onChangeTag(g.name)}
                   className={cn(
-                    'rounded border px-1.5 py-0.5 text-[10px]',
+                    'rounded border px-1.5 py-0.5 text-[10px] transition-colors',
                     selectedTag === g.name
                       ? 'border-foreground/30 bg-accent text-foreground'
-                      : 'border-border/60 text-muted-foreground'
+                      : 'border-border/60 text-muted-foreground hover:bg-accent/40 hover:text-foreground'
                   )}
                 >
                   {g.name} ({g.count})
@@ -162,8 +162,8 @@ export function InterfaceOperationSidebar({
                   selectedOpKey === op.key ? 'bg-accent' : 'hover:bg-accent/40'
                 )}
               >
-                <div className="flex items-center gap-1.5">
-                  <span className="rounded border border-border px-1 py-px font-mono text-3xs font-semibold text-foreground">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="shrink-0 rounded border border-border px-1 py-px font-mono text-3xs font-semibold text-foreground">
                     {op.method.toUpperCase()}
                   </span>
                   <span

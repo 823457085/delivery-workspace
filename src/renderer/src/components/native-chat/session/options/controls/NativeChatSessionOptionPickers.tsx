@@ -32,6 +32,7 @@ import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agen
 import { NativeChatHarnessSwitcherPopover } from './NativeChatHarnessSwitcherPopover'
 import {
   harnessSwitchOptionsLabel,
+  resolveHarnessModelDisplayLabel,
   sessionOptionTriggerCopy
 } from './native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
@@ -144,8 +145,10 @@ function SessionOptionPopover(props: {
   const targetSelection = harnessSwitch?.pickedTargetSelection
   const shownAgent = harnessSwitch ? harnessSwitch.selectedAgent : null
   const shownAgentLabel = shownAgent ? structuredAgentLabel(shownAgent) : null
+  const rawTargetModel = targetSelection?.options?.model ?? pendingSwitch?.model
   const modelLabel =
     harnessSwitch?.targetModelLabel ??
+    resolveHarnessModelDisplayLabel(shownAgent, rawTargetModel) ??
     targetSelection?.options?.model ??
     (pendingSwitch ? (pendingSwitch.model ?? shownAgentLabel ?? liveModelLabel) : liveModelLabel)
   const liveOptionsLabel = nativeChatOptionValuesLabel(options, say)
@@ -243,6 +246,7 @@ function SessionOptionPopover(props: {
         }}
       />
       <PopoverContent
+        tone="panel"
         // Why end: the pill's label changes under an open picker; only its right edge stays put.
         align="end"
         side="top"

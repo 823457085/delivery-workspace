@@ -3,6 +3,7 @@ import { signalWorkspaceActivation } from './workspace-activation-signal'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '../ownership/worktree-runtime-owner'
 import { noteUserWorkspaceOpen } from './workspace-switch-user-act'
 import { useAppStore } from '@/store/index'
+import { setWorkspaceMainSurface } from '@/components/sidebar/t3-thread-state'
 import { activateWebRuntimeSessionWorktree } from '@/runtime/web-session-tabs-sync/actions/web-runtime-worktree-activation'
 import { isWebRuntimeSessionActive } from '@/runtime/web-session-tabs-sync/identity/web-runtime-session-environment'
 import { registerWorktreeActivation } from '@/lib/workspace/activation/worktree-activation-nav-registration'
@@ -58,6 +59,7 @@ export function activateAndRevealWorktreeWithOutcome(
   // Why: a checkout published mid-create shows its creation progress until that creation hands off.
   if (pendingCreationId && opts?.worktreeCreationId !== pendingCreationId) {
     signalWorkspaceActivation()
+    setWorkspaceMainSurface('orca')
     state.setActivePendingWorktreeCreation(pendingCreationId)
     state.updatePendingWorktreeCreation(pendingCreationId, { loaderVisible: true })
     state.setActiveView('terminal')
@@ -89,6 +91,7 @@ export function activateAndRevealWorktreeWithOutcome(
     return { refused: { reason: 'owned-by-other-window', failureNotified: true } }
   }
   signalWorkspaceActivation()
+  setWorkspaceMainSurface('orca')
   if (state.activeView !== 'terminal') {
     state.setActiveView('terminal')
   }
@@ -196,7 +199,14 @@ export function activateAndRevealWorkspaceWithOutcome(
   if (workspaceScope?.type !== 'folder') {
     return activateAndRevealWorktreeWithOutcome(workspaceId, opts)
   }
-  return activateAndRevealFolderWorkspaceWithOutcome(workspaceScope.folderWorkspaceId, opts)
+  const outcome = activateAndRevealFolderWorkspaceWithOutcome(
+    workspaceScope.folderWorkspaceId,
+    opts
+  )
+  if ('opened' in outcome) {
+    setWorkspaceMainSurface('orca')
+  }
+  return outcome
 }
 
 export function activateAndRevealFolderWorkspace(

@@ -65,7 +65,7 @@ export function ManualDeploymentModal({
           maxLength={80}
           placeholder="例如 dev、test、pre、prod"
           onChange={(e) => onChange({ ...form, environment: e.target.value })}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
       </div>
       <div className="space-y-1">
@@ -75,7 +75,7 @@ export function ManualDeploymentModal({
           maxLength={2000}
           placeholder="粘贴 Jenkins 任务地址或 https://flow.aliyun.com/pipelines/.../current"
           onChange={(e) => onChange({ ...form, url: e.target.value })}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
       </div>
     </DeploymentModalShell>
@@ -147,7 +147,7 @@ export function JenkinsBindingModal({
           maxLength={80}
           placeholder="例如 test、pre、prod"
           onChange={(e) => onChange({ ...form, environment: e.target.value })}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
       </div>
       <div className="space-y-1">
@@ -225,7 +225,7 @@ export function JenkinsSettingsModal({
           value={form.baseUrl}
           placeholder="https://jenkins.example.com"
           onChange={(e) => onChange({ ...form, baseUrl: e.target.value })}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
       </div>
       <div className="space-y-1">
@@ -233,7 +233,7 @@ export function JenkinsSettingsModal({
         <input
           value={form.username}
           onChange={(e) => onChange({ ...form, username: e.target.value })}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
       </div>
       <div className="space-y-1">
@@ -244,7 +244,7 @@ export function JenkinsSettingsModal({
           value={form.token}
           placeholder={configured ? '已保存 Token，留空保留原值' : '输入 Jenkins API Token'}
           onChange={(e) => onChange({ ...form, token: e.target.value })}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
         <p className="text-3xs text-muted-foreground">凭据仅保存在本机，页面不会回显明文 Token。</p>
       </div>
@@ -293,7 +293,7 @@ export function YunxiaoSettingsModal({
             configured ? '已保存令牌，输入新令牌可更换' : '输入具有流水线读写权限的个人访问令牌'
           }
           onChange={(e) => onChangeToken(e.target.value)}
-          className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
         />
         <p className="text-3xs text-muted-foreground">令牌仅保存在本机，页面不会回显原值。</p>
       </div>

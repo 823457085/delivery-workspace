@@ -21,12 +21,12 @@ async function copyOrcaId(
     const orcaSessionId = await resolveOrcaSessionId()
     if (orcaSessionId) {
       await window.api.ui.writeClipboardText(orcaSessionId)
-      toast.success(copy.copied)
+      toast.success(copy.copied, { id: 'clipboard-copied', duration: 1500 })
     } else {
-      toast.error(copy.failed)
+      toast.error(copy.failed, { id: 'clipboard-copy-failed', duration: 2500 })
     }
   } catch {
-    toast.error(copy.failed)
+    toast.error(copy.failed, { id: 'clipboard-copy-failed', duration: 2500 })
   } finally {
     onSettled?.()
   }

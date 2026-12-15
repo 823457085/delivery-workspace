@@ -46,6 +46,11 @@ const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/Work
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
 const DeliveryWorkbenchPage = lazy(() => import('../components/delivery/DeliveryWorkbenchPage'))
+const WorkspaceTeamChatCanvas = lazy(() =>
+  import('../components/sidebar/WorkspaceTeamChatCanvas').then((module) => ({
+    default: module.WorkspaceTeamChatCanvas
+  }))
+)
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
     default: module.HandToBotFlow
@@ -173,6 +178,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'mobile' ? <MobilePage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
       {activeView === 'delivery' ? <DeliveryWorkbenchPage /> : null}
+      {activeView === 'terminal' && layout.teamSurfaceActive ? <WorkspaceTeamChatCanvas /> : null}
       <BotDialogMounts />
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
         <PendingCreationSurface
@@ -181,6 +187,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
         />
       ) : null}
       {activeView === 'terminal' &&
+      !layout.teamSurfaceActive &&
       !hasActiveWorktree &&
       !creationLayoutActive &&
       !layout.workspaceWindowMode &&

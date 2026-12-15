@@ -4,23 +4,24 @@ import {
   type RemoteSessionContent
 } from '../../transcripts/remote-session-content-lines'
 import { consumeCompleteJsonlLines } from '../../parsing/session-scanner-jsonl-reader'
-import {
-  MAX_SESSION_TRANSCRIPT_RECORD_BYTES,
-  type SkippedTranscriptRecord
-} from '../../transcripts/session-transcript-record-budget'
+import type { SkippedTranscriptRecord } from '../../transcripts/session-transcript-record-budget'
 import { openTranscriptReadStream } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-access'
 import { WslTranscriptFsError } from '../../../native-chat/transcript-filesystem/wsl-transcript-fs-error'
 import { throwIfAiVaultScanCancelled } from '../../scan-lifecycle/ai-vault-scan-cancellation'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import {
-  accumulatorFoldResumeState,
   createAccumulator,
   timestampIso,
   updateTimeline
 } from '../../parsing/session-scanner-accumulator'
 import { addSessionText } from '../../parsing/session-scanner-messages'
 import { isRegularAntigravityChunkFile, listAntigravityChunkPaths } from './antigravity-chunk-fs'
+import {
+  createAntigravityParseResumeState,
+  extractAntigravityUserRequest,
+  isAntigravityNonUserOpeningRecord
+} from './antigravity-non-user-origin'
 import {
   antigravityConversationIdFromTranscriptPath,
   isAntigravityChunkTranscriptPath
@@ -67,13 +68,20 @@ export async function parseAntigravitySessionFile(
       start: 0,
       onLine: (line) => state.consumeLine(line),
       drain: messages?.drain ? () => messages.drain!() : undefined,
+      shouldStop: state.shouldStop?.bind(state),
       signal
     })
     if (read.skippedRecords.length > 0) {
       skippedRecords.push(...read.skippedRecords)
     }
+    if (state.shouldStop?.()) {
+      break
+    }
     if (read.trailingPartialLine) {
       state.consumeLine(read.trailingPartialLine)
+      if (state.shouldStop?.()) {
+        break
+      }
     }
   }
   if (skippedRecords.length > 0) {
@@ -104,10 +112,9 @@ export function createAntigravitySessionResumeState(
   const sessionId = antigravityConversationIdFromTranscriptPath(file.path) ?? ''
   // Transcripts lack cwd/model; enrich cwd conservatively from history rather than unstable binary stores.
   // Transcript-derived titles come from the opening prompt; named titles come from conversation_metadata.json.
-  return accumulatorFoldResumeState(
+  return createAntigravityParseResumeState(
     createAccumulator({ agent: 'antigravity', file, sessionId, messages }),
-    consumeAntigravityRecordLine,
-    'fallback'
+    consumeAntigravityRecord
   )
 }
 
@@ -121,19 +128,17 @@ async function parseAntigravitySessionLines(args: {
   const state = createAntigravitySessionResumeState(args.file, args.messages)
   for await (const line of args.lines) {
     state.consumeLine(line)
+    if (state.shouldStop?.()) {
+      break
+    }
   }
   return state.finalize(args.platform, args.options)
 }
 
-function consumeAntigravityRecordLine(accumulator: SessionAccumulator, line: string): void {
-  if (Buffer.byteLength(line) > MAX_SESSION_TRANSCRIPT_RECORD_BYTES) {
-    return
-  }
-  const record = parseJsonObject(line)
-  if (!record) {
-    return
-  }
-
+function consumeAntigravityRecord(
+  accumulator: SessionAccumulator,
+  record: Record<string, unknown>
+): void {
   updateTimeline(accumulator, record.created_at)
   const source = extractString(record.source)
   const type = extractString(record.type)
@@ -163,32 +168,24 @@ function consumeAntigravityRecordLine(accumulator: SessionAccumulator, line: str
     return
   }
 
-  if (source === 'MODEL' && type === 'PLANNER_RESPONSE' && content) {
-    const cleaned = unwrapAntigravityTaskNoticeEcho(content)
-    const text = cleaned === undefined ? content : cleaned
-    if (text) {
-      accumulator.messageCount++
-      addSessionText(accumulator, {
-        role: 'assistant',
-        text,
-        timestamp: record.created_at
-      })
+  if (source === 'MODEL' && type === 'PLANNER_RESPONSE') {
+    const model = extractString(record.model)
+    if (model) {
+      accumulator.model = model
+    }
+    if (content) {
+      const cleaned = unwrapAntigravityTaskNoticeEcho(content)
+      const text = cleaned === undefined ? content : cleaned
+      if (text) {
+        accumulator.messageCount++
+        addSessionText(accumulator, {
+          role: 'assistant',
+          text,
+          timestamp: record.created_at
+        })
+      }
     }
   }
-}
-
-function extractAntigravityUserRequest(content: string): string | null {
-  const opener = '<USER_REQUEST>'
-  const startIndex = content.indexOf(opener)
-  if (startIndex === -1) {
-    return extractString(content)
-  }
-  const bodyStart = startIndex + opener.length
-  const closerIndex = content.lastIndexOf('</USER_REQUEST>')
-  const endIndex = closerIndex >= bodyStart ? closerIndex : -1
-  return extractString(
-    endIndex === -1 ? content.slice(bodyStart) : content.slice(bodyStart, endIndex)
-  )
 }
 
 const MAX_OPENING_PROMPT_READ_BYTES = 256 * 1024
@@ -250,6 +247,9 @@ export async function readAntigravityOpeningPrompt(
   ): { done: boolean; opening?: AiVaultSession['antigravityOpeningPrompt'] } => {
     linesRead += 1
     const record = parseJsonObject(line)
+    if (linesRead === 1 && record && isAntigravityNonUserOpeningRecord(record)) {
+      return { done: true }
+    }
     const source = record ? extractString(record.source) : null
     const type = record ? extractString(record.type) : null
     const isUser =

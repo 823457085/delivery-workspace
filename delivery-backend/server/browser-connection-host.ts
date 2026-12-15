@@ -117,19 +117,22 @@ export function createBrowserConnectionHost(options: HostOptions) {
       })
     }
     const worker = fileURLToPath(new URL('./browser-connection-worker.ts', import.meta.url))
+    const tsxLoader = process.env.DELIVERY_TSX_LOADER?.trim() || 'tsx'
     const env = Object.fromEntries(
       [
         'PATH',
         'HOME',
         'TMPDIR',
+        'ELECTRON_RUN_AS_NODE',
+        'DELIVERY_TSX_LOADER',
         'DELIVERY_AGENT_BROWSER_BIN',
         'DELIVERY_AGENT_BROWSER_CHROME_BIN',
         'DELIVERY_AGENT_BROWSER_REUSE_CHROME'
-      ].map((key) => [key, process.env[key]])
+      ].flatMap((key) => (process.env[key] === undefined ? [] : [[key, process.env[key]!]]))
     )
     await exec(
       process.execPath,
-      ['--import', 'tsx', worker, 'launch', root, socketPath, options.debugPortFile ?? ''],
+      ['--import', tsxLoader, worker, 'launch', root, socketPath, options.debugPortFile ?? ''],
       { env, cwd: root, timeout: 5000 }
     )
     const deadline = Date.now() + 5000

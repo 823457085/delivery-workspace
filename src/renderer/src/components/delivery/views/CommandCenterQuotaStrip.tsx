@@ -28,7 +28,13 @@ type UsageSnapshot = {
     available?: boolean
     groups?: {
       name: string
-      buckets: { id: string; name: string; remainingPercent?: number; description?: string }[]
+      buckets: {
+        id: string
+        name: string
+        disabled?: boolean
+        remainingPercent?: number
+        description?: string
+      }[]
     }[]
   }
   runtimes?: { provider: string; label: string }[]
@@ -69,8 +75,30 @@ export function CommandCenterQuotaStrip({
     }
   }, [liveTick])
 
-  const cards: { name: string; remaining: number | null; meta: string }[] = [
+  const antigravityCards = usage.antigravityUsage?.available
+    ? (usage.antigravityUsage.groups ?? []).slice(0, 2).flatMap((group) => {
+        const enabledBuckets = (group.buckets ?? []).filter((b) => !b.disabled)
+        const candidates = enabledBuckets.length > 0 ? enabledBuckets : (group.buckets ?? [])
+        const tightest = [...candidates].sort(
+          (a, b) => (a.remainingPercent ?? 101) - (b.remainingPercent ?? 101)
+        )[0]
+        if (!tightest) {
+          return []
+        }
+        return [
+          {
+            id: `antigravity:${group.name}:${tightest.id}`,
+            name: `Antigravity · ${group.name}`,
+            remaining: tightest.remainingPercent ?? null,
+            meta: tightest.description || '实时可用'
+          }
+        ]
+      })
+    : []
+
+  const cards: { id: string; name: string; remaining: number | null; meta: string }[] = [
     {
+      id: 'codex',
       name: `Codex${usage.codexUsage?.planType ? ` (${usage.codexUsage.planType})` : ''}`,
       remaining: usage.codexUsage?.primary?.remainingPercent ?? null,
       meta: usage.codexUsage?.available
@@ -78,6 +106,7 @@ export function CommandCenterQuotaStrip({
         : usage.codexUsage?.message || '检测中...'
     },
     {
+      id: 'cursor',
       name: `Cursor${usage.cursorUsage?.planType ? ` (${usage.cursorUsage.planType})` : ''}`,
       remaining: usage.cursorUsage?.primary?.remainingPercent ?? null,
       meta: usage.cursorUsage?.available
@@ -85,17 +114,12 @@ export function CommandCenterQuotaStrip({
         : usage.cursorUsage?.message || '检测中...'
     },
     {
+      id: 'claude',
       name: 'Claude Code',
       remaining: usage.claudeUsage?.primary?.remainingPercent ?? null,
       meta: usage.claudeUsage?.available ? '已连接' : usage.claudeUsage?.message || '额度未知'
     },
-    ...(usage.antigravityUsage?.groups ?? []).slice(0, 2).flatMap((group) =>
-      group.buckets.slice(0, 1).map((b) => ({
-        name: `Antigravity · ${group.name.split(' ')[0]}`,
-        remaining: b.remainingPercent ?? null,
-        meta: b.description || '实时可用'
-      }))
-    )
+    ...antigravityCards
   ]
 
   return (
@@ -116,10 +140,18 @@ export function CommandCenterQuotaStrip({
         </Button>
       }
     >
-      <div className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div
+        className={
+          cards.length <= 3
+            ? 'grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-3'
+            : cards.length === 4
+              ? 'grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 lg:grid-cols-4'
+              : 'grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 lg:grid-cols-5'
+        }
+      >
         {cards.map((card) => (
           <div
-            key={card.name}
+            key={card.id}
             className="flex flex-col gap-1.5 rounded-md border border-border/80 bg-background px-3 py-2"
           >
             <div className="flex items-center justify-between gap-2">

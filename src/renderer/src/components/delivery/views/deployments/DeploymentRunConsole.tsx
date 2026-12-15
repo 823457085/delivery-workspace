@@ -51,6 +51,10 @@ export function DeploymentRunConsole({
   const logBoxRef = useRef<HTMLDivElement>(null)
   const selectedRunRef = useRef<DeploymentRun | null>(selectedRun)
   selectedRunRef.current = selectedRun
+  const onRunUpdatedRef = useRef(onRunUpdated)
+  onRunUpdatedRef.current = onRunUpdated
+  const followLogRef = useRef(followLog)
+  followLogRef.current = followLog
   const selectedRunId = selectedRun?.id ?? ''
 
   const logJobs = useMemo(
@@ -71,14 +75,11 @@ export function DeploymentRunConsole({
   const readRunLog = useCallback(
     async (manual = false) => {
       const current = selectedRunRef.current
-      if (!current) {
+      if (!current || logBusyRef.current) {
         return
       }
       if (manual) {
         setManualRefreshing(true)
-      }
-      if (logBusyRef.current) {
-        return
       }
       const version = versionRef.current
       const runId = current.id
@@ -92,7 +93,7 @@ export function DeploymentRunConsole({
         if (version !== versionRef.current) {
           return
         }
-        onRunUpdated(updated)
+        onRunUpdatedRef.current(updated)
         const stepsWithJob = (updated.steps ?? []).filter((s) => Boolean(s.jobId))
         let activeJobId = logJobIdRef.current
         if (isCloud && !stepsWithJob.some((s) => s.jobId === activeJobId)) {
@@ -133,7 +134,7 @@ export function DeploymentRunConsole({
         logOffsetRef.current = log.nextOffset
         setLogMore(log.moreData)
         setLogError('')
-        if (followLog) {
+        if (followLogRef.current) {
           requestAnimationFrame(scrollLogToBottom)
         }
       } catch (error) {
@@ -146,7 +147,7 @@ export function DeploymentRunConsole({
         setManualRefreshing(false)
       }
     },
-    [followLog, onRunUpdated, scrollLogToBottom]
+    [scrollLogToBottom]
   )
 
   useEffect(() => {
@@ -289,7 +290,7 @@ export function DeploymentRunConsole({
         ) : (
           <>
             <div className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-border/70 bg-muted/20 px-3 py-2">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                   <span>{selectedRun.environment}</span>
                   {selectedRun.buildNumber ? (
@@ -317,7 +318,7 @@ export function DeploymentRunConsole({
             </div>
 
             {selectedRun.error ? (
-              <div className="mt-2 flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-2xs text-amber-300">
+              <div className="mt-2 flex items-start gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-2xs text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                 <span>{selectedRun.error}</span>
               </div>
@@ -378,11 +379,11 @@ export function DeploymentRunConsole({
                     className={cn(
                       'grid grid-cols-[44px_minmax(0,1fr)] gap-2.5 border-l-2 px-2 py-px hover:bg-accent/30',
                       line.level === 'error'
-                        ? 'border-l-red-500 bg-red-500/10 text-red-400'
+                        ? 'border-l-red-500 bg-red-500/10 text-red-700 dark:text-red-400'
                         : line.level === 'warn'
-                          ? 'border-l-amber-500 bg-amber-500/10 text-amber-300'
+                          ? 'border-l-amber-500 bg-amber-500/10 text-amber-800 dark:text-amber-300'
                           : line.level === 'success'
-                            ? 'border-l-emerald-500 text-emerald-400'
+                            ? 'border-l-emerald-500 text-emerald-700 dark:text-emerald-400'
                             : 'border-l-transparent text-foreground/90'
                     )}
                   >

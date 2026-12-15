@@ -67,6 +67,11 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
   ],
   // Orca context turns also counted toward messageCount, which no cached field reveals.
   ['antigravity_orca_context_rows_version', `instr(rows.session, '"agent":"antigravity"') > 0`],
+  // Antigravity rows cached before internal subagent transcripts were excluded and models extracted.
+  [
+    'antigravity_subagent_and_model_rows_version',
+    `instr(rows.session, '"agent":"antigravity"') > 0`
+  ],
   // Copilot rows that counted subagent turns; their resume points drop as orphans on open.
   ['copilot_subagent_rows_version', `instr(rows.session, '"agent":"copilot"') > 0`],
   // Droid rows that counted user_only/llm_only messages; their resume points drop as orphans on open.

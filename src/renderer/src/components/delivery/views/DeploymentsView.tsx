@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useCallback } from 'react'
 import { Plus, Settings, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
@@ -17,7 +17,11 @@ import { JenkinsDeployModal, YunxiaoDeployModal } from './deployments/Deployment
 import { CloudEnvCard, JenkinsEnvCard } from './deployments/DeploymentEnvCard'
 import { DeploymentProjectSidebar } from './deployments/DeploymentProjectSidebar'
 import { DeploymentRunConsole } from './deployments/DeploymentRunConsole'
-import { buildJenkinsJobUrl, isRunPollable } from './deployments/deployments-types'
+import {
+  buildJenkinsJobUrl,
+  isRunPollable,
+  type DeploymentRun
+} from './deployments/deployments-types'
 import { useDeploymentsController } from './deployments/useDeploymentsController'
 
 export function DeploymentsView({ liveTick }: { liveTick: number }): React.JSX.Element {
@@ -34,6 +38,17 @@ export function DeploymentsView({ liveTick }: { liveTick: number }): React.JSX.E
   const selectedJenkinsBindings = c.selectedProject ? c.bindingsFor(c.selectedProject.id) : []
   const visibleCloudBindings = c.providerFilter === 'jenkins' ? [] : selectedCloudBindings
   const visibleJenkinsBindings = c.providerFilter === 'yunxiao' ? [] : selectedJenkinsBindings
+
+  const { setSelectedRun, setDashboard } = c
+  const handleRunUpdated = useCallback(
+    (updated: DeploymentRun) => {
+      setSelectedRun((prev) => (prev?.id === updated.id ? updated : prev))
+      setDashboard((prev) =>
+        prev ? { ...prev, runs: prev.runs.map((r) => (r.id === updated.id ? updated : r)) } : prev
+      )
+    },
+    [setDashboard, setSelectedRun]
+  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -276,14 +291,7 @@ export function DeploymentsView({ liveTick }: { liveTick: number }): React.JSX.E
                 runs={c.projectRuns}
                 selectedRun={c.selectedRun}
                 onSelectRun={c.setSelectedRun}
-                onRunUpdated={(updated) => {
-                  c.setSelectedRun((prev) => (prev?.id === updated.id ? updated : prev))
-                  c.setDashboard((prev) =>
-                    prev
-                      ? { ...prev, runs: prev.runs.map((r) => (r.id === updated.id ? updated : r)) }
-                      : prev
-                  )
-                }}
+                onRunUpdated={handleRunUpdated}
                 onRefreshDashboard={c.load}
               />
             </>

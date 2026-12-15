@@ -1,5 +1,6 @@
 import { isAgentSessionConversationName } from './agent-session-conversation-name'
 import { agentSessionForkNamingEqual, type AgentSessionForkNaming } from './agent-session-fork-name'
+import { stripDeliveryPromptBoilerplateInline } from '../../delivery/strip-delivery-prompt-boilerplate'
 import type {
   AgentSessionConversationName,
   AgentSessionNamingError,
@@ -72,7 +73,12 @@ function readNamingNote(value: unknown): AgentSessionConversationName | null {
   if (rawName !== null && rawName !== undefined && !isAgentSessionConversationName(rawName)) {
     return null
   }
-  const name = isAgentSessionConversationName(rawName) ? rawName : null
+  const isUserNamed = 'conversationNameSource' in value && value.conversationNameSource === 'user'
+  const rawValidName = isAgentSessionConversationName(rawName) ? rawName : null
+  const name =
+    rawValidName && !isUserNamed
+      ? stripDeliveryPromptBoilerplateInline(rawValidName) || rawValidName
+      : rawValidName
   const namingError = readNamingError('namingError' in value ? value.namingError : undefined)
   if (namingError === false) {
     return null

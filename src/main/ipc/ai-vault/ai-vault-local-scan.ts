@@ -10,7 +10,20 @@ import {
   type AiVaultListResult
 } from '../../../shared/ai-vault/contracts/ai-vault-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
-import { enrichAiVaultWithDeliveryMetadata } from '../../delivery/delivery-ai-vault-enrichment'
+import {
+  enrichAiVaultWithDeliveryMetadata,
+  stripDeliveryBoilerplateFromListResult
+} from '../../delivery/delivery-ai-vault-enrichment'
+import {
+  OPENS_EVERY_STRUCTURED_CHAT,
+  projectStructuredAiVaultSessions
+} from '../../ai-vault/structured-sessions/structured-session-ownership'
+
+export function projectAndCleanLocalAiVaultSessions(result: AiVaultListResult): AiVaultListResult {
+  return stripDeliveryBoilerplateFromListResult(
+    projectStructuredAiVaultSessions(result, OPENS_EVERY_STRUCTURED_CHAT)
+  )
+}
 
 // Like remote failures, local scanner/cache/WSL failures must degrade to issues without discarding healthy hosts.
 export async function scanLocalAiVaultSessionsAsIssue(

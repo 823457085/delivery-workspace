@@ -260,7 +260,8 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
               activeProps,
               ownerWorktreeId,
               surface.appearance.colorScheme,
-              handOff
+              handOff,
+              forks.sideChat
             )}
             <NativeChatWorkerAutoCloseBanner pane={activeProps} />
             <NativeChatDockTranscript>

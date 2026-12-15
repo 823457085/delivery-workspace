@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -29,29 +29,39 @@ export function LocalWorkspaceKnowledgePane({
   const [wsData, setWsData] = useState<LocalKnowledgeRes>({})
   const [wsTab, setWsTab] = useState<'files' | 'matches' | 'skills'>('files')
 
-  const searchWorkspace = useCallback(async (pathValue: string, q: string) => {
-    if (!pathValue) {
+  useEffect(() => {
+    if (!workspacePath) {
+      setWsData({})
+      setWsLoading(false)
       return
     }
-    setWsLoading(true)
-    try {
-      const params = new URLSearchParams({ workspacePath: pathValue, provider: 'codex', q })
-      const res = await deliveryGet<LocalKnowledgeRes>(
-        `/api/agent-runtimes/knowledge?${params.toString()}`
-      )
-      setWsData(res)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : '检索本地工作区知识失败')
-    } finally {
-      setWsLoading(false)
+    let cancelled = false
+    const delay = wsQuery.trim() ? 250 : 0
+    const timer = window.setTimeout(() => {
+      setWsLoading(true)
+      const params = new URLSearchParams({ workspacePath, provider: 'codex', q: wsQuery })
+      void deliveryGet<LocalKnowledgeRes>(`/api/agent-runtimes/knowledge?${params.toString()}`)
+        .then((res) => {
+          if (!cancelled) {
+            setWsData(res)
+          }
+        })
+        .catch((error) => {
+          if (!cancelled) {
+            toast.error(error instanceof Error ? error.message : '检索本地工作区知识失败')
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setWsLoading(false)
+          }
+        })
+    }, delay)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
     }
-  }, [])
-
-  useEffect(() => {
-    if (workspacePath) {
-      void searchWorkspace(workspacePath, wsQuery)
-    }
-  }, [workspacePath, wsQuery, searchWorkspace])
+  }, [workspacePath, wsQuery])
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -61,20 +71,23 @@ export function LocalWorkspaceKnowledgePane({
           onValueChange={onChangeWorkspace}
           searchable
           placeholder="选择本地项目仓库..."
-          className="w-[260px]"
+          className="w-[260px] max-w-full"
           options={projects.map((p) => ({
             value: p.path,
-            label: p.displayName || p.folderName,
+            label:
+              p.displayName && p.displayName !== p.folderName
+                ? `${p.displayName} · ${p.folderName}`
+                : p.displayName || p.folderName,
             description: p.path
           }))}
         />
-        <div className="flex h-7 w-[240px] items-center gap-1.5 rounded-md border border-border/70 bg-background px-2">
+        <div className="flex h-7 w-[240px] items-center gap-1.5 rounded-md border border-input bg-transparent px-2 transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[2px] focus-within:ring-ring/40 dark:bg-input/30">
           <Search className="size-3 shrink-0 text-muted-foreground" />
           <input
             value={wsQuery}
             onChange={(e) => setWsQuery(e.target.value)}
             placeholder="检索文件名 / 正文（≥2字） / Skill..."
-            className="min-w-0 flex-1 bg-transparent text-2xs text-foreground outline-none"
+            className="min-w-0 flex-1 bg-transparent text-2xs text-foreground outline-none placeholder:text-muted-foreground/60"
           />
         </div>
         <div className="ml-auto flex items-center gap-1">
@@ -90,8 +103,10 @@ export function LocalWorkspaceKnowledgePane({
               type="button"
               onClick={() => setWsTab(id)}
               className={cn(
-                'rounded-md px-2.5 py-1 text-2xs font-medium',
-                wsTab === id ? 'bg-accent text-accent-foreground' : 'text-muted-foreground'
+                'rounded-md px-2.5 py-1 text-2xs font-medium transition-colors',
+                wsTab === id
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
               )}
             >
               {label}
@@ -111,14 +126,14 @@ export function LocalWorkspaceKnowledgePane({
               (wsData.files ?? []).slice(0, 100).map((f) => (
                 <div
                   key={f}
-                  className="flex items-center justify-between px-3.5 py-2 font-mono text-2xs"
+                  className="flex items-center justify-between gap-2 px-3.5 py-2 font-mono text-2xs"
                 >
-                  <span className="truncate text-foreground">{f}</span>
+                  <span className="min-w-0 truncate text-foreground">{f}</span>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-6 text-3xs"
+                    className="h-6 shrink-0 text-3xs"
                     onClick={() => void copyToClipboard(`@${f}`, '已复制文件引用')}
                   >
                     复制 @路径

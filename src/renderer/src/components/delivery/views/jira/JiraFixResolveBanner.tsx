@@ -100,7 +100,7 @@ export function JiraFixResolveBanner({
           onValueChange={onSelectRepo}
           searchable
           placeholder="选择匹配的代码仓库..."
-          className="w-[280px]"
+          className="w-[280px] max-w-full"
           options={repos.map((p) => ({
             value: p.repository,
             label: p.name,
@@ -111,13 +111,13 @@ export function JiraFixResolveBanner({
           value={baseBranch}
           onChange={(e) => onChangeBaseBranch(e.target.value)}
           placeholder="基准分支如 master"
-          className="h-7 w-[140px] font-mono text-2xs"
+          className="h-7 w-[140px] font-mono text-2xs md:text-2xs"
         />
         <Input
           value={fixBranch}
           onChange={(e) => onChangeFixBranch(e.target.value)}
           placeholder="修复分支 feature/..."
-          className="h-7 w-[220px] font-mono text-2xs"
+          className="h-7 w-[220px] font-mono text-2xs md:text-2xs"
         />
       </div>
     </div>

@@ -29,6 +29,11 @@ import {
   peekActiveAgentSessionRecordStore,
   reconcileMigratedFolderSessionsAtStartup
 } from './migrated-folder-workspace-rekey'
+import {
+  reconcileOrphanedLocalRepoSessionsAtStartup,
+  resolveOrphanedLocalGitWorktreeTarget,
+  resolveOrphanedLocalRepoWorkspaceTarget
+} from './orphaned-repo-workspace-rekey'
 import type { NotificationAttentionAcknowledgement } from '../../../../shared/notifications/notification-settings-types'
 
 function workspaceIdOfSelector(selector: string): string {
@@ -102,6 +107,36 @@ export abstract class StructuredSessionWorkspaceScope extends OrcaRuntimeWithStr
           this.rekeyMigratedWorkspaceSessions(pairs)
         )
       : Promise.resolve()
+  }
+
+  reconcileOrphanedLocalRepoWorkspaceSessions(): Promise<void> {
+    return this.store
+      ? reconcileOrphanedLocalRepoSessionsAtStartup(this.store, (pairs) =>
+          this.rekeyMigratedWorkspaceSessions(pairs)
+        )
+      : Promise.resolve()
+  }
+
+  async tryRekeyOrphanedLocalRepoSession(
+    location: AgentSessionExecutionLocation
+  ): Promise<boolean> {
+    const store = this.store
+    if (!store) {
+      return false
+    }
+    const repos = store.getRepos()
+    const targetWorkspaceId =
+      resolveOrphanedLocalRepoWorkspaceTarget(repos, location) ??
+      (await resolveOrphanedLocalGitWorktreeTarget(repos, location, (repo) =>
+        this.listRepoWorktreesForResolution(repo)
+      ))
+    if (!targetWorkspaceId) {
+      return false
+    }
+    const result = await this.rekeyMigratedWorkspaceSessions([
+      [location.workspaceId, targetWorkspaceId]
+    ])
+    return !result.incomplete
   }
 
   async rekeyMigratedWorkspaceSessions(

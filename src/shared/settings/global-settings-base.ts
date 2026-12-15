@@ -140,4 +140,5 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     skipClaudeRateLimitResetConfirm: boolean
     showDeliveryButton?: boolean
     deliveryRailDebloatedV1?: boolean
+    deliveryChatSurfaceDefaultedV1?: boolean
   }

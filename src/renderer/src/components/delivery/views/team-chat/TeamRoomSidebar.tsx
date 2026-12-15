@@ -59,6 +59,7 @@ export function TeamRoomSidebar({
   members,
   selectedRoomId,
   creatingNew,
+  submittingAction,
   onSelectRoom,
   onCreateNew,
   onRenameRoom,
@@ -69,6 +70,7 @@ export function TeamRoomSidebar({
   members: TeamMember[]
   selectedRoomId: string
   creatingNew: boolean
+  submittingAction?: boolean
   onSelectRoom: (roomId: string) => void
   onCreateNew: () => void
   onRenameRoom: (room: TeamRoomSummary, nextTitle: string) => Promise<void>
@@ -132,7 +134,7 @@ export function TeamRoomSidebar({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="搜索群聊或项目..."
-            className="h-7 w-full rounded-md border border-border bg-background pl-7 pr-6 text-2xs text-foreground placeholder:text-muted-foreground focus:border-foreground/30 focus:outline-none"
+            className="h-7 w-full rounded-md border border-input bg-transparent pl-7 pr-6 text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
           />
           {query ? (
             <button
@@ -268,12 +270,13 @@ export function TeamRoomSidebar({
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={submittingAction}
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     onDeleteRoom(room.id)
                                   }}
                                   title="删除群聊"
-                                  className="rounded p-1 text-muted-foreground hover:bg-background/80 hover:text-destructive"
+                                  className="rounded p-1 text-muted-foreground hover:bg-background/80 hover:text-destructive disabled:opacity-40"
                                 >
                                   <Trash2 className="size-3" />
                                 </button>

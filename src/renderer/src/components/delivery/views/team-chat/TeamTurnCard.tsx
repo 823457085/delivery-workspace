@@ -1,10 +1,12 @@
 import React from 'react'
 import {
+  AtSign,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   FileCode2,
+  LoaderCircle,
   RotateCcw,
   ShieldAlert,
   Terminal
@@ -30,9 +32,12 @@ export function TeamTurnCard({
   collapsed,
   copied,
   hasFollowUpItems,
+  isLatestRound = true,
+  submittingAction,
   onToggleCollapse,
   onCopy,
   onInspectRun,
+  onMentionMember,
   onRoomAction
 }: {
   roomId: string
@@ -42,16 +47,19 @@ export function TeamTurnCard({
   collapsed: boolean
   copied: boolean
   hasFollowUpItems: boolean
+  isLatestRound?: boolean
+  submittingAction?: boolean
   onToggleCollapse: () => void
   onCopy: (markdown: string) => void
   onInspectRun: (runId: string) => void
+  onMentionMember?: (member: { id: string; name: string }) => void
   onRoomAction: (
     roomId: string,
     endpoint: 'action' | 'retry' | 'fallback' | 'delete',
     body?: Record<string, unknown>
   ) => void
 }): React.JSX.Element | null {
-  const rawState = run?.status || turn.status || turn.state || 'pending'
+  const rawState = turn.status || turn.state || run?.status || 'pending'
   const statusInfo = formatTurnState(rawState)
   const rawOutput = getTurnOutput(turn, run)
   const { markdown, hasRawReport } = extractTurnMarkdown(rawOutput)
@@ -60,7 +68,11 @@ export function TeamTurnCard({
   const badge = roleBadgeStyle(turn.member?.id)
   const provider = run?.provider || turn.executionBinding?.provider || turn.provider || ''
   const model = run?.model || turn.executionBinding?.model || turn.model || ''
+  const effort = run?.reasoningEffort || turn.executionBinding?.reasoningEffort || ''
   const capLabel = TEAM_CAPABILITY_LABELS[turn.member?.capability || ''] || ''
+  const liveEvents = (run?.events ?? [])
+    .filter((ev) => ev.type !== 'session' && (ev.command || ev.toolName || ev.message))
+    .slice(-2)
 
   if (!markdown && !errorText && !isFailed && hasFollowUpItems && rawState === 'completed') {
     return null
@@ -91,6 +103,7 @@ export function TeamTurnCard({
               <span className="font-mono text-[10.5px] text-muted-foreground">
                 {provider}
                 {model ? ` · ${model}` : ''}
+                {effort ? ` (${effort})` : ''}
               </span>
             ) : null}
           </div>
@@ -119,9 +132,25 @@ export function TeamTurnCard({
           <div className="mt-2.5 flex flex-col gap-2.5">
             {markdown ? <TeamMarkdown source={markdown} /> : null}
             {!markdown && !errorText && ['running', 'queued'].includes(rawState) ? (
-              <p className="text-2xs text-muted-foreground">
-                正在执行分析与处理，你可以点击右侧「执行详情」查看实时工具调用...
-              </p>
+              <div className="flex flex-col gap-1.5 rounded-lg border border-border/70 bg-card/40 px-3 py-2">
+                <div className="flex items-center gap-1.5 text-2xs text-muted-foreground">
+                  <LoaderCircle className="size-3 animate-spin text-sky-500" />
+                  <span>
+                    {liveEvents.length > 0
+                      ? '正在执行中（实时轨迹）：'
+                      : '正在分析与准备工具调用...'}
+                  </span>
+                </div>
+                {liveEvents.map((ev, idx) => (
+                  <div
+                    key={ev.id || idx}
+                    className="truncate font-mono text-[11px] text-foreground/80"
+                  >
+                    {ev.toolName ? `[${ev.toolName}] ` : ''}
+                    {ev.command || ev.message}
+                  </div>
+                ))}
+              </div>
             ) : null}
             {errorText ? (
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-2xs text-destructive">
@@ -172,6 +201,23 @@ export function TeamTurnCard({
                   {copied ? '已复制' : '复制'}
                 </Button>
               ) : null}
+              {onMentionMember && turn.member?.id ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 gap-1 px-2 text-3xs text-muted-foreground"
+                  onClick={() =>
+                    onMentionMember({
+                      id: turn.member.id,
+                      name: turn.member.name || turn.member.id
+                    })
+                  }
+                >
+                  <AtSign className="size-3" />
+                  @Ta 追问
+                </Button>
+              ) : null}
               {run ? (
                 <Button
                   type="button"
@@ -184,13 +230,14 @@ export function TeamTurnCard({
                   查看执行过程
                 </Button>
               ) : null}
-              {isFailed && run ? (
+              {isLatestRound && isFailed && run ? (
                 <>
                   <Button
                     type="button"
                     variant="secondary"
                     size="sm"
                     className="h-6 gap-1 px-2 text-3xs"
+                    disabled={submittingAction}
                     onClick={() =>
                       onRoomAction(roomId, 'fallback', {
                         turnId: turn.id,
@@ -207,6 +254,7 @@ export function TeamTurnCard({
                     variant="ghost"
                     size="sm"
                     className="h-6 gap-1 px-2 text-3xs"
+                    disabled={submittingAction}
                     onClick={() =>
                       onRoomAction(roomId, 'retry', {
                         turnId: turn.id,

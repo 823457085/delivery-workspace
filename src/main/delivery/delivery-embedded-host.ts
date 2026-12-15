@@ -227,11 +227,15 @@ export async function launchEmbeddedBackendProcess(options: {
 
   const tsxLoader = resolveTsxLoader(backendDir)
   const logStream = createWriteStream(path.join(dataRoot, 'embedded-backend.log'), { flags: 'a' })
+  logStream.on('error', () => {
+    // Prevent disk/log stream errors from crashing the Electron main process.
+  })
 
   const childEnv: NodeJS.ProcessEnv = {
     ...process.env,
     ...fileEnv,
     ELECTRON_RUN_AS_NODE: '1',
+    DELIVERY_TSX_LOADER: tsxLoader,
     PORT: String(port),
     DELIVERY_DATA_DIR: path.join(dataRoot, 'data'),
     DELIVERY_SOURCE_DATA_DIR: path.join(dataRoot, 'source'),
@@ -263,10 +267,14 @@ export async function launchEmbeddedBackendProcess(options: {
     }
   )
 
-  child.stdout?.pipe(logStream)
-  child.stderr?.pipe(logStream)
-  child.once('exit', () => {
-    logStream.end()
-  })
+  const closeLogStream = (): void => {
+    if (!logStream.writableEnded) {
+      logStream.end()
+    }
+  }
+  child.stdout?.pipe(logStream, { end: false })
+  child.stderr?.pipe(logStream, { end: false })
+  child.once('exit', closeLogStream)
+  child.once('error', closeLogStream)
   return child
 }

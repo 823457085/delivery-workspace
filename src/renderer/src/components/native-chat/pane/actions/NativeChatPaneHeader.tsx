@@ -20,7 +20,9 @@ import { isHostedBotChatTab } from '../../../../../../shared/bots/bot-home-tab'
 import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
 import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
+import type { NativeChatSideChat } from '../../messages/actions/use-native-chat-side-chat'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
+import { NativeChatSideChatButton } from './NativeChatSideChatButton'
 import type { NativeChatHandOff } from './use-native-chat-hand-off'
 
 const HEADER_STYLE: React.CSSProperties & Record<'--orca-pane-title-bg', string> = {
@@ -36,7 +38,8 @@ export function NativeChatPaneHeader({
   nativeChat,
   focused,
   colorScheme,
-  handOff
+  handOff,
+  sideChat
 }: {
   tabId: string
   worktreeId: string
@@ -45,6 +48,7 @@ export function NativeChatPaneHeader({
   focused: boolean
   colorScheme: React.CSSProperties['colorScheme']
   handOff?: NativeChatHeaderHandOff
+  sideChat?: NativeChatSideChat
 }): React.JSX.Element {
   const t = useTranslate()
   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
@@ -97,7 +101,17 @@ export function NativeChatPaneHeader({
       {homeOf !== null && bot ? (
         <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
       ) : null}
-      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0.5">
+        {!onBotPage ? (
+          <NativeChatSideChatButton
+            worktreeId={worktreeId}
+            groupId={groupId}
+            agent={nativeChat.agent}
+            executionHostId={tabHostId}
+            sideChat={sideChat}
+            onSplitRight={actions.onSplitRight}
+          />
+        ) : null}
         {handOff && focused ? (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -183,7 +197,8 @@ export function nativeChatPaneHeader(
   >,
   worktreeId: string | null,
   colorScheme: React.CSSProperties['colorScheme'],
-  handOff?: NativeChatHandOff
+  handOff?: NativeChatHandOff,
+  sideChat?: NativeChatSideChat
 ): React.JSX.Element | null {
   return view.isVisible && worktreeId && view.groupId && !view.contextMenuActions ? (
     <NativeChatPaneHeader
@@ -198,6 +213,7 @@ export function nativeChatPaneHeader(
           ? { open: handOff.open, disabled: handOff.preparing || handOff.dialog !== null }
           : undefined
       }
+      sideChat={sideChat}
     />
   ) : null
 }

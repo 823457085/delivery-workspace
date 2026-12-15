@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, MessageSquarePlus, RefreshCw, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -37,7 +37,7 @@ type LiveJiraDetail = {
   updated: string
   status: string
   description?: string
-  transitions?: { id: string; name: string; to?: { id: string; name: string } }[]
+  transitions?: { id: string; name: string; to?: string | { id: string; name: string } }[]
   comments?: { id: string; author: string; body: string; created: string }[]
   permissions?: Record<string, boolean>
 }
@@ -53,18 +53,26 @@ export function JiraIssueDetailPane({
   const [loadingLive, setLoadingLive] = useState(false)
   const [commentText, setCommentText] = useState('')
   const [busy, setBusy] = useState('')
+  const loadSeqRef = useRef(0)
 
   const loadLive = useCallback(async () => {
+    const seq = ++loadSeqRef.current
     setLoadingLive(true)
     try {
       const res = await deliveryGet<LiveJiraDetail>(
         `/api/jira/issues/${encodeURIComponent(issue.key)}`
       )
-      setLive(res)
+      if (seq === loadSeqRef.current) {
+        setLive(res)
+      }
     } catch {
-      setLive(null)
+      if (seq === loadSeqRef.current) {
+        setLive(null)
+      }
     } finally {
-      setLoadingLive(false)
+      if (seq === loadSeqRef.current) {
+        setLoadingLive(false)
+      }
     }
   }, [issue.key])
 
@@ -147,13 +155,17 @@ export function JiraIssueDetailPane({
               value=""
               placeholder="流转状态..."
               disabled={Boolean(busy)}
+              align="end"
               onValueChange={(id) => void handleTransition(id)}
               className="w-[130px]"
-              options={transitions.map((t) => ({
-                value: t.id,
-                label: t.name,
-                description: t.to?.name ? `→ ${t.to.name}` : undefined
-              }))}
+              options={transitions.map((t) => {
+                const targetName = typeof t.to === 'string' ? t.to : t.to?.name
+                return {
+                  value: t.id,
+                  label: t.name,
+                  description: targetName ? `→ ${targetName}` : undefined
+                }
+              })}
             />
           ) : null}
           <Button
@@ -220,7 +232,7 @@ export function JiraIssueDetailPane({
                 className="flex items-center justify-between gap-2 px-3.5 py-2 text-2xs"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="font-mono font-semibold text-foreground">{st.key}</span>
+                  <span className="shrink-0 font-mono font-semibold text-foreground">{st.key}</span>
                   <span className="truncate text-foreground">{st.summary}</span>
                 </div>
                 <DeliveryStatusPill label={st.status} />
@@ -246,7 +258,7 @@ export function JiraIssueDetailPane({
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="输入 Jira 评论内容..."
-                className="min-h-[68px] text-2xs"
+                className="min-h-[68px] text-xs md:text-xs"
               />
               <div className="flex justify-end">
                 <Button

@@ -16,6 +16,7 @@ import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory
 
 type UseFileExplorerHandlersParams = {
   activeWorktreeId: string | null
+  placementWorkspaceId?: string | null
   runtimeEnvironmentId?: string | null
   openFile: (
     params: {
@@ -28,6 +29,7 @@ type UseFileExplorerHandlersParams = {
       readOnly?: boolean
     },
     options?: {
+      placementWorkspaceId?: string
       preview?: boolean
       suppressActiveRuntimeFallback?: boolean
       focusEditor?: boolean
@@ -59,6 +61,7 @@ type OpenFileOptions = Parameters<UseFileExplorerHandlersParams['openFile']>[1]
 export async function activateFileExplorerNode(args: {
   node: TreeNode
   activeWorktreeId: string | null
+  placementWorkspaceId?: string | null
   runtimeEnvironmentId?: string | null
   openFile: (params: OpenFileParams, options?: OpenFileOptions) => void
   toggleDir: (worktreeId: string, dirPath: string) => void
@@ -71,6 +74,7 @@ export async function activateFileExplorerNode(args: {
   const {
     node,
     activeWorktreeId,
+    placementWorkspaceId,
     openFile,
     toggleDir,
     canToggleDirectories = true,
@@ -143,6 +147,9 @@ export async function activateFileExplorerNode(args: {
       mode: 'edit'
     },
     {
+      ...(placementWorkspaceId && placementWorkspaceId !== activeWorktreeId
+        ? { placementWorkspaceId }
+        : {}),
       preview: true,
       // Hand focus to the editor even if rich-editor mounting finishes after the row takes browser focus.
       focusEditor: true,
@@ -154,6 +161,7 @@ export async function activateFileExplorerNode(args: {
 
 export function useFileExplorerHandlers({
   activeWorktreeId,
+  placementWorkspaceId,
   runtimeEnvironmentId,
   openFile,
   makePreviewFilePermanent,
@@ -170,6 +178,7 @@ export function useFileExplorerHandlers({
       void activateFileExplorerNode({
         node,
         activeWorktreeId,
+        placementWorkspaceId,
         runtimeEnvironmentId,
         openFile,
         toggleDir,
@@ -182,6 +191,7 @@ export function useFileExplorerHandlers({
     },
     [
       activeWorktreeId,
+      placementWorkspaceId,
       runtimeEnvironmentId,
       canToggleDirectories,
       loadDir,

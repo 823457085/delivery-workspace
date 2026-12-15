@@ -19,16 +19,16 @@ import {
 
 function tierBadgeClass(tier: string): string {
   if (tier === 'prod') {
-    return 'border-red-500/35 bg-red-500/10 text-red-400'
+    return 'border-red-500/35 bg-red-500/10 text-red-600 dark:text-red-400'
   }
   if (tier === 'stage') {
-    return 'border-violet-500/35 bg-violet-500/10 text-violet-400'
+    return 'border-violet-500/35 bg-violet-500/10 text-violet-600 dark:text-violet-400'
   }
   if (tier === 'test') {
-    return 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400'
+    return 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
   }
   if (tier === 'dev') {
-    return 'border-blue-500/35 bg-blue-500/10 text-blue-400'
+    return 'border-blue-500/35 bg-blue-500/10 text-blue-600 dark:text-blue-400'
   }
   return 'border-border bg-muted/40 text-muted-foreground'
 }
@@ -69,7 +69,7 @@ export function CloudEnvCard({
           {environmentTierLabel(tier)}
         </span>
         <span className="text-[13px] font-semibold text-foreground">{binding.environment}</span>
-        <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-400">
+        <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-700 dark:text-sky-400">
           云效
         </span>
       </div>
@@ -79,7 +79,7 @@ export function CloudEnvCard({
       <button
         type="button"
         onClick={() => void openDeliveryExternalUrl(binding.url)}
-        className="mt-1 inline-flex items-center gap-1 truncate text-left font-mono text-[10.5px] text-muted-foreground hover:text-foreground hover:underline"
+        className="mt-1 inline-flex min-w-0 max-w-full items-center gap-1 truncate text-left font-mono text-[10.5px] text-muted-foreground hover:text-foreground hover:underline"
       >
         <span className="truncate">{binding.url}</span>
         <ExternalLink className="size-2.5 shrink-0" />
@@ -131,7 +131,11 @@ export function CloudEnvCard({
           title="复制流水线地址"
           onClick={onCopy}
         >
-          {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
+          {copied ? (
+            <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <Copy className="size-3" />
+          )}
         </Button>
       </div>
     </div>
@@ -192,7 +196,7 @@ export function JenkinsEnvCard({
         <button
           type="button"
           onClick={() => void openDeliveryExternalUrl(jobUrl)}
-          className="mt-1 inline-flex items-center gap-1 truncate text-left font-mono text-[10.5px] text-muted-foreground hover:text-foreground hover:underline"
+          className="mt-1 inline-flex min-w-0 max-w-full items-center gap-1 truncate text-left font-mono text-[10.5px] text-muted-foreground hover:text-foreground hover:underline"
         >
           <span className="truncate">{jobUrl}</span>
           <ExternalLink className="size-2.5 shrink-0" />
@@ -246,7 +250,11 @@ export function JenkinsEnvCard({
               title="复制任务地址"
               onClick={onCopy}
             >
-              {copied ? <Check className="size-3 text-emerald-400" /> : <Copy className="size-3" />}
+              {copied ? (
+                <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
+              ) : (
+                <Copy className="size-3" />
+              )}
             </Button>
           ) : null}
           <Button type="button" variant="ghost" size="icon-xs" title="编辑关联" onClick={onEdit}>

@@ -21,7 +21,16 @@ type CliExecutorStatus = {
   paused?: boolean
   status?: string
   activeThreads?: number
+  runs?: { jobId?: string }[]
 }
+
+const STORAGE_RECLAIM_BUCKET_KEYS = [
+  'artifactBloat',
+  'verificationWorktrees',
+  'orphanWorkspaces',
+  'finishedTeamDependencies',
+  'browserAndRetestCaches'
+] as const
 
 type StorageBucket = {
   id: string
@@ -120,8 +129,12 @@ export function DeliveryGovernanceCards(): React.JSX.Element {
     }
     setBusy(bucketId)
     try {
+      const payload: Record<string, boolean> = {}
+      for (const key of STORAGE_RECLAIM_BUCKET_KEYS) {
+        payload[key] = key === bucketId
+      }
       await deliveryMutate('/api/workspace/storage/reclaim', {
-        body: { buckets: [bucketId] },
+        body: payload,
         confirmed: true
       })
       toast.success('空间清理完成')
@@ -144,6 +157,7 @@ export function DeliveryGovernanceCards(): React.JSX.Element {
                 type="button"
                 variant="ghost"
                 size="icon-xs"
+                title="移除扫描目录"
                 disabled={Boolean(busy)}
                 onClick={() => void handleRootAction('remove-root', dir)}
               >
@@ -157,13 +171,13 @@ export function DeliveryGovernanceCards(): React.JSX.Element {
             value={newRoot}
             onChange={(e) => setNewRoot(e.target.value)}
             placeholder="输入新的本机代码根目录路径，例如 /Users/lzr/Desktop/工作"
-            className="h-7 flex-1 font-mono text-2xs"
+            className="h-7 flex-1 font-mono text-2xs md:text-2xs"
           />
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 gap-1 text-2xs"
+            className="h-7 shrink-0 gap-1 text-2xs"
             disabled={!newRoot.trim() || Boolean(busy)}
             onClick={() => void handleRootAction('add-root', newRoot)}
           >
@@ -179,13 +193,33 @@ export function DeliveryGovernanceCards(): React.JSX.Element {
           actions={
             <DeliveryStatusPill
               label={
-                cliExec.running ? '运行中' : cliExec.paused ? '已暂停' : cliExec.status || '待机'
+                cliExec.status === 'running' || cliExec.running
+                  ? '运行中'
+                  : cliExec.status === 'draining'
+                    ? '排空中'
+                    : cliExec.status === 'blocked'
+                      ? '已阻塞'
+                      : cliExec.status === 'paused' || cliExec.paused
+                        ? '已暂停'
+                        : cliExec.status || '待机'
               }
-              tone={cliExec.running ? 'success' : 'neutral'}
+              tone={
+                cliExec.status === 'running' || cliExec.running
+                  ? 'success'
+                  : cliExec.status === 'blocked'
+                    ? 'danger'
+                    : cliExec.status === 'draining'
+                      ? 'warning'
+                      : 'neutral'
+              }
             />
           }
         >
-          <DeliveryKeyValueRow label="活跃执行线程" value={`${cliExec.activeThreads ?? 0}`} mono />
+          <DeliveryKeyValueRow
+            label="活跃执行线程"
+            value={`${cliExec.runs?.length ?? cliExec.activeThreads ?? 0}`}
+            mono
+          />
           <div className="flex justify-end gap-2 border-t border-border px-4 py-2.5">
             <Button
               type="button"

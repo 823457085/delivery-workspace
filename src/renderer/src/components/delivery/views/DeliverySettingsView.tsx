@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react'
-import { Chrome, Play, RefreshCw, Server, Settings2, Unplug } from 'lucide-react'
+import { Play, RefreshCw, Server } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,19 +16,12 @@ import {
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
+import {
+  DeliveryBrowserConnectionCard,
+  type LegacyBrowserConnectionState
+} from './settings/DeliveryBrowserConnectionCard'
 import { DeliveryGovernanceCards } from './settings/DeliveryGovernanceCards'
 import type { DeliveryConnectionStatus } from '../../../../../shared/delivery/delivery-ipc-types'
-
-type BrowserConnectionState = {
-  phase?: string
-  message?: string
-  toolAvailable?: boolean
-  chromeAvailable?: boolean
-  debuggingEnabled?: boolean
-  connectionVerified?: boolean
-  browserVersion?: string
-  reuseEnabled?: boolean
-}
 
 type ReportsDashboard = {
   settings?: {
@@ -60,7 +53,7 @@ export function DeliverySettingsView({
   const [baseUrl, setBaseUrl] = useState(status?.mode === 'external' ? status?.baseUrl || '' : '')
   const [savingBridge, setSavingBridge] = useState(false)
   const [starting, setStarting] = useState(false)
-  const [browser, setBrowser] = useState<BrowserConnectionState | null>(null)
+  const [browser, setBrowser] = useState<LegacyBrowserConnectionState | null>(null)
   const [reports, setReports] = useState<ReportsDashboard | null>(null)
   const [cursorAccounts, setCursorAccounts] = useState<CursorAccountsSnapshot | null>(null)
   const [runtimes, setRuntimes] = useState<NonNullable<RuntimeListSnapshot['runtimes']>>([])
@@ -74,7 +67,7 @@ export function DeliverySettingsView({
 
   const load = useCallback(async () => {
     const [brRes, repRes, curRes, rtRes] = await Promise.allSettled([
-      deliveryGet<BrowserConnectionState>('/api/browser/connection'),
+      deliveryGet<LegacyBrowserConnectionState>('/api/browser/connection'),
       deliveryGet<ReportsDashboard>('/api/workspace-reports'),
       deliveryGet<CursorAccountsSnapshot>('/api/agent-runtimes/cursor-accounts'),
       deliveryGet<RuntimeListSnapshot>('/api/agent-runtimes/status')
@@ -142,7 +135,7 @@ export function DeliverySettingsView({
   ): Promise<void> => {
     setBusyChrome(true)
     try {
-      const res = await deliveryMutate<BrowserConnectionState>(
+      const res = await deliveryMutate<LegacyBrowserConnectionState>(
         `/api/browser/connection/${action}`,
         { body: {}, confirmed: false }
       )
@@ -165,7 +158,7 @@ export function DeliverySettingsView({
     <div className="flex min-h-0 flex-1 flex-col">
       <DeliveryViewHeader
         title="连接与自动化治理"
-        subtitle="Delivery 本地引擎托管、日常 Chrome 复用连接、定时巡检与周报策略"
+        subtitle="Delivery 本地引擎托管、Agent 浏览器登录态、定时巡检与周报策略"
         onRefresh={() => void load()}
       />
 
@@ -245,7 +238,7 @@ export function DeliverySettingsView({
                     value={baseUrl}
                     onChange={(e) => setBaseUrl(e.target.value)}
                     placeholder="http://127.0.0.1:5288"
-                    className="h-8 flex-1 font-mono text-2xs"
+                    className="h-8 flex-1 font-mono text-xs md:text-xs"
                   />
                   <Button
                     type="button"
@@ -262,60 +255,11 @@ export function DeliverySettingsView({
             </div>
           </DeliverySectionCard>
 
-          <DeliverySectionCard
-            title="日常 Chrome 复用连接"
-            actions={
-              <DeliveryStatusPill
-                label={browser?.connectionVerified ? '已复用连接' : browser?.phase || '未连接'}
-                tone={browser?.connectionVerified ? 'success' : 'neutral'}
-              />
-            }
-          >
-            <DeliveryKeyValueRow label="当前状态" value={browser?.message || '—'} />
-            <DeliveryKeyValueRow
-              label="Chrome 版本"
-              value={browser?.browserVersion || (browser?.chromeAvailable ? '可用' : '未检测')}
-              mono
-            />
-            <DeliveryKeyValueRow
-              label="agent-browser"
-              value={browser?.toolAvailable ? '已就绪' : '未检测'}
-            />
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-7 gap-1 text-2xs"
-                disabled={busyChrome}
-                onClick={() => void handleChromeAction('open-settings')}
-              >
-                <Settings2 className="size-3.5" />
-                打开调试设置
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-7 gap-1 text-2xs"
-                disabled={busyChrome}
-                onClick={() => void handleChromeAction('disconnect')}
-              >
-                <Unplug className="size-3.5" />
-                断开
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="h-7 gap-1 text-2xs"
-                disabled={busyChrome}
-                onClick={() => void handleChromeAction('connect')}
-              >
-                <Chrome className="size-3.5" />
-                建立复用连接
-              </Button>
-            </div>
-          </DeliverySectionCard>
+          <DeliveryBrowserConnectionCard
+            legacyBrowser={browser}
+            busyChrome={busyChrome}
+            onChromeAction={handleChromeAction}
+          />
 
           <DeliverySectionCard title="本机 AI 执行器与账号状态" meta={`${runtimes.length} 个 CLI`}>
             {runtimes.map((rt) => (

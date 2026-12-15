@@ -70,7 +70,7 @@ export function SystemAccountsModal({
                       )
                     )
                   }
-                  className="h-7 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
                 />
                 <Button
                   type="button"
@@ -93,7 +93,7 @@ export function SystemAccountsModal({
                       )
                     )
                   }
-                  className="h-7 min-w-0 flex-1 rounded border border-border bg-background px-2 font-mono text-2xs text-foreground outline-none"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-input bg-transparent px-2 font-mono text-2xs text-foreground outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[2px] focus-visible:ring-ring/40 dark:bg-input/30"
                 />
                 <Button
                   type="button"
@@ -194,7 +194,7 @@ export function AddSystemProjectModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="例如 商家管理后台"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
               />
             </div>
             <div className="space-y-1">
@@ -219,7 +219,7 @@ export function AddSystemProjectModal({
                 value={environment}
                 onChange={(e) => setEnvironment(e.target.value)}
                 placeholder="dev / test / pre / prod"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
               />
             </div>
             <div className="space-y-1">
@@ -228,7 +228,7 @@ export function AddSystemProjectModal({
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 placeholder="例如 test / main"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
               />
             </div>
           </div>
@@ -238,7 +238,7 @@ export function AddSystemProjectModal({
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://..."
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
           <div className="space-y-1">
@@ -247,7 +247,7 @@ export function AddSystemProjectModal({
               value={repository}
               onChange={(e) => setRepository(e.target.value)}
               placeholder="https://codeup.aliyun.com/..."
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 font-mono text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
           <div className="space-y-1">
@@ -256,7 +256,7 @@ export function AddSystemProjectModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="可选说明"
-              className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none"
+              className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
             />
           </div>
         </div>

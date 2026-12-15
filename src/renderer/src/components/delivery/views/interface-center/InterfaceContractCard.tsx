@@ -22,12 +22,14 @@ export function InterfaceContractCard({
           <div className="divide-y divide-border/60 rounded border border-border/70">
             {detail.parameters.map((p, i) => (
               <div key={`${p.name}-${i}`} className="flex items-center gap-2 px-3 py-1.5">
-                <span className="font-mono font-medium text-foreground">{p.name}</span>
-                <span className="rounded bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground">
+                <span className="shrink-0 font-mono font-medium text-foreground">{p.name}</span>
+                <span className="shrink-0 rounded bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground">
                   {p.in}
                 </span>
-                {p.required ? <span className="text-3xs text-red-400">必填</span> : null}
-                <span className="truncate text-3xs text-muted-foreground">
+                {p.required ? (
+                  <span className="shrink-0 text-3xs text-red-600 dark:text-red-400">必填</span>
+                ) : null}
+                <span className="min-w-0 truncate text-3xs text-muted-foreground">
                   {p.description || ''}
                 </span>
               </div>

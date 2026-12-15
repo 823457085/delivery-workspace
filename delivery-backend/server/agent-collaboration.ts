@@ -689,11 +689,21 @@ export async function createAgentCollaborationStore(
       token: number,
       processExited: boolean
     ) => {
-      const canonical = await fs.realpath(workspacePath)
+      const canonical = await fs
+        .realpath(workspacePath)
+        .catch(async (error: NodeJS.ErrnoException) => {
+          if (error?.code !== 'ENOENT') throw error
+          const parent = await fs
+            .realpath(path.dirname(workspacePath))
+            .catch(() => path.dirname(path.resolve(workspacePath)))
+          return path.join(parent, path.basename(workspacePath))
+        })
       return mutate((draft) => {
         const lease = draft.leases.find(
           (item) =>
-            item.path === canonical && item.ownerRunId === ownerRunId && item.fencingToken === token
+            (item.path === canonical || item.path === workspacePath) &&
+            item.ownerRunId === ownerRunId &&
+            item.fencingToken === token
         )
         if (!lease) throw new Error('写入租约已转移')
         if (!processExited) {

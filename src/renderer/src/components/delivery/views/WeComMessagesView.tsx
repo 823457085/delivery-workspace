@@ -83,13 +83,25 @@ export function WeComMessagesView(): React.JSX.Element {
     }
     setSending(true)
     try {
-      const res = await deliveryMutate<{ message?: string }>(
-        '/api/integration-wecom/messages/send',
-        {
-          body: { input: preview.input, previewId: preview.previewId, hash: preview.hash },
-          confirmed: true
-        }
-      )
+      const res = await deliveryMutate<{
+        message?: string
+        record?: { status?: string; message?: string }
+      }>('/api/integration-wecom/messages/send', {
+        body: { input: preview.input, previewId: preview.previewId, hash: preview.hash },
+        confirmed: true
+      })
+      const status = res.record?.status
+      if (status === 'failed') {
+        toast.error(res.message || res.record?.message || '发送企微消息失败')
+        await load()
+        return
+      }
+      if (status === 'unknown') {
+        toast.warning(res.message || res.record?.message || '发送结果待确认，请核对群内消息')
+        setPreview(null)
+        await load()
+        return
+      }
       toast.success(res.message || '已发送企微群消息')
       setPreview(null)
       setTitle('')
@@ -191,8 +203,10 @@ export function WeComMessagesView(): React.JSX.Element {
                       setPreview(null)
                     }}
                     className={cn(
-                      'rounded px-2 py-0.5 text-3xs',
-                      msgtype === t ? 'bg-accent text-foreground' : 'text-muted-foreground'
+                      'rounded px-2 py-0.5 text-3xs transition-colors',
+                      msgtype === t
+                        ? 'bg-accent text-foreground'
+                        : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
                     )}
                   >
                     {t === 'markdown_v2' ? 'Markdown' : '纯文本'}
@@ -210,7 +224,7 @@ export function WeComMessagesView(): React.JSX.Element {
                   setPreview(null)
                 }}
                 placeholder="消息标题（便于历史检索与归档）*"
-                className="h-8 w-full rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-foreground/40"
+                className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-xs text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
               />
               <Textarea
                 value={content}
@@ -219,7 +233,7 @@ export function WeComMessagesView(): React.JSX.Element {
                   setPreview(null)
                 }}
                 placeholder="输入 Markdown 或纯文本消息内容，先点击「生成预览」校验再确认发送..."
-                className="min-h-[120px] text-[13px]"
+                className="min-h-[120px] text-xs leading-relaxed md:text-xs"
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">

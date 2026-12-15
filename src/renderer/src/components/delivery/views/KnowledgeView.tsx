@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Copy, ExternalLink, FileCode2, Search, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -42,13 +42,15 @@ export function KnowledgeView(): React.JSX.Element {
   const [cfTruncated, setCfTruncated] = useState(false)
   const [projects, setProjects] = useState<LocalKnowledgeProject[]>([])
   const [workspacePath, setWorkspacePath] = useState('')
+  const workspacePathRef = useRef('')
+  workspacePathRef.current = workspacePath
 
   const searchConfluence = useCallback(
     async (q: string, field: 'title' | 'text', start = 0, append = false) => {
       setCfLoading(true)
       try {
         const params = new URLSearchParams({
-          workspacePath: workspacePath || '',
+          workspacePath: workspacePathRef.current || '',
           q,
           start: String(start),
           field
@@ -66,11 +68,14 @@ export function KnowledgeView(): React.JSX.Element {
         setCfLoading(false)
       }
     },
-    [workspacePath]
+    []
   )
 
   useEffect(() => {
     void searchConfluence('', 'title', 0, false)
+  }, [searchConfluence])
+
+  useEffect(() => {
     void deliveryGet<{ projects?: LocalKnowledgeProject[] }>('/api/source/projects')
       .then((res) => {
         const list = res.projects ?? []
@@ -78,7 +83,7 @@ export function KnowledgeView(): React.JSX.Element {
         setWorkspacePath((prev) => prev || list[0]?.path || '')
       })
       .catch(() => {})
-  }, [searchConfluence])
+  }, [])
 
   const openConfluencePage = async (page: ConfluencePage): Promise<void> => {
     setSelectedCf(page)
@@ -125,10 +130,10 @@ export function KnowledgeView(): React.JSX.Element {
               type="button"
               onClick={() => setMode('confluence')}
               className={cn(
-                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-2xs font-medium',
+                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-2xs font-medium transition-colors',
                 mode === 'confluence'
                   ? 'bg-card text-foreground shadow-2xs'
-                  : 'text-muted-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               )}
             >
               <BookOpen className="size-3" />
@@ -138,10 +143,10 @@ export function KnowledgeView(): React.JSX.Element {
               type="button"
               onClick={() => setMode('workspace')}
               className={cn(
-                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-2xs font-medium',
+                'inline-flex items-center gap-1 rounded px-2 py-0.5 text-2xs font-medium transition-colors',
                 mode === 'workspace'
                   ? 'bg-card text-foreground shadow-2xs'
-                  : 'text-muted-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               )}
             >
               <FileCode2 className="size-3" />
@@ -168,7 +173,7 @@ export function KnowledgeView(): React.JSX.Element {
                     value={cfQuery}
                     onChange={(e) => setCfQuery(e.target.value)}
                     placeholder="搜索 Confluence 关键词..."
-                    className="h-7 pl-8 text-2xs"
+                    className="h-7 pl-8 text-2xs md:text-2xs"
                   />
                 </div>
                 <Button
