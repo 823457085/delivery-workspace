@@ -6,7 +6,8 @@ export const DELIVERY_MODULE_IDS = [
   'deployments',
   'interfaces',
   'ops-knowledge',
-  'delivery-settings'
+  'delivery-settings',
+  'personal-agent'
 ] as const
 
 export type DeliveryModuleId = (typeof DELIVERY_MODULE_IDS)[number]

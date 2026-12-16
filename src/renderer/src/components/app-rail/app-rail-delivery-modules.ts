@@ -14,7 +14,8 @@ export const DELIVERY_RAIL_ITEM_IDS = [
   'delivery:deployments',
   'delivery:interfaces',
   'delivery:ops-knowledge',
-  'delivery:delivery-settings'
+  'delivery:delivery-settings',
+  'delivery:personal-agent'
 ] as const
 
 export type DeliveryRailItemId = (typeof DELIVERY_RAIL_ITEM_IDS)[number]
@@ -33,7 +34,8 @@ const RAIL_MODULE_ORDER: readonly DeliveryModuleId[] = [
   'deployments',
   'interfaces',
   'ops-knowledge',
-  'delivery-settings'
+  'delivery-settings',
+  'personal-agent'
 ]
 
 export const DELIVERY_RAIL_MODULES: readonly DeliveryRailModuleEntry[] = RAIL_MODULE_ORDER.flatMap(

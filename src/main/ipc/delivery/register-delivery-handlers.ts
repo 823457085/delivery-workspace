@@ -2,6 +2,8 @@ import { app, ipcMain, shell } from 'electron'
 import { deliveryBridgeService } from '../../delivery/delivery-bridge-service'
 import { listExternalCodexWriterLocks } from '../../delivery/delivery-codex-writer-locks'
 import { deliveryMobileWebServer } from '../../delivery/delivery-mobile-web-server'
+import { isFullTrustRendererSender } from '../renderer-requests/main-renderer-sender-trust'
+import { getPersonalAgentPlan } from './personal-agent-plan'
 import type {
   DeliveryBackendConfig,
   DeliveryMobileWebTunnelConfig,
@@ -86,6 +88,13 @@ export function registerDeliveryHandlers(): void {
   ipcMain.handle('delivery:codexLocks:list', (_event, forceRefresh?: boolean) =>
     listExternalCodexWriterLocks(forceRefresh === true)
   )
+
+  ipcMain.handle('delivery:personalAgent:plan', (event) => {
+    if (!isFullTrustRendererSender(event.sender) || event.senderFrame !== event.sender.mainFrame) {
+      throw new Error('PERSONAL_AGENT_UNAVAILABLE')
+    }
+    return getPersonalAgentPlan()
+  })
 
   app.once('will-quit', () => {
     deliveryMobileWebServer.dispose()

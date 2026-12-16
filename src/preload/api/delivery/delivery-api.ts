@@ -9,8 +9,10 @@ import type {
   DeliverySseEvent,
   DeliverySseStreamName
 } from '../../../shared/delivery/delivery-ipc-types'
+import type { PersonalAgentPlan } from '../../../shared/delivery/personal-agent-plan'
 
 export type DeliveryApi = {
+  getPersonalAgentPlan?: () => Promise<PersonalAgentPlan>
   getStatus: (forceProbe?: boolean) => Promise<DeliveryConnectionStatus>
   setConfig: (config: DeliveryBackendConfig) => Promise<DeliveryConnectionStatus>
   startBackend: () => Promise<DeliveryConnectionStatus>

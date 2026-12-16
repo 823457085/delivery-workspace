@@ -1,5 +1,7 @@
+import { translate } from '@/i18n/i18n'
 import type { LucideIcon } from 'lucide-react'
 import {
+  Bot,
   CalendarRange,
   FolderGit2,
   LayoutDashboard,
@@ -113,6 +115,26 @@ export const DELIVERY_MODULES: DeliveryModuleMeta[] = [
     description: 'Delivery 后端托管、Chrome 复用、CLI/Cursor 账号、企微群汇报与插件开关',
     icon: Settings2,
     keywords: ['settings', 'chrome', 'accounts', 'wecom', 'plugins', '设置', '企微', '插件', '汇报']
+  },
+  {
+    id: 'personal-agent',
+    group: 'core',
+    get label() {
+      return translate('personalAgent.name', 'Personal agent')
+    },
+    get shortLabel() {
+      return this.label
+    },
+    get description() {
+      return translate(
+        'personalAgent.description',
+        'Priorities, delivery risks, decisions and tomorrow’s work'
+      )
+    },
+    icon: Bot,
+    get keywords() {
+      return ['lzr-day', translate('personalAgent.takeOver', 'Take over today')]
+    }
   }
 ]
 

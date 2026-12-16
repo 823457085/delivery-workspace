@@ -3,6 +3,7 @@ import type { DeliveryApi } from './delivery-api'
 import type { DeliverySseEvent } from '../../../shared/delivery/delivery-ipc-types'
 
 export const deliveryApi: DeliveryApi = {
+  getPersonalAgentPlan: () => ipcRenderer.invoke('delivery:personalAgent:plan'),
   getStatus: (forceProbe) => ipcRenderer.invoke('delivery:getStatus', forceProbe),
   setConfig: (config) => ipcRenderer.invoke('delivery:setConfig', config),
   startBackend: () => ipcRenderer.invoke('delivery:startBackend'),

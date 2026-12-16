@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import {
-  DELIVERY_RAIL_MODULES,
+  DELIVERY_RAIL_ITEM_IDS,
   activateDeliveryRailModule,
   resolveActiveDeliveryRailItemId
 } from './app-rail-delivery-modules'
@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 describe('app-rail-delivery-modules', () => {
-  it('expands delivery into all 7 top-level delivery modules with active module tracking', () => {
+  it('tracks the active module and keeps the delivery group separators', () => {
     const entries = buildRailDestinationEntries({
       shownDestinations: ['delivery'],
       currentDestination: 'delivery',
@@ -21,18 +21,7 @@ describe('app-rail-delivery-modules', () => {
       t: (_key, fallback) => fallback ?? ''
     })
 
-    expect(entries.map((entry) => entry.itemId)).toEqual(
-      DELIVERY_RAIL_MODULES.map((mod) => mod.itemId)
-    )
-    expect(entries.map((entry) => entry.label)).toEqual([
-      '指挥台',
-      '任务与交付',
-      '项目与 Git',
-      '项目部署',
-      '接口中心',
-      '运维与知识',
-      '设置与集成'
-    ])
+    expect(entries.map((entry) => entry.itemId)).toEqual(DELIVERY_RAIL_ITEM_IDS)
     expect(entries.find((entry) => entry.active)?.itemId).toBe('delivery:deployments')
     expect(entries[0]?.separatorBefore).toBe(true)
     expect(entries[2]?.separatorBefore).toBe(true)

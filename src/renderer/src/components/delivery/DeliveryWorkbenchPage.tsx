@@ -19,6 +19,7 @@ import {
 } from './lib/orca-bridge'
 import { DeliveryCommandDialog } from './components/DeliveryCommandDialog'
 import { TodayView } from './views/TodayView'
+import { PersonalAgentView } from './views/PersonalAgentView'
 import { TeamChatView } from './views/TeamChatView'
 import { TasksDeliveryHubView } from './views/TasksDeliveryHubView'
 import { ProjectsGitView } from './views/ProjectsGitView'
@@ -35,6 +36,7 @@ export default function DeliveryWorkbenchPage(): React.JSX.Element {
   const activeModule = useAppStore((s) => s.deliveryModule)
   const setDeliveryModule = useAppStore((s) => s.setDeliveryModule)
   const appRailVisible = useAppStore(selectAppRailVisible)
+  const personalAgent = activeModule === 'personal-agent'
 
   const [status, setStatus] = useState<DeliveryConnectionStatus | null>(null)
   const [starting, setStarting] = useState(false)
@@ -48,12 +50,14 @@ export default function DeliveryWorkbenchPage(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    void refreshStatus()
-  }, [refreshStatus])
+    if (!personalAgent) {
+      void refreshStatus()
+    }
+  }, [refreshStatus, personalAgent])
 
   // Subscribe to real-time Delivery backend SSE events so views update without manual reload.
   useEffect(() => {
-    if (!status?.connected) {
+    if (personalAgent || !status?.connected) {
       return
     }
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -75,7 +79,7 @@ export default function DeliveryWorkbenchPage(): React.JSX.Element {
         clearTimeout(timer)
       }
     }
-  }, [status?.connected])
+  }, [status?.connected, personalAgent])
 
   // Fast keyboard workflow inside Delivery Studio: Cmd/Ctrl+J for palette, [ to collapse nav.
   useEffect(() => {
@@ -144,6 +148,8 @@ export default function DeliveryWorkbenchPage(): React.JSX.Element {
 
   const renderModule = (): React.JSX.Element => {
     switch (activeModule) {
+      case 'personal-agent':
+        return <PersonalAgentView />
       case 'today':
         return <TodayView liveTick={liveTick} onNavigate={handleSelectModule} />
       case 'team-chat':
@@ -246,7 +252,6 @@ export default function DeliveryWorkbenchPage(): React.JSX.Element {
             </button>
           </div>
 
-          {/* Module groups: 7 golden modules + 1 pinned bottom settings */}
           <nav className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 py-2.5">
             <div className="flex flex-col gap-4">
               {mainGroups.map((group) => (
@@ -310,7 +315,7 @@ export default function DeliveryWorkbenchPage(): React.JSX.Element {
 
       {/* Main Flush Delivery Surface */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        {status && !status.connected ? (
+        {!personalAgent && status && !status.connected ? (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-5 py-2 text-2xs">
             <span className="text-muted-foreground">
               {status.error || '未检测到运行中的本地 Delivery 后端服务'}
