@@ -172,4 +172,35 @@ describe('t3-thread-live-state', () => {
     expect(formatLiveElapsedCompact(100_000, 172_000)).toBe('1m 12s')
     expect(formatLiveElapsedCompact(100_000, 4_000_000)).toBe('1h 05m')
   })
+
+  it('keeps finished monitoring background-command threads out of active running counts and lists', () => {
+    const monitoringEntry = makeStatusEntry({
+      paneKey: chatPaneKey('s-monitor'),
+      providerSession: { key: 'session_id', id: 'monitor-thread' },
+      state: 'working',
+      workingMode: 'monitoring',
+      turnStartedAt: 50_000
+    })
+    const slice = makeSlice([monitoringEntry])
+    const lookup = buildThreadLiveLookup(slice)
+    const session = makeSession({ sessionId: 'monitor-thread' })
+
+    expect(lookup.resolveSession(session)).toMatchObject({
+      dotState: 'monitoring',
+      category: 'monitoring'
+    })
+    expect(lookup.collectRunningItems([session])).toHaveLength(0)
+    expect(countSidebarLiveExecutions(slice.agentStatusByPaneKey)).toEqual({
+      workingCount: 0,
+      attentionCount: 0
+    })
+
+    // Unread finished monitoring turn still surfaces as unread until opened.
+    const unreadLookup = buildThreadLiveLookup(
+      makeSlice([monitoringEntry], {
+        unreadAgentCompletionPanes: { [chatPaneKey('s-monitor')]: true }
+      })
+    )
+    expect(unreadLookup.resolveSession(session)?.category).toBe('unread')
+  })
 })

@@ -45,6 +45,7 @@ import {
   appendBotBoundProjectInstructions,
   getBotMcpWorkspaceKey
 } from './bot-project-session-context'
+import { prepareDeliverySessionBrowserForSession } from '../delivery/delivery-session-browser'
 
 /** The agents that reload a watched skills folder mid-chat (checked on Claude 2.1.319, Codex 0.163). */
 const LIVE_SKILLS_PROVIDERS = new Set(['claude', 'codex'])
@@ -204,7 +205,11 @@ export function botStructuredSessionWiring(deps: {
         launchDirectory,
         linkedSkills
       )
-      return appendBotBoundProjectInstructions(base, bot, deps.store())
+      const withProject = appendBotBoundProjectInstructions(base, bot, deps.store())
+      const deliveryBrowser = await prepareDeliverySessionBrowserForSession(record.sessionId)
+      return deliveryBrowser
+        ? [withProject, deliveryBrowser.instructions].filter(Boolean).join('\n\n')
+        : withProject
     },
     resolveSessionEnv: (record) => resolveBotSessionEnv(botOfRecord(record), deps.store()),
     // The agent turned its roots down after launch: its next turn gets the list.
@@ -242,7 +247,8 @@ export function botStructuredSessionWiring(deps: {
       } else {
         launchedBotIds.delete(record.sessionId)
       }
-      return tools
+      const deliveryBrowser = await prepareDeliverySessionBrowserForSession(record.sessionId)
+      return deliveryBrowser ? tools.withExtraServers([deliveryBrowser.server]) : tools
     },
     launchTools: {
       changed: async (id) => {

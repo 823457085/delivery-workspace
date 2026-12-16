@@ -3,7 +3,12 @@ import { ArrowUpRight, ExternalLink, Layers, Sparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { deliveryGet, deliveryMutate, openDeliveryExternalUrl } from '../lib/delivery-client'
-import { launchOrcaAgentTask, openOrcaNativeSessions } from '../lib/orca-bridge'
+import {
+  launchOrcaAgentTask,
+  openOrcaNativeSessions,
+  openUnifiedTeamChat
+} from '../lib/orca-bridge'
+import { isDeliveryMobileWebClient } from '../lib/mobile-delivery-runtime'
 import { openUnifiedNewSessionModal } from '@/components/sidebar/unified-new-session-state'
 import {
   DeliveryEmpty,
@@ -190,37 +195,49 @@ export function TodayView({
         onRefresh={() => void load()}
         refreshing={loading}
         actions={
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 text-2xs"
-              onClick={() => openUnifiedNewSessionModal({ mode: 'race' })}
-            >
-              <Zap className="size-3.5" />
-              多模型并行对比
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 text-2xs"
-              onClick={() => void openOrcaNativeSessions()}
-            >
-              <Layers className="size-3.5" />
-              会话与群聊
-            </Button>
+          isDeliveryMobileWebClient() ? (
             <Button
               type="button"
               size="sm"
               className="h-7 gap-1.5 text-2xs"
-              onClick={() => openUnifiedNewSessionModal({ mode: 'chat' })}
+              onClick={() => openUnifiedTeamChat({ createNew: true })}
             >
               <Sparkles className="size-3.5" />
-              新建对话 / 群聊
+              新建群聊
             </Button>
-          </>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1.5 text-2xs"
+                onClick={() => openUnifiedNewSessionModal({ mode: 'race' })}
+              >
+                <Zap className="size-3.5" />
+                多模型并行对比
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1.5 text-2xs"
+                onClick={() => void openOrcaNativeSessions()}
+              >
+                <Layers className="size-3.5" />
+                会话与群聊
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                className="h-7 gap-1.5 text-2xs"
+                onClick={() => openUnifiedNewSessionModal({ mode: 'chat' })}
+              >
+                <Sparkles className="size-3.5" />
+                新建对话 / 群聊
+              </Button>
+            </>
+          )
         }
       />
 

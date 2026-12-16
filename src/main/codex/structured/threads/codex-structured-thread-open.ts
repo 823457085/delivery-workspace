@@ -20,6 +20,7 @@ import {
   readCodexSandboxPolicy,
   type CodexSandboxPolicy
 } from '../launch/codex-structured-sandbox-policy'
+import { describeCodexWriterLockHolder } from '../../../delivery/delivery-codex-writer-locks'
 
 export type CodexOpenedThread = {
   threadId: string
@@ -198,12 +199,17 @@ export async function openCodexThread(
     } catch (error) {
       throwIfSignalAborted(signal)
       if (isCodexActiveWriterError(error, resumeThreadId)) {
+        const holder = await describeCodexWriterLockHolder(resumeThreadId).catch(() => null)
+        const baseDetail = error.providerDiagnostic?.text ?? error.message
+        const enrichedDetail = holder
+          ? `占用来源：${holder.holderLabel}（PID ${holder.pid}）\n${holder.detail}。请先在对应端等待任务结束或停止后再点「重试」。\n原始信息：${baseDetail}`
+          : baseDetail
         throw withProviderDiagnostic(
           Object.assign(
             new AgentSessionAcquisitionRefusal(error.message, 'conversationOpenElsewhere'),
             { cause: error }
           ),
-          providerDiagnostic(error.providerDiagnostic?.text ?? error.message, 'log')
+          providerDiagnostic(enrichedDetail, 'log')
         )
       }
       if (!isCodexNoRolloutError(error, resumeThreadId)) {

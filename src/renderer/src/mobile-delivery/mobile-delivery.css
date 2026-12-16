@@ -1,0 +1,47 @@
+/* Scoped mobile adaptations for Delivery Workspace PWA; desktop styles are completely unaffected. */
+[data-delivery-mobile-app] {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+@media (max-width: 767px) {
+  [data-delivery-mobile-app] main > div > header {
+    flex-wrap: wrap;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  [data-delivery-mobile-app] main > div > header > div:last-child {
+    flex-wrap: wrap;
+  }
+
+  /* Allow hub sub-tab strips (Tasks / Ops / Settings) to scroll horizontally on narrow phones. */
+  [data-delivery-mobile-app] [data-hub-tab] {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  [data-delivery-mobile-app] div:has(> [data-hub-tab]) {
+    overflow-x: auto;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    scrollbar-width: none;
+  }
+
+  [data-delivery-mobile-app] div:has(> [data-hub-tab])::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keep stacked project/sidebar panes from eating full height on narrow phones, excluding full-height drawers. */
+  [data-delivery-mobile-app] main aside:not([data-mobile-sheet] aside) {
+    max-height: 36dvh;
+  }
+
+  /* Prevent iOS Safari zoom when focusing text inputs/textareas. */
+  [data-delivery-mobile-app] input,
+  [data-delivery-mobile-app] textarea,
+  [data-delivery-mobile-app] select {
+    font-size: 16px;
+  }
+}

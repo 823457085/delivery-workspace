@@ -5,6 +5,7 @@ import {
   backgroundTaskBlocks,
   withoutBackgroundTaskRows
 } from '../../input/task-lists/native-chat-background-task-row'
+import { isCodexUnstableFeaturesWarningBlock } from '../notices/codex-unstable-features-warning'
 import { isWordlessProviderFrameBlock } from '../notices/native-chat-provider-frame-summary'
 import { isNativeChatProviderTurnStartBlock } from '../turns/native-chat-provider-turn-start'
 import {
@@ -29,7 +30,10 @@ function readMarkdown(this: { prose: NativeChatBlock[] }): string {
 function derive(blocks: readonly NativeChatBlock[]) {
   const split = splitNativeChatBlocks(
     blocks.filter(
-      (block) => !isWordlessProviderFrameBlock(block) && !isNativeChatProviderTurnStartBlock(block)
+      (block) =>
+        !isWordlessProviderFrameBlock(block) &&
+        !isCodexUnstableFeaturesWarningBlock(block) &&
+        !isNativeChatProviderTurnStartBlock(block)
     )
   )
   const groups = subagentGroupBlocks(split.prose)

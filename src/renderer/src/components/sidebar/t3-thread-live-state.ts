@@ -11,7 +11,7 @@ import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
 import { promptsMatchSession } from '@/components/right-sidebar/ai-vault/session-actions/ai-vault-original-pane'
 import type { AppState } from '@/store/types'
 
-export type ThreadLiveCategory = 'working' | 'attention' | 'unread' | 'failed'
+export type ThreadLiveCategory = 'working' | 'attention' | 'monitoring' | 'unread' | 'failed'
 
 export type ThreadLiveStatus = {
   dotState: AgentDotState
@@ -62,7 +62,7 @@ export function classifyLiveCategory(
   dotState: AgentDotState,
   unread: boolean
 ): ThreadLiveCategory | null {
-  if (dotState === 'working' || dotState === 'monitoring') {
+  if (dotState === 'working') {
     return 'working'
   }
   if (dotState === 'permission' || dotState === 'waiting' || dotState === 'blocked') {
@@ -70,6 +70,9 @@ export function classifyLiveCategory(
   }
   if (dotState === 'failed') {
     return 'failed'
+  }
+  if (dotState === 'monitoring') {
+    return unread ? 'unread' : 'monitoring'
   }
   return dotState === 'done' && unread ? 'unread' : null
 }
@@ -117,14 +120,16 @@ const providerKey = (agent: string, sessionId: string): string => `${agent}\u000
 
 const categoryRank = (category: ThreadLiveCategory | null): number =>
   category === 'attention'
-    ? 4
+    ? 5
     : category === 'working'
-      ? 3
+      ? 4
       : category === 'failed'
-        ? 2
+        ? 3
         : category === 'unread'
-          ? 1
-          : 0
+          ? 2
+          : category === 'monitoring'
+            ? 1
+            : 0
 
 export function countSidebarLiveExecutions(statuses: AppState['agentStatusByPaneKey']): {
   workingCount: number
@@ -137,7 +142,7 @@ export function countSidebarLiveExecutions(statuses: AppState['agentStatusByPane
       continue
     }
     const dotState = agentRowDisplayDotState({ state: entry.state, entry })
-    if (dotState === 'working' || dotState === 'monitoring') {
+    if (dotState === 'working') {
       workingCount += 1
     } else if (dotState === 'permission' || dotState === 'waiting' || dotState === 'blocked') {
       attentionCount += 1

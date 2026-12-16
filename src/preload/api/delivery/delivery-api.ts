@@ -1,6 +1,9 @@
 import type {
   DeliveryBackendConfig,
   DeliveryConnectionStatus,
+  DeliveryExternalCodexLock,
+  DeliveryMobileWebStatus,
+  DeliveryMobileWebTunnelConfig,
   DeliveryRequestOptions,
   DeliveryRequestResult,
   DeliverySseEvent,
@@ -17,4 +20,17 @@ export type DeliveryApi = {
   onStreamEvent: (listener: (event: DeliverySseEvent) => void) => () => void
   openExternal: (url: string) => Promise<{ ok: boolean }>
   openPath: (targetPath: string) => Promise<{ ok: boolean; error?: string }>
+  getMobileWebStatus?: () => Promise<DeliveryMobileWebStatus>
+  startMobileWeb?: () => Promise<DeliveryMobileWebStatus>
+  stopMobileWeb?: () => Promise<DeliveryMobileWebStatus>
+  createMobileWebPairingOffer?: (host?: string) => Promise<DeliveryMobileWebStatus>
+  setMobileWebPreferredHost?: (host: string) => Promise<DeliveryMobileWebStatus>
+  revokeMobileWebDevice?: (deviceId: string) => Promise<DeliveryMobileWebStatus>
+  startMobileWebTunnel?: (
+    config?: Partial<DeliveryMobileWebTunnelConfig>
+  ) => Promise<DeliveryMobileWebStatus>
+  stopMobileWebTunnel?: () => Promise<DeliveryMobileWebStatus>
+  getExternalCodexLocks?: (
+    forceRefresh?: boolean
+  ) => Promise<Record<string, DeliveryExternalCodexLock>>
 }

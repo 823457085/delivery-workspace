@@ -745,6 +745,104 @@
   color: var(--orca-pane-title-button-fg, rgb(255 255 255 / 0.3));
 }
 
+/* Labeled pill action inside chromeless chat headers (e.g. Side Chat dropdown).
+   Uses an opaque canvas-blended surface instead of the 18px icon-only trigger rule
+   so labels never clip, collapse, or bleed into scrolled transcript text behind them. */
+.pane-title-pill-trigger {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px 0 6px;
+  margin-right: 4px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--orca-pane-title-button-hover-fg) 14%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--orca-pane-title-bg, var(--background)) 91%,
+    var(--orca-pane-title-button-hover-fg) 9%
+  );
+  color: color-mix(in srgb, var(--orca-pane-title-button-hover-fg) 80%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+[data-pane-title-surface='light'] .pane-title-pill-trigger {
+  border-color: color-mix(in srgb, var(--orca-pane-title-button-hover-fg) 13%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--orca-pane-title-bg, var(--background)) 94%,
+    var(--orca-pane-title-button-hover-fg) 6%
+  );
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+}
+
+.pane-title-bar[data-active-pane] .pane-title-pill-trigger,
+.pane-title-bar:hover .pane-title-pill-trigger,
+.pane-title-bar:focus-within .pane-title-pill-trigger,
+.pane-title-pill-trigger[data-state='open'] {
+  opacity: 1;
+}
+
+.pane-title-pill-trigger:hover,
+.pane-title-pill-trigger:active,
+.pane-title-pill-trigger[data-state='open'] {
+  background: color-mix(
+    in srgb,
+    var(--orca-pane-title-bg, var(--background)) 84%,
+    var(--orca-pane-title-button-hover-fg) 16%
+  );
+  border-color: color-mix(in srgb, var(--orca-pane-title-button-hover-fg) 24%, transparent);
+  color: var(--orca-pane-title-button-hover-fg);
+}
+
+[data-pane-title-surface='light'] .pane-title-pill-trigger:hover,
+[data-pane-title-surface='light'] .pane-title-pill-trigger:active,
+[data-pane-title-surface='light'] .pane-title-pill-trigger[data-state='open'] {
+  background: color-mix(
+    in srgb,
+    var(--orca-pane-title-bg, var(--background)) 88%,
+    var(--orca-pane-title-button-hover-fg) 12%
+  );
+  border-color: color-mix(in srgb, var(--orca-pane-title-button-hover-fg) 22%, transparent);
+}
+
+.pane-title-pill-trigger:focus-visible {
+  outline: 1.5px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.pane-title-pill-trigger:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+@container (max-width: 280px) {
+  .pane-title-pill-trigger {
+    padding: 0 5px;
+    gap: 0;
+  }
+
+  .pane-title-pill-label,
+  .pane-title-pill-chevron {
+    display: none;
+  }
+}
+
 /* Match title text while editing to prevent layout shift. */
 /* Remove title padding while editing; the input supplies edge-to-edge padding. */
 .pane-title-bar[data-editing] {

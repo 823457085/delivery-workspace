@@ -301,6 +301,14 @@ export class DeliveryBridgeService {
     return proxyDeliveryHttp<T>(this.activeBaseUrl, options)
   }
 
+  async getActiveBaseUrl(): Promise<string | null> {
+    if (this.activeBaseUrl) {
+      return this.activeBaseUrl
+    }
+    const status = await this.getStatus(true)
+    return status.connected ? this.activeBaseUrl : null
+  }
+
   subscribeStream(stream: DeliverySseStreamName, sender: WebContents): void {
     this.sse.subscribe(stream, sender)
   }

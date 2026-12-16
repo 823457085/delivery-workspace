@@ -65,3 +65,82 @@ export type DeliverySseEvent = {
   data: unknown
   receivedAt: string
 }
+
+export type DeliveryMobileWebHostCandidate = {
+  address: string
+  interfaceName: string
+  kind: 'lan' | 'tailscale' | 'other'
+  label: string
+}
+
+export type DeliveryMobileWebDevice = {
+  id: string
+  label: string
+  userAgent: string
+  remoteAddress: string
+  pairedAt: string
+  lastSeenAt: string
+}
+
+export type DeliveryMobileWebPairingOffer = {
+  token: string
+  url: string
+  baseUrl: string
+  host: string
+  port: number
+  expiresAt: string
+  ttlSeconds: number
+}
+
+export type DeliveryMobileWebTunnelConfig = {
+  sshTarget: string
+  sshPort: number
+  identityFile: string
+  remoteBindHost: '127.0.0.1' | '0.0.0.0'
+  remotePort: number
+  publicUrl: string
+}
+
+export type DeliveryMobileWebTunnelStatus = {
+  state: 'stopped' | 'connecting' | 'connected' | 'error'
+  enabled: boolean
+  config: DeliveryMobileWebTunnelConfig
+  pid: number | null
+  startedAt: string | null
+  reconnectCount: number
+  effectivePublicUrl: string
+  lastError: string | null
+  recentLogs: string[]
+}
+
+export type DeliveryExternalCodexHolderKind =
+  | 'delivery-web'
+  | 'codex-desktop'
+  | 'codex-cli'
+  | 'other'
+
+export type DeliveryExternalCodexLock = {
+  threadId: string
+  pid: number
+  parentPid: number | null
+  holderKind: DeliveryExternalCodexHolderKind
+  holderLabel: string
+  detail: string
+  lockPath: string
+  detectedAt: string
+}
+
+export type DeliveryMobileWebStatus = {
+  running: boolean
+  enabled: boolean
+  port: number | null
+  preferredHost: string
+  selectedHost: string
+  baseUrl: string
+  hosts: DeliveryMobileWebHostCandidate[]
+  devices: DeliveryMobileWebDevice[]
+  activeOffer: DeliveryMobileWebPairingOffer | null
+  staticBundleReady: boolean
+  tunnel: DeliveryMobileWebTunnelStatus
+  error: string | null
+}

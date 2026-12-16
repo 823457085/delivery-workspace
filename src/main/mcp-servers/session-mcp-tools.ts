@@ -190,6 +190,31 @@ export class SessionMcpTools {
   }
 
   /**
+   * Append runtime-injected host MCP servers (such as Delivery's connected daily Chrome bridge)
+   * without shadowing any server already present.
+   */
+  withExtraServers(extra: readonly BotToolServer[]): SessionMcpTools {
+    if (extra.length === 0) {
+      return this
+    }
+    const existing = new Set(this.servers.map((server) => server.name))
+    const additions = extra.filter((server) => !existing.has(server.name))
+    if (additions.length === 0) {
+      return this
+    }
+    return new SessionMcpTools(
+      [...this.servers, ...additions],
+      this.env,
+      this.commandEnv,
+      this.relayed,
+      new Set([...this.hostNames, ...additions.map((server) => server.name)]),
+      this.front,
+      this.botId,
+      false
+    )
+  }
+
+  /**
    * Without the host list's servers named like one of the agent's own (`taken`), which would merge
    * into or shadow it; the agent's own server runs instead. A bot's own servers are kept.
    */

@@ -19,5 +19,18 @@ export const deliveryApi: DeliveryApi = {
     }
   },
   openExternal: (url) => ipcRenderer.invoke('delivery:openExternal', url),
-  openPath: (targetPath) => ipcRenderer.invoke('delivery:openPath', targetPath)
+  openPath: (targetPath) => ipcRenderer.invoke('delivery:openPath', targetPath),
+  getMobileWebStatus: () => ipcRenderer.invoke('delivery:mobileWeb:getStatus'),
+  startMobileWeb: () => ipcRenderer.invoke('delivery:mobileWeb:start'),
+  stopMobileWeb: () => ipcRenderer.invoke('delivery:mobileWeb:stop'),
+  createMobileWebPairingOffer: (host) =>
+    ipcRenderer.invoke('delivery:mobileWeb:createPairingOffer', host),
+  setMobileWebPreferredHost: (host) =>
+    ipcRenderer.invoke('delivery:mobileWeb:setPreferredHost', host),
+  revokeMobileWebDevice: (deviceId) =>
+    ipcRenderer.invoke('delivery:mobileWeb:revokeDevice', deviceId),
+  startMobileWebTunnel: (config) => ipcRenderer.invoke('delivery:mobileWeb:startTunnel', config),
+  stopMobileWebTunnel: () => ipcRenderer.invoke('delivery:mobileWeb:stopTunnel'),
+  getExternalCodexLocks: (forceRefresh) =>
+    ipcRenderer.invoke('delivery:codexLocks:list', forceRefresh)
 }

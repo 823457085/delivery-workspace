@@ -2,6 +2,7 @@ import type { CodexAppServerNotificationMethod } from '../../../codex/app-server
 import { CODEX_SUBAGENT_ITEM_TYPE } from '../../../codex/structured/background-work/codex-subagent-activity'
 import { isProviderRecord } from '../../../provider-process/provider-json-record'
 import { readCodexAutoReviewDenial } from '../../../../shared/agent-session/requests/approvals/codex-auto-review-denial'
+import { isCodexUnstableFeaturesWarningPayload } from '../../../../shared/native-chat/transcript/notices/codex-unstable-features-warning'
 import type { ClaudeStreamJsonFrameKind } from './claude-stream-json-frame-schema'
 
 export type ProviderFrameClassification =
@@ -200,7 +201,9 @@ export function isDeltaProviderFrameKind(kind: string): boolean {
 export const CODEX_PAYLOAD_CLASSIFIED_METHODS: ReadonlySet<string> = new Set([
   'item/autoApprovalReview/completed',
   'guardianWarning',
-  'hook/completed'
+  'hook/completed',
+  'warning',
+  'configWarning'
 ])
 
 const CODEX_NOTIFICATION_CLASSIFICATIONS: Readonly<Record<string, ProviderFrameClassification>> =
@@ -235,6 +238,12 @@ const PROVIDER_FRAME_CATALOGS: ReadonlyMap<
         isProviderRecord(payload) &&
         typeof payload.message === 'string' &&
         payload.message.startsWith('Automatic approval review denied (')
+      ) {
+        return 'suppressed-benign'
+      }
+      if (
+        (method === 'warning' || method === 'configWarning') &&
+        isCodexUnstableFeaturesWarningPayload(payload)
       ) {
         return 'suppressed-benign'
       }

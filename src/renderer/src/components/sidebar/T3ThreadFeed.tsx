@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, LoaderCircle } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import type { AiVaultSession } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { DeliveryExternalCodexLock } from '../../../../shared/delivery/delivery-ipc-types'
 import {
   toggleT3ThreadPinned,
   toggleT3ThreadSettled,
@@ -42,6 +43,7 @@ export function T3ThreadFeed({
   settledExpanded,
   collapsedProjects,
   getLiveStatus,
+  getExternalLock,
   isSessionActive,
   onSelectRunningItem,
   onShowMore,
@@ -66,6 +68,7 @@ export function T3ThreadFeed({
   settledExpanded: boolean
   collapsedProjects: ReadonlySet<string>
   getLiveStatus: (session: AiVaultSession) => ThreadLiveStatus | null
+  getExternalLock?: (session: AiVaultSession) => DeliveryExternalCodexLock | null
   isSessionActive: (session: AiVaultSession) => boolean
   onSelectRunningItem: (item: ActiveRunningPaneItem) => void
   onShowMore: () => void
@@ -185,6 +188,7 @@ export function T3ThreadFeed({
                   project={project}
                   active={isSessionActive(session)}
                   liveStatus={getLiveStatus(session)}
+                  externalLock={getExternalLock?.(session) ?? null}
                   nowMs={nowMs}
                   pinned
                   settled={false}
@@ -207,6 +211,7 @@ export function T3ThreadFeed({
                   project={project}
                   active={isSessionActive(session)}
                   liveStatus={getLiveStatus(session)}
+                  externalLock={getExternalLock?.(session) ?? null}
                   nowMs={nowMs}
                   pinned={false}
                   settled={false}
@@ -277,6 +282,7 @@ export function T3ThreadFeed({
                             project={project}
                             active={isSessionActive(session)}
                             liveStatus={getLiveStatus(session)}
+                            externalLock={getExternalLock?.(session) ?? null}
                             nowMs={nowMs}
                             pinned={false}
                             settled={false}
@@ -336,6 +342,7 @@ export function T3ThreadFeed({
                     project={project}
                     active={isSessionActive(session)}
                     liveStatus={getLiveStatus(session)}
+                    externalLock={getExternalLock?.(session) ?? null}
                     nowMs={nowMs}
                     pinned={false}
                     settled

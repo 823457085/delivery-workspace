@@ -7,7 +7,6 @@ import {
   MessageSquarePlus,
   PanelRight
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,29 +52,27 @@ export function NativeChatSideChatButton({
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button
+        <button
           type="button"
-          variant="pane-title"
-          size="xs"
           data-native-chat-side-chat-btn=""
           aria-label="新建侧边聊天"
           title="新建侧边聊天（支持带上下文分支、右侧空白分屏或悬浮支线）"
-          className="h-5 gap-1 rounded px-1.5 text-2xs font-medium"
+          className="pane-title-pill-trigger group"
           onClick={(event) => event.stopPropagation()}
         >
           {sideChat?.opening ? (
             <Loader2 className="size-3 shrink-0 animate-spin" />
           ) : (
-            <MessageSquarePlus className="size-3 shrink-0" />
+            <PanelRight className="size-3 shrink-0 opacity-85" />
           )}
-          <span>侧边聊天</span>
-          <ChevronDown className="size-2.5 shrink-0 opacity-70" />
-        </Button>
+          <span className="pane-title-pill-label">侧边聊天</span>
+          <ChevronDown className="pane-title-pill-chevron size-2.5 shrink-0 opacity-65 transition-transform duration-150 group-data-[state=open]:rotate-180" />
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        sideOffset={4}
-        className="w-[276px] p-1"
+        sideOffset={6}
+        className="w-[292px] p-1.5"
         onClick={(event) => event.stopPropagation()}
       >
         <DropdownMenuItem
@@ -83,13 +80,17 @@ export function NativeChatSideChatButton({
           onSelect={() => {
             void openContextNativeSideChat(sideChat)
           }}
-          className="items-start gap-2.5 py-2"
+          className="items-start gap-2.5 rounded-md px-2 py-2"
         >
-          <GitFork className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
+            <GitFork className="size-3.5" />
+          </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground">带上下文新建侧边聊天</span>
-              <span className="font-mono text-3xs text-muted-foreground">/btw</span>
+              <span className="rounded border border-border/70 bg-muted/60 px-1 py-px font-mono text-3xs leading-none text-muted-foreground">
+                /btw
+              </span>
             </div>
             <p className="mt-0.5 text-3xs leading-snug text-muted-foreground">
               {contextAvailable ? '从最新已完成回复分支，不打断当前运行' : contextReason}
@@ -107,9 +108,11 @@ export function NativeChatSideChatButton({
               onFallbackSplitRight: onSplitRight
             })
           }}
-          className="items-start gap-2.5 py-2"
+          className="items-start gap-2.5 rounded-md px-2 py-2"
         >
-          <MessageSquarePlus className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
+            <MessageSquarePlus className="size-3.5" />
+          </span>
           <div className="min-w-0 flex-1">
             <span className="block text-xs font-medium text-foreground">
               {agentLabel ? `新建空白 ${agentLabel} 侧边聊天` : '新建空白侧边聊天'}
@@ -120,13 +123,20 @@ export function NativeChatSideChatButton({
           </div>
         </DropdownMenuItem>
 
-        <DropdownMenuItem onSelect={onSplitRight} className="items-start gap-2.5 py-2">
-          <Columns2 className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+        <DropdownMenuItem
+          onSelect={onSplitRight}
+          className="items-start gap-2.5 rounded-md px-2 py-2"
+        >
+          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
+            <Columns2 className="size-3.5" />
+          </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground">右侧分屏选择其他智能体</span>
               {splitShortcut ? (
-                <span className="font-mono text-3xs text-muted-foreground">{splitShortcut}</span>
+                <span className="rounded border border-border/70 bg-muted/60 px-1 py-px font-mono text-3xs leading-none text-muted-foreground">
+                  {splitShortcut}
+                </span>
               ) : null}
             </div>
             <p className="mt-0.5 text-3xs leading-snug text-muted-foreground">
@@ -135,17 +145,21 @@ export function NativeChatSideChatButton({
           </div>
         </DropdownMenuItem>
 
-        <DropdownMenuSeparator />
+        <DropdownMenuSeparator className="my-1" />
 
         <DropdownMenuItem
           onSelect={() => toggleT3SideChatOpen()}
-          className="items-start gap-2.5 py-2"
+          className="items-start gap-2.5 rounded-md px-2 py-2"
         >
-          <PanelRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-muted/70 text-muted-foreground">
+            <PanelRight className="size-3.5" />
+          </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-foreground">悬浮支线问答抽屉</span>
-              <span className="font-mono text-3xs text-muted-foreground">⌘⇧B</span>
+              <span className="rounded border border-border/70 bg-muted/60 px-1 py-px font-mono text-3xs leading-none text-muted-foreground">
+                ⌘⇧B
+              </span>
             </div>
             <p className="mt-0.5 text-3xs leading-snug text-muted-foreground">
               右侧轻量快速提问，不占分屏空间

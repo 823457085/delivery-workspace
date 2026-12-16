@@ -17,6 +17,7 @@ import {
   AI_VAULT_AGENT_LABELS,
   type AiVaultSession
 } from '../../../../shared/ai-vault/contracts/ai-vault-types'
+import type { DeliveryExternalCodexLock } from '../../../../shared/delivery/delivery-ipc-types'
 import { formatRelativeTimeShort, type ThreadProjectMeta } from './t3-thread-state'
 import { formatLiveElapsedCompact, type ThreadLiveStatus } from './t3-thread-live-state'
 import { SidebarActionTooltip } from './SidebarActionTooltip'
@@ -26,6 +27,7 @@ export type T3ThreadRowProps = {
   project: ThreadProjectMeta
   active: boolean
   liveStatus?: ThreadLiveStatus | null
+  externalLock?: DeliveryExternalCodexLock | null
   nowMs?: number
   pinned: boolean
   settled: boolean
@@ -42,6 +44,7 @@ export const T3ThreadRow = React.memo(function T3ThreadRow({
   project,
   active,
   liveStatus = null,
+  externalLock = null,
   nowMs = 0,
   pinned,
   settled,
@@ -57,8 +60,10 @@ export const T3ThreadRow = React.memo(function T3ThreadRow({
   const category = liveStatus?.category ?? null
   const isWorking = category === 'working'
   const isAttention = category === 'attention'
+  const isMonitoring = category === 'monitoring'
   const isUnread = category === 'unread'
   const isFailed = category === 'failed'
+  const isExternalLocked = Boolean(externalLock) && !isWorking && !isAttention
   const elapsedLabel =
     isWorking && nowMs > 0 ? formatLiveElapsedCompact(liveStatus?.stateStartedAt, nowMs) : ''
   const branchOrMeta =
@@ -108,6 +113,12 @@ export const T3ThreadRow = React.memo(function T3ThreadRow({
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-status-success" />
           ) : isFailed ? (
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-destructive" />
+          ) : isExternalLocked ? (
+            <span
+              aria-hidden="true"
+              title={externalLock?.detail}
+              className="size-1.5 shrink-0 animate-pulse rounded-full bg-amber-500"
+            />
           ) : !compactProject ? (
             isGeneralThread ? (
               <MessageSquare
@@ -157,7 +168,7 @@ export const T3ThreadRow = React.memo(function T3ThreadRow({
         <div className="flex shrink-0 items-center transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0">
           {isWorking ? (
             <span className="inline-flex items-center gap-1 font-mono text-3xs font-medium tabular-nums text-agent-working-text">
-              <span>{liveStatus?.dotState === 'monitoring' ? '后台任务' : '执行中'}</span>
+              <span>执行中</span>
               {elapsedLabel ? <span className="opacity-85">{elapsedLabel}</span> : null}
             </span>
           ) : isAttention ? (
@@ -167,6 +178,21 @@ export const T3ThreadRow = React.memo(function T3ThreadRow({
           ) : isUnread ? (
             <span className="inline-flex items-center gap-1 font-mono text-3xs font-medium text-status-success">
               已完成
+            </span>
+          ) : isExternalLocked ? (
+            <span
+              title={externalLock?.detail}
+              className="inline-flex items-center rounded-[5px] bg-amber-500/15 px-1.5 py-px text-3xs font-medium text-amber-600 dark:text-amber-400"
+            >
+              外部运行中
+            </span>
+          ) : isMonitoring ? (
+            <span
+              title="对话已结束，仍有后台命令运行中；可在会话底部「后台命令」中查看或停止"
+              className="inline-flex items-center gap-1 rounded-[5px] bg-worktree-sidebar-foreground/10 px-1.5 py-px text-3xs font-medium text-worktree-sidebar-foreground/65"
+            >
+              <Terminal aria-hidden="true" className="size-2.5 shrink-0 opacity-75" />
+              后台命令
             </span>
           ) : isFailed ? (
             <span className="inline-flex items-center font-mono text-3xs font-medium text-destructive">
@@ -246,6 +272,13 @@ export const T3ThreadRow = React.memo(function T3ThreadRow({
           {isWorking && liveStatus?.toolName ? (
             <span className="truncate font-mono text-agent-working-text/90">
               正在调用 {liveStatus.toolName}
+            </span>
+          ) : isExternalLocked && externalLock ? (
+            <span
+              title={externalLock.detail}
+              className="truncate text-amber-600/90 dark:text-amber-400/90"
+            >
+              正由 {externalLock.holderLabel} 占用
             </span>
           ) : session.branch ? (
             <>

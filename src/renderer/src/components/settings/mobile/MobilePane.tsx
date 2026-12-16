@@ -13,6 +13,7 @@ import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
 import { MobileAutoRestoreFitSection } from './MobileAutoRestoreFitSection'
+import { DeliveryMobileWebCard } from '@/components/delivery/views/settings/DeliveryMobileWebCard'
 import { MobilePairingConnectionOptions } from '../../mobile/pairing/MobilePairingConnectionOptions'
 import { MobilePairingSetupSection } from './pairing/MobilePairingSetupSection'
 import { MobileRelayMintFailureNotice } from '../../mobile/mobile-relay-mint-failure-notice'
@@ -342,6 +343,10 @@ export function MobilePane(): React.JSX.Element {
 
   return (
     <>
+      <div data-settings-row="" className="py-4">
+        <DeliveryMobileWebCard compact />
+      </div>
+
       {/* empty:hidden drops the row (and its rule) when the field renders nothing on web clients. */}
       <div data-settings-row="" className="py-4 empty:hidden">
         <MachineNameField id="mobile-machine-name" />

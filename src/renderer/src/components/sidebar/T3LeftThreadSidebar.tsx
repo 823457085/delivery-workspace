@@ -17,6 +17,10 @@ import type {
 } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { useDeliveryProjectCatalog } from '../delivery/lib/delivery-project-catalog'
+import {
+  refreshExternalCodexLocks,
+  useExternalCodexLocks
+} from '../delivery/lib/external-codex-locks-store'
 import { launchOrcaAgentTask } from '../delivery/lib/orca-bridge'
 import {
   buildPortableHandoffBrief,
@@ -50,6 +54,7 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE)
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(() => new Set())
   const { projects: catalogProjects } = useDeliveryProjectCatalog()
+  const externalCodexLocks = useExternalCodexLocks(true)
 
   const repos = useRepos()
   const allWorktrees = useAllWorktrees()
@@ -371,7 +376,10 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         }}
         onAgentFilterChange={setAgentFilter}
         onProjectFilterChange={setProjectFilter}
-        onRefresh={() => void refresh({ force: true })}
+        onRefresh={() => {
+          void refresh({ force: true })
+          void refreshExternalCodexLocks(true)
+        }}
       />
 
       <T3ThreadFeed
@@ -390,6 +398,9 @@ export function T3LeftThreadSidebar(): React.JSX.Element {
         settledExpanded={settledExpanded}
         collapsedProjects={collapsedProjects}
         getLiveStatus={liveLookup.resolveSession}
+        getExternalLock={(s) =>
+          s.agent === 'codex' ? (externalCodexLocks[s.sessionId] ?? null) : null
+        }
         isSessionActive={isSessionActive}
         onSelectRunningItem={handleSelectRunningItem}
         onShowMore={() => setVisibleCount((n) => n + 60)}

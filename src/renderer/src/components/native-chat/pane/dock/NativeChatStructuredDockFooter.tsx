@@ -6,6 +6,7 @@ import type { NativeChatComposerHandle } from '../../composer/native-chat-compos
 import { NativeChatInstallSlot } from '../../host-access/NativeChatInstallSlot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import { NativeChatDockStandaloneJoinedCardSlot } from './native-chat-dock-joined-card'
+import { ExternalCodexLockBanner } from '../ExternalCodexLockBanner'
 
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
 
@@ -24,7 +25,8 @@ export function NativeChatStructuredDockFooter({
   steerHead,
   transport,
   notices,
-  messages
+  messages,
+  providerSessionId
 }: {
   pane: Omit<NativeChatStructuredViewProps, 'mode'>
   paneKey: string
@@ -41,10 +43,16 @@ export function NativeChatStructuredDockFooter({
   transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
+  providerSessionId?: string | null
 }): React.JSX.Element {
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
+      <ExternalCodexLockBanner
+        agent={pane.agent}
+        isWorking={Boolean(composerStopControls.isWorking)}
+        threadId={providerSessionId}
+      />
       {botServerDown && hostOutage ? (
         <BotServerOutageCard key={hostOutage.environmentId} outage={hostOutage} />
       ) : null}

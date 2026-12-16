@@ -396,6 +396,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
                 transport={transport}
                 notices={notices}
                 messages={session.messages}
+                providerSessionId={controller.providerSession?.id}
               />
             </NativeChatUsageLimitActionsProvider>
           </NativeChatSubagentSheetLayer>

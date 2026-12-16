@@ -58,6 +58,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
   const held = useSharedBotHeldMessages(target, sessionId)
   const {
     state,
+    providerSession,
     stateRef,
     readCurrent,
     loadingOlder,
@@ -225,6 +226,7 @@ export function useStructuredAgentSession(args: StructuredAgentSessionViewArgs) 
   })
   return {
     epoch: state.epoch,
+    providerSession: transportEnabled ? providerSession : undefined,
     /** Whether a live `/clear` is fading the old transcript out, and how many this view drew. */
     contextClear: transcript.contextClear,
     /** The transcript has caught up with the host since this pane last started reading. */

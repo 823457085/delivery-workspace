@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Play, RefreshCw, Server } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import {
   setDeliveryConfig,
   startDeliveryBackend
 } from '../lib/delivery-client'
+import { isDeliveryMobileWebClient } from '../lib/mobile-delivery-runtime'
 import { bootstrapOrcaWorkspacesFromDelivery } from '../lib/orca-bridge'
 import {
   DeliveryKeyValueRow,
@@ -16,12 +17,21 @@ import {
   DeliveryStatusPill,
   DeliveryViewHeader
 } from '../components/DeliveryPrimitives'
-import {
-  DeliveryBrowserConnectionCard,
-  type LegacyBrowserConnectionState
-} from './settings/DeliveryBrowserConnectionCard'
+import type { LegacyBrowserConnectionState } from './settings/DeliveryBrowserConnectionCard'
 import { DeliveryGovernanceCards } from './settings/DeliveryGovernanceCards'
 import type { DeliveryConnectionStatus } from '../../../../../shared/delivery/delivery-ipc-types'
+
+const LazyDeliveryBrowserConnectionCard = lazy(() =>
+  import('./settings/DeliveryBrowserConnectionCard').then((mod) => ({
+    default: mod.DeliveryBrowserConnectionCard
+  }))
+)
+
+const LazyDeliveryMobileWebCard = lazy(() =>
+  import('./settings/DeliveryMobileWebCard').then((mod) => ({
+    default: mod.DeliveryMobileWebCard
+  }))
+)
 
 type ReportsDashboard = {
   settings?: {
@@ -188,78 +198,85 @@ export function DeliverySettingsView({
               }
             />
             <DeliveryKeyValueRow label="数据目录" value={status?.dataDir || '—'} mono />
-            <div className="flex flex-col gap-3 border-t border-border p-4">
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-7 gap-1.5 text-2xs"
-                  onClick={() => {
-                    void bootstrapOrcaWorkspacesFromDelivery(true).then(() =>
-                      toast.success('已同步常用项目与历史会话目录到工作区')
-                    )
-                  }}
-                >
-                  <RefreshCw className="size-3.5" />
-                  同步常用项目到工作区
-                </Button>
-                {status?.mode === 'external' ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-7 gap-1.5 text-2xs"
-                    disabled={savingBridge}
-                    onClick={() => void handleSwitchMode('embedded')}
-                  >
-                    <Server className="size-3.5" />
-                    切回应用内置托管
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-7 gap-1.5 text-2xs"
-                    disabled={starting}
-                    onClick={() => void handleStartBackend()}
-                  >
-                    <Play className="size-3.5" />
-                    {starting ? '重启中...' : '重启内置后端'}
-                  </Button>
-                )}
-              </div>
-
-              <details className="rounded-lg border border-border/70 bg-background/60 px-3 py-2 text-2xs">
-                <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
-                  高级选项：改连外部后端地址（可选）
-                </summary>
-                <div className="mt-2.5 flex items-center gap-2">
-                  <Input
-                    value={baseUrl}
-                    onChange={(e) => setBaseUrl(e.target.value)}
-                    placeholder="http://127.0.0.1:5288"
-                    className="h-8 flex-1 font-mono text-xs md:text-xs"
-                  />
+            {!isDeliveryMobileWebClient() ? (
+              <div className="flex flex-col gap-3 border-t border-border p-4">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 shrink-0 text-2xs"
-                    disabled={savingBridge || !baseUrl.trim()}
-                    onClick={() => void handleSwitchMode('external')}
+                    className="h-7 gap-1.5 text-2xs"
+                    onClick={() => {
+                      void bootstrapOrcaWorkspacesFromDelivery(true).then(() =>
+                        toast.success('已同步常用项目与历史会话目录到工作区')
+                      )
+                    }}
                   >
-                    连接外部地址
+                    <RefreshCw className="size-3.5" />
+                    同步常用项目到工作区
                   </Button>
+                  {status?.mode === 'external' ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-7 gap-1.5 text-2xs"
+                      disabled={savingBridge}
+                      onClick={() => void handleSwitchMode('embedded')}
+                    >
+                      <Server className="size-3.5" />
+                      切回应用内置托管
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="h-7 gap-1.5 text-2xs"
+                      disabled={starting}
+                      onClick={() => void handleStartBackend()}
+                    >
+                      <Play className="size-3.5" />
+                      {starting ? '重启中...' : '重启内置后端'}
+                    </Button>
+                  )}
                 </div>
-              </details>
-            </div>
+
+                <details className="rounded-lg border border-border/70 bg-background/60 px-3 py-2 text-2xs">
+                  <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
+                    高级选项：改连外部后端地址（可选）
+                  </summary>
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <Input
+                      value={baseUrl}
+                      onChange={(e) => setBaseUrl(e.target.value)}
+                      placeholder="http://127.0.0.1:5288"
+                      className="h-8 flex-1 font-mono text-xs md:text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 shrink-0 text-2xs"
+                      disabled={savingBridge || !baseUrl.trim()}
+                      onClick={() => void handleSwitchMode('external')}
+                    >
+                      连接外部地址
+                    </Button>
+                  </div>
+                </details>
+              </div>
+            ) : null}
           </DeliverySectionCard>
 
-          <DeliveryBrowserConnectionCard
-            legacyBrowser={browser}
-            busyChrome={busyChrome}
-            onChromeAction={handleChromeAction}
-          />
+          {!isDeliveryMobileWebClient() ? (
+            <Suspense fallback={null}>
+              <LazyDeliveryMobileWebCard />
+              <LazyDeliveryBrowserConnectionCard
+                legacyBrowser={browser}
+                busyChrome={busyChrome}
+                onChromeAction={handleChromeAction}
+              />
+            </Suspense>
+          ) : null}
 
           <DeliverySectionCard title="本机 AI 执行器与账号状态" meta={`${runtimes.length} 个 CLI`}>
             {runtimes.map((rt) => (

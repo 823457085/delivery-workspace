@@ -6,6 +6,7 @@ import {
 } from '../../../agent-session/journal/automatic-switch-note'
 import { readClaudeModelFallbackFrame } from './claude-model-fallback'
 import { readCodexModelRerouteFrame } from './codex-model-reroute'
+import { isCodexUnstableFeaturesWarningBlock } from './codex-unstable-features-warning'
 import {
   readAgentAccountSwitchFrame,
   type AgentAccountSwitchNotice
@@ -102,6 +103,7 @@ export function nativeChatNoticeBlock(
   return blocks.find(
     (block): block is NativeChatTextBlock =>
       block.type === 'text' &&
+      !isCodexUnstableFeaturesWarningBlock(block) &&
       ((block.presentation !== undefined &&
         block.presentation !== NATIVE_CHAT_ADVISOR_PRESENTATION) ||
         block.tone !== undefined)

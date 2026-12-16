@@ -1,7 +1,10 @@
 import type {
   DeliveryBackendConfig,
   DeliveryConnectionStatus,
+  DeliveryExternalCodexLock,
   DeliveryHttpMethod,
+  DeliveryMobileWebStatus,
+  DeliveryMobileWebTunnelConfig,
   DeliveryRequestResult,
   DeliverySseEvent,
   DeliverySseStreamName
@@ -164,4 +167,80 @@ export async function openDeliveryLocalPath(targetPath: string): Promise<void> {
   if (window.api?.shell?.openInFileManager) {
     await window.api.shell.openInFileManager(targetPath, 'local')
   }
+}
+
+export async function getDeliveryMobileWebStatus(): Promise<DeliveryMobileWebStatus | null> {
+  const fn = getBridge()?.getMobileWebStatus
+  return fn ? fn() : null
+}
+
+export async function startDeliveryMobileWeb(): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.startMobileWeb
+  if (!fn) {
+    throw new Error('当前环境不支持启动手机端交付台')
+  }
+  return fn()
+}
+
+export async function stopDeliveryMobileWeb(): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.stopMobileWeb
+  if (!fn) {
+    throw new Error('当前环境不支持停止手机端交付台')
+  }
+  return fn()
+}
+
+export async function createDeliveryMobileWebPairingOffer(
+  host?: string
+): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.createMobileWebPairingOffer
+  if (!fn) {
+    throw new Error('当前环境不支持生成配对二维码')
+  }
+  return fn(host)
+}
+
+export async function setDeliveryMobileWebPreferredHost(
+  host: string
+): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.setMobileWebPreferredHost
+  if (!fn) {
+    throw new Error('当前环境不支持修改访问地址')
+  }
+  return fn(host)
+}
+
+export async function revokeDeliveryMobileWebDevice(
+  deviceId: string
+): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.revokeMobileWebDevice
+  if (!fn) {
+    throw new Error('当前环境不支持移除已配对设备')
+  }
+  return fn(deviceId)
+}
+
+export async function startDeliveryMobileWebTunnel(
+  config?: Partial<DeliveryMobileWebTunnelConfig>
+): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.startMobileWebTunnel
+  if (!fn) {
+    throw new Error('当前环境不支持启动 SSH 反向隧道')
+  }
+  return fn(config)
+}
+
+export async function stopDeliveryMobileWebTunnel(): Promise<DeliveryMobileWebStatus> {
+  const fn = getBridge()?.stopMobileWebTunnel
+  if (!fn) {
+    throw new Error('当前环境不支持停止 SSH 反向隧道')
+  }
+  return fn()
+}
+
+export async function getExternalCodexWriterLocks(
+  forceRefresh = false
+): Promise<Record<string, DeliveryExternalCodexLock>> {
+  const fn = getBridge()?.getExternalCodexLocks
+  return fn ? fn(forceRefresh) : {}
 }
